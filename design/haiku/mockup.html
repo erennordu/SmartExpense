@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartExpense Mockup</title>
+<style>
+  :root {
+    --primary: #2E7D6B; --on-primary: #FFFFFF; --accent: #F4A259;
+    --bg: #F6F8F7; --surface: #FFFFFF; --text: #1B2420; --muted: #6B7772;
+    --bad: #D9534F; --good: #2E9E5B; --line: #E1E7E4;
+    --market: #4CAF50; --food: #FF7043; --transport: #42A5F5; --bills: #AB47BC;
+    --shop: #EC407A; --health: #26A69A; --fun: #FFCA28; --other: #78909C;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --primary: #5FD3B5; --on-primary: #0E1513; --accent: #F7B267;
+      --bg: #0E1513; --surface: #17201D; --text: #E8F1EE; --muted: #8DA19A;
+      --bad: #FF7B72; --good: #5FD38D; --line: #26332F;
+      --market: #6FD173; --food: #FF8A65; --transport: #64B5F6; --bills: #CE93D8;
+      --shop: #F06292; --health: #4DB6AC; --fun: #FFD54F; --other: #90A4AE;
+    }
+  }
+  :root[data-theme="dark"] {
+    --primary: #5FD3B5; --on-primary: #0E1513; --accent: #F7B267;
+    --bg: #0E1513; --surface: #17201D; --text: #E8F1EE; --muted: #8DA19A;
+    --bad: #FF7B72; --good: #5FD38D; --line: #26332F;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px; background: #1d2321; color: #e8f1ee;
+    font-family: Roboto, "Segoe UI", system-ui, sans-serif;
+  }
+  h1 { text-align: center; font-size: 20px; margin: 0 0 6px; }
+  .sub { text-align: center; color: #9fb0a9; font-size: 13px; margin-bottom: 28px; }
+  .row { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; }
+  .label { text-align: center; color: #9fb0a9; font-size: 13px; margin-top: 10px; }
+
+  /* Phone frame */
+  .phone {
+    width: 360px; height: 780px; border-radius: 40px; padding: 10px;
+    background: #000; box-shadow: 0 20px 50px rgba(0,0,0,.45);
+  }
+  .screen {
+    width: 100%; height: 100%; border-radius: 31px; overflow: hidden;
+    background: var(--bg); color: var(--text); position: relative;
+    display: flex; flex-direction: column;
+  }
+  .status { height: 30px; font-size: 12px; font-weight: 600; padding: 8px 22px 0; display: flex; justify-content: space-between; flex-shrink: 0; }
+  .content { flex: 1; overflow: hidden; padding: 4px 16px 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .card { background: var(--surface); border-radius: 20px; padding: 14px; margin-bottom: 12px; border: 1px solid var(--line); }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 6px 0 10px; }
+  .title { font-size: 18px; font-weight: 700; }
+  .chip-ico { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); font-size: 16px; }
+
+  /* Bottom nav */
+  .bottomnav {
+    height: 74px; flex-shrink: 0; background: var(--surface); border-top: 1px solid var(--line);
+    display: flex; justify-content: space-around; align-items: center; padding: 0 6px 12px; position: relative;
+  }
+  .nav { font-size: 10px; color: var(--muted); text-align: center; width: 56px; }
+  .nav .i { font-size: 20px; display: block; margin-bottom: 2px; }
+  .nav.active { color: var(--primary); font-weight: 700; }
+  .fab {
+    width: 56px; height: 56px; border-radius: 50%; background: var(--primary); color: var(--on-primary);
+    display: grid; place-items: center; font-size: 28px; position: absolute; top: -24px; left: 50%; transform: translateX(-50%);
+    box-shadow: 0 6px 18px rgba(46,125,107,.45);
+  }
+
+  /* Home */
+  .hero { background: var(--primary); color: var(--on-primary); border: none; }
+  .hero .amount { font-size: 38px; font-weight: 800; letter-spacing: -1px; margin: 4px 0; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.18); }
+  .bar { height: 6px; border-radius: 4px; background: rgba(255,255,255,.25); margin-top: 10px; overflow: hidden; }
+  .bar > div { height: 100%; width: 72%; background: var(--accent); }
+  .donut-wrap { display: flex; align-items: center; gap: 14px; }
+  .legend { font-size: 12px; flex: 1; }
+  .legend div { display: flex; justify-content: space-between; margin: 5px 0; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .ai-tip { border-left: 4px solid var(--accent); }
+  .tx { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .tx:last-child { border-bottom: none; }
+  .tx .cat { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-size: 17px; flex-shrink: 0; }
+  .tx .amt { margin-left: auto; font-weight: 700; }
+
+  /* Add */
+  .choice { display: flex; gap: 10px; margin-bottom: 14px; }
+  .choice > div { flex: 1; border-radius: 20px; padding: 16px 10px; text-align: center; font-size: 13px; font-weight: 700; }
+  .choice .fill { background: var(--primary); color: var(--on-primary); }
+  .choice .line { border: 2px dashed var(--primary); color: var(--primary); }
+  .choice .big { font-size: 26px; display: block; margin-bottom: 4px; }
+  .amountbig { text-align: center; padding: 14px 0 8px; }
+  .amountbig .v { font-size: 44px; font-weight: 800; letter-spacing: -1px; }
+  .amountbig .c { color: var(--muted); font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+  .chips span { padding: 7px 12px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); background: var(--surface); }
+  .chips span.sel { color: var(--on-primary); border-color: transparent; font-weight: 700; }
+  .field { display: flex; justify-content: space-between; font-size: 13px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .save { position: absolute; left: 16px; right: 16px; bottom: 86px; background: var(--primary); color: var(--on-primary); text-align: center; padding: 14px; border-radius: 999px; font-weight: 700; }
+  .aibadge { font-size: 11px; color: var(--accent); font-weight: 700; }
+
+  /* Analysis */
+  .seg { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px; font-size: 12px; margin-bottom: 12px; }
+  .seg div { flex: 1; text-align: center; padding: 7px; border-radius: 999px; }
+  .seg .on { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+  .cmp { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .cmp:last-child { border-bottom: none; }
+  .cmp .top { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .cmp .top .n { flex: 1; font-weight: 600; }
+  .pill { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+  .up { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+  .down { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+  .track { position: relative; height: 10px; border-radius: 6px; background: var(--line); margin-top: 8px; }
+  .track .prev { position: absolute; top: 0; bottom: 0; border-radius: 6px; border: 2px solid var(--muted); opacity: .6; }
+  .track .now { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 6px; }
+  .cmp .vals { font-size: 11px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; }
+  .summary { font-size: 13px; line-height: 1.4; }
+
+  /* Ask AI */
+  .msg { max-width: 82%; padding: 10px 13px; border-radius: 18px; font-size: 13px; line-height: 1.4; margin-bottom: 10px; }
+  .me { margin-left: auto; background: var(--primary); color: var(--on-primary); border-bottom-right-radius: 6px; }
+  .ai { background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+  .mini { margin-top: 8px; background: var(--bg); border-radius: 14px; padding: 9px; font-size: 12px; }
+  .sugg { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .sugg span { font-size: 11px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent); }
+  .inputbar { position: absolute; left: 12px; right: 12px; bottom: 84px; display: flex; gap: 8px; align-items: center; }
+  .inputbar .tf { flex: 1; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 12px 14px; font-size: 13px; color: var(--muted); }
+  .inputbar .send { width: 44px; height: 44px; border-radius: 50%; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; font-size: 18px; }
+</style>
+</head>
+<body>
+<h1>SmartExpense - Ekran Taslakları</h1>
+<div class="sub">Sakin Defter yönü · Açık/karanlık tema sistem ayarını izler</div>
+
+<div class="row">
+
+  <!-- 1. HOME -->
+  <div>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>09:41</span><span>●●● 100%</span></div>
+      <div class="content">
+        <div class="topbar">
+          <div class="chip-ico">‹</div>
+          <div class="title">Mart 2026 ▾</div>
+          <div class="chip-ico">🔔</div>
+        </div>
+
+        <div class="card hero">
+          <div class="small" style="opacity:.85">Bu ay harcadığın</div>
+          <div class="amount">14.820,50 ₺</div>
+          <span class="badge">▲ Geçen aya göre %10</span>
+          <div class="bar"><div></div></div>
+          <div class="small" style="opacity:.85;margin-top:6px">Bütçenin %72'si kullanıldı</div>
+        </div>
+
+        <div class="card">
+          <div class="donut-wrap">
+            <svg width="110" height="110" viewBox="0 0 42 42">
+              <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--line)" stroke-width="5"/>
+              <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--market)" stroke-width="5" stroke-dasharray="28.5 71.5" stroke-dashoffset="25"/>
+              <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--food)" stroke-width="5" stroke-dasharray="20 80" stroke-dashoffset="-3.5"/>
+              <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--bills)" stroke-width="5" stroke-dasharray="21.2 78.8" stroke-dashoffset="-23.5"/>
+              <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--shop)" stroke-width="5" stroke-dasharray="14.2 85.8" stroke-dashoffset="-44.7"/>
+              <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--transport)" stroke-width="5" stroke-dasharray="8.1 91.9" stroke-dashoffset="-58.9"/>
+              <text x="21" y="21" text-anchor="middle" font-size="4.2" fill="var(--text)" font-weight="700">5 kategori</text>
+              <text x="21" y="25" text-anchor="middle" font-size="2.6" fill="var(--muted)">en çok Market</text>
+            </svg>
+            <div class="legend">
+              <div><span><span class="dot" style="background:var(--market)"></span>Market</span><b>4.230 ₺</b></div>
+              <div><span><span class="dot" style="background:var(--food)"></span>Yeme-İçme</span><b>2.980 ₺</b></div>
+              <div><span><span class="dot" style="background:var(--bills)"></span>Faturalar</span><b>3.150 ₺</b></div>
+              <div><span><span class="dot" style="background:var(--shop)"></span>Alışveriş</span><b>2.100 ₺</b></div>
+              <div><span><span class="dot" style="background:var(--transport)"></span>Ulaşım</span><b>1.200 ₺</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card ai-tip small">
+          <span class="aibadge">✨ AI özeti</span><br>
+          Market harcamanız geçen aya göre %8 arttı. Haftalık planla 300 ₺ tasarruf edebilirsiniz.
+        </div>
+
+        <div class="card" style="padding:6px 14px">
+          <div class="tx"><div class="cat" style="background:color-mix(in srgb,var(--market) 18%,transparent)">🛒</div>
+            <div><b>Migros</b><div class="muted small">Bugün · Market</div></div><div class="amt">486,90 ₺</div></div>
+          <div class="tx"><div class="cat" style="background:color-mix(in srgb,var(--food) 18%,transparent)">🍽️</div>
+            <div><b>Kahve Dükkanı</b><div class="muted small">Dün · Yeme-İçme</div></div><div class="amt">142,00 ₺</div></div>
+          <div class="tx"><div class="cat" style="background:color-mix(in srgb,var(--transport) 18%,transparent)">🚌</div>
+            <div><b>İstanbulkart</b><div class="muted small">22 Mar · Ulaşım</div></div><div class="amt">75,00 ₺</div></div>
+          <div class="tx"><div class="cat" style="background:color-mix(in srgb,var(--bills) 18%,transparent)">🧾</div>
+            <div><b>Elektrik faturası</b><div class="muted small">20 Mar · Faturalar</div></div><div class="amt">684,30 ₺</div></div>
+        </div>
+      </div>
+      <div class="bottomnav">
+        <div class="nav active"><span class="i">🏠</span>Özet</div>
+        <div class="nav"><span class="i">📊</span>Analiz</div>
+        <div class="fab">+</div>
+        <div class="nav"><span class="i">✨</span>Sor</div>
+        <div class="nav"><span class="i">⚙️</span>Ayarlar</div>
+      </div>
+    </div></div>
+    <div class="label">1 · Ana ekran</div>
+  </div>
+
+  <!-- 2. ADD EXPENSE -->
+  <div>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>09:42</span><span>●●● 100%</span></div>
+      <div class="content">
+        <div class="topbar">
+          <div class="chip-ico">✕</div>
+          <div class="title">Harcama ekle</div>
+          <div class="chip-ico">?</div>
+        </div>
+
+        <div class="choice">
+          <div class="fill"><span class="big">📷</span>Fiş tara</div>
+          <div class="line"><span class="big">✍️</span>Manuel gir</div>
+        </div>
+
+        <div class="card" style="text-align:center;padding:14px 10px">
+          <div class="small muted">Fiş okundu · ✨ AI doğruladı</div>
+          <div class="amountbig" style="padding:6px 0 2px">
+            <div class="v">486,90 ₺</div>
+            <div class="c">Migros · 24 Mart 2026</div>
+          </div>
+        </div>
+
+        <div class="small muted" style="margin:4px 0 2px">Kategori <span class="aibadge">✨ önerilen</span></div>
+        <div class="chips">
+          <span class="sel" style="background:var(--market)">🛒 Market</span>
+          <span>🍽️ Yeme-İçme</span>
+          <span>🚌 Ulaşım</span>
+          <span>🧾 Faturalar</span>
+          <span>🛍️ Alışveriş</span>
+          <span>💊 Sağlık</span>
+          <span>🎬 Eğlence</span>
+          <span>📦 Diğer</span>
+        </div>
+
+        <div class="card" style="padding:4px 14px">
+          <div class="field"><span class="muted">Tutar</span><b>486,90 ₺</b></div>
+          <div class="field"><span class="muted">Tarih</span><b>24 Mart 2026</b></div>
+          <div class="field"><span class="muted">Not</span><span class="muted">Haftalık alışveriş</span></div>
+        </div>
+      </div>
+      <div class="save">Kaydet</div>
+      <div class="bottomnav">
+        <div class="nav"><span class="i">🏠</span>Özet</div>
+        <div class="nav"><span class="i">📊</span>Analiz</div>
+        <div class="fab">+</div>
+        <div class="nav"><span class="i">✨</span>Sor</div>
+        <div class="nav"><span class="i">⚙️</span>Ayarlar</div>
+      </div>
+    </div></div>
+    <div class="label">2 · Harcama ekle (fiş tarama sonucu)</div>
+  </div>
+
+  <!-- 3. ANALYSIS -->
+  <div>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>09:43</span><span>●●● 100%</span></div>
+      <div class="content">
+        <div class="topbar">
+          <div class="chip-ico">‹</div>
+          <div class="title">Aylık analiz</div>
+          <div class="chip-ico">📅</div>
+        </div>
+        <div class="seg">
+          <div class="on">Mart</div><div>Şubat</div><div>Geçen ay ↔</div>
+        </div>
+        <div class="card summary" style="padding:12px 14px">
+          Geçen aya göre <b style="color:var(--bad)">4 kategoride arttı</b>, <b style="color:var(--good)">1 kategoride azaldı</b>.
+        </div>
+
+        <div class="card" style="padding:4px 14px">
+          <div class="cmp">
+            <div class="top"><span>🛒</span><span class="n">Market</span><span class="pill up">▲ %8,5</span></div>
+            <div class="track"><div class="prev" style="width:82%"></div><div class="now" style="width:100%;background:var(--market);opacity:.9"></div></div>
+            <div class="vals"><span>Bu ay 4.230 ₺</span><span>Geçen ay 3.900 ₺</span></div>
+          </div>
+          <div class="cmp">
+            <div class="top"><span>🎬</span><span class="n">Eğlence</span><span class="pill up">▲ %18,7</span></div>
+            <div class="track"><div class="prev" style="width:84%"></div><div class="now" style="width:100%;background:var(--fun)"></div></div>
+            <div class="vals"><span>Bu ay 760 ₺</span><span>Geçen ay 640 ₺</span></div>
+          </div>
+          <div class="cmp">
+            <div class="top"><span>🛍️</span><span class="n">Alışveriş</span><span class="pill up">▲ %31,3</span></div>
+            <div class="track"><div class="prev" style="width:76%"></div><div class="now" style="width:100%;background:var(--shop)"></div></div>
+            <div class="vals"><span>Bu ay 2.100 ₺</span><span>Geçen ay 1.600 ₺</span></div>
+          </div>
+          <div class="cmp">
+            <div class="top"><span>🍽️</span><span class="n">Yeme-İçme</span><span class="pill down">▼ %12,6</span></div>
+            <div class="track"><div class="prev" style="width:100%"></div><div class="now" style="width:87%;background:var(--food)"></div></div>
+            <div class="vals"><span>Bu ay 2.980 ₺</span><span>Geçen ay 3.410 ₺</span></div>
+          </div>
+          <div class="cmp">
+            <div class="top"><span>🚌</span><span class="n">Ulaşım</span><span class="pill up">▲ %14,3</span></div>
+            <div class="track"><div class="prev" style="width:88%"></div><div class="now" style="width:100%;background:var(--transport)"></div></div>
+            <div class="vals"><span>Bu ay 1.200 ₺</span><span>Geçen ay 1.050 ₺</span></div>
+          </div>
+          <div class="cmp">
+            <div class="top"><span>🧾</span><span class="n">Faturalar</span><span class="pill" style="color:var(--muted);background:var(--line)">● %0</span></div>
+            <div class="track"><div class="prev" style="width:100%"></div><div class="now" style="width:100%;background:var(--bills)"></div></div>
+            <div class="vals"><span>Bu ay 3.150 ₺</span><span>Geçen ay 3.150 ₺</span></div>
+          </div>
+        </div>
+        <div class="small muted" style="padding:0 4px">Çubuk: bu ay (dolu) · geçen ay (çerçeve). Sıralama: en büyük fark üstte.</div>
+      </div>
+      <div class="bottomnav">
+        <div class="nav"><span class="i">🏠</span>Özet</div>
+        <div class="nav active"><span class="i">📊</span>Analiz</div>
+        <div class="fab">+</div>
+        <div class="nav"><span class="i">✨</span>Sor</div>
+        <div class="nav"><span class="i">⚙️</span>Ayarlar</div>
+      </div>
+    </div></div>
+    <div class="label">3 · Aylık analiz (geçen ayla kıyas)</div>
+  </div>
+
+  <!-- 4. ASK AI -->
+  <div>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>09:44</span><span>●●● 100%</span></div>
+      <div class="content">
+        <div class="topbar">
+          <div class="title">✨ Asistana sor</div>
+          <div class="chip-ico">🗑️</div>
+        </div>
+
+        <div class="msg me">Bu ay markete ne kadar harcadım?</div>
+
+        <div class="msg ai">
+          Mart ayında markete toplam <b>4.230,00 ₺</b> harcadın. Geçen aya göre <b style="color:var(--bad)">%8,5 fazla</b>.
+          <div class="mini">
+            🛒 Market · <b>4.230 ₺</b><br>
+            <span class="muted">Son 3 ay ortalaması: 3.960 ₺</span>
+          </div>
+        </div>
+
+        <div class="msg me">Geçen ay en çok nereye harcamışım?</div>
+
+        <div class="msg ai">
+          Geçen ay en çok <b>Faturalar</b> (3.150 ₺) ve <b>Yeme-İçme</b> (3.410 ₺) kategorisine harcadın. Yeme-İçme bu ay %12 azaldı, iyi gidiyorsun 👏
+        </div>
+
+        <div class="small muted" style="margin:6px 2px 4px">Öneriler</div>
+        <div class="sugg">
+          <span>Bu ay markete ne kadar?</span>
+          <span>Hangi kategoride tasarruf edebilirim?</span>
+          <span>Ulaşım neden arttı?</span>
+        </div>
+      </div>
+      <div class="inputbar">
+        <div class="tf">Bir soru yaz…</div>
+        <div class="send">🎤</div>
+      </div>
+      <div class="bottomnav">
+        <div class="nav"><span class="i">🏠</span>Özet</div>
+        <div class="nav"><span class="i">📊</span>Analiz</div>
+        <div class="fab">+</div>
+        <div class="nav active"><span class="i">✨</span>Sor</div>
+        <div class="nav"><span class="i">⚙️</span>Ayarlar</div>
+      </div>
+    </div></div>
+    <div class="label">4 · Yapay zekâ ile sor</div>
+  </div>
+
+</div>
+</body>
+</html>

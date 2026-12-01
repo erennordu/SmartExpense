@@ -1,0 +1,1815 @@
+<meta charset="utf-8">
+<title>SmartExpense Öğrenme Rehberi</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Düzen: tek sütun okuma akışı (max 760px) + üstte yapışkan içindekiler şeridi; renkler uygulamanın kendi Theme.kt renklerinden (Purple40 / Purple80) */
+:root {
+  --bg: #f6f5fa;
+  --surface: #ffffff;
+  --surface-2: #efedf6;
+  --fg: #1d1b22;
+  --muted: #5d5869;
+  --line: #dcd8e6;
+  --accent: #6650a4;
+  --accent-soft: #e9e2fb;
+  --on-accent: #ffffff;
+  --ui: #0f766e;     --ui-soft: #d7f0ec;
+  --vm: #a15c07;     --vm-soft: #fbecd4;
+  --data: #1d4ed8;   --data-soft: #dde6fb;
+  --bad: #b3261e;    --good: #1e7b34;
+  --code-bg: #1f1d26; --code-fg: #e6e1f1; --code-kw: #cf8e6d; --code-str: #6aab73; --code-cm: #8c8a96; --code-ann: #b3ae60; --code-num: #2aacb8;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131217; --surface: #1c1a22; --surface-2: #25222d; --fg: #e9e6f0; --muted: #a8a2b6; --line: #35313f;
+    --accent: #d0bcff; --accent-soft: #33294d; --on-accent: #21123f;
+    --ui: #5fd4c4; --ui-soft: #143430; --vm: #f2b45c; --vm-soft: #3a2a12; --data: #8fb0ff; --data-soft: #1b2849;
+    --bad: #ffb4ab; --good: #8fd99f;
+    --code-bg: #0f0e13;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131217; --surface: #1c1a22; --surface-2: #25222d; --fg: #e9e6f0; --muted: #a8a2b6; --line: #35313f;
+  --accent: #d0bcff; --accent-soft: #33294d; --on-accent: #21123f;
+  --ui: #5fd4c4; --ui-soft: #143430; --vm: #f2b45c; --vm-soft: #3a2a12; --data: #8fb0ff; --data-soft: #1b2849;
+  --bad: #ffb4ab; --good: #8fd99f;
+  --code-bg: #0f0e13;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 16px; line-height: 1.65; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.wrap { max-width: 800px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3, h4 { font-family: var(--f-display); line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 6vw, 3rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.2rem; font-weight: 600; }
+h4 { font-size: 1rem; font-weight: 600; }
+p { margin: 0; }
+a { color: var(--accent); }
+code, .mono { font-family: var(--f-mono); font-size: 0.86em; }
+:not(pre) > code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eyebrow { font-family: var(--f-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.muted { color: var(--muted); }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.stack-lg { display: flex; flex-direction: column; gap: 28px; }
+
+/* Üst şerit */
+.topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar nav { display: flex; gap: 6px; overflow-x: auto; padding-block: 10px; scrollbar-width: thin; }
+.topbar a { flex: none; text-decoration: none; color: var(--muted); font-size: 0.85rem; font-weight: 500; padding: 5px 11px; border-radius: 999px; white-space: nowrap; }
+.topbar a:hover { background: var(--surface-2); color: var(--fg); }
+
+/* Hero */
+header.hero { padding-block: 48px 32px; }
+.hero .lead { font-size: 1.15rem; color: var(--muted); max-width: 62ch; margin-top: 14px; }
+.status { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 28px; }
+.status > div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.status ul { margin: 8px 0 0; padding-left: 18px; }
+.status li { margin: 2px 0; }
+.status .ok h4 { color: var(--good); }
+.status .todo h4 { color: var(--muted); }
+
+section { padding-block: 44px; border-top: 1px solid var(--line); scroll-margin-top: 70px; }
+section > .wrap > .head { margin-bottom: 22px; display: flex; flex-direction: column; gap: 8px; }
+section .intro { color: var(--muted); max-width: 65ch; }
+
+.callout { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; }
+.callout.warn { border-color: var(--vm); background: var(--vm-soft); }
+.callout strong { font-weight: 600; }
+
+/* Kod blokları */
+pre { margin: 0; background: var(--code-bg); color: var(--code-fg); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-family: var(--f-mono); font-size: 0.82rem; line-height: 1.6; tab-size: 4; }
+pre .kw { color: var(--code-kw); } pre .st { color: var(--code-str); } pre .cm { color: var(--code-cm); font-style: italic; } pre .an { color: var(--code-ann); } pre .nu { color: var(--code-num); }
+.code-cap { font-family: var(--f-mono); font-size: 0.75rem; color: var(--muted); margin-bottom: -10px; }
+
+/* Android Studio maketi */
+.ide { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); font-size: 0.78rem; }
+.ide-scroll { overflow-x: auto; }
+.ide-inner { min-width: 640px; }
+.ide-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.ide-bar .pill { border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; background: var(--surface); font-family: var(--f-mono); }
+.ide-bar .run { color: var(--good); font-weight: 700; }
+.ide-main { display: grid; grid-template-columns: 170px 1fr 170px 34px; min-height: 260px; }
+.ide-main > div, .ide-bottom { position: relative; padding: 10px; border-right: 1px solid var(--line); }
+.ide-tree { font-family: var(--f-mono); line-height: 1.7; color: var(--muted); white-space: nowrap; }
+.ide-tree b { color: var(--fg); font-weight: 600; }
+.ide-editor { font-family: var(--f-mono); background: var(--code-bg); color: var(--code-fg); line-height: 1.7; }
+.ide-editor .sync { background: #3b3a1e; color: #f1e7a8; padding: 3px 8px; border-radius: 4px; margin-bottom: 8px; display: flex; justify-content: space-between; font-family: var(--f-body); }
+.ide-preview { display: flex; align-items: center; justify-content: center; background: var(--surface-2); }
+.ide-preview .mini { width: 92px; height: 170px; border: 2px solid var(--muted); border-radius: 12px; padding: 8px 6px; display: flex; flex-direction: column; gap: 4px; background: var(--surface); }
+.ide-preview .mini i { display: block; height: 14px; border-radius: 3px; background: var(--accent-soft); }
+.ide-side { writing-mode: vertical-rl; color: var(--muted); display: flex; gap: 14px; align-items: center; padding: 10px 6px !important; }
+.ide-bottom { border-top: 1px solid var(--line); border-right: none; font-family: var(--f-mono); color: var(--muted); display: flex; gap: 16px; }
+.ide-bottom span.on { color: var(--fg); border-bottom: 2px solid var(--accent); }
+.badge { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 700; font-family: var(--f-display); display: grid; place-items: center; font-size: 0.8rem; }
+.ide-bar .badge, .inline-badge { position: static; flex: none; }
+.ide-key { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; margin-top: 18px; }
+.ide-key > div { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; min-width: 0; }
+.ide-key .badge { position: static; }
+
+/* Gerçek ekran görüntüleri */
+.shot { margin: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--code-bg); }
+.shot img { display: block; width: 100%; height: auto; max-width: 100%; }
+.shot-key { margin: 0; padding-left: 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; font-size: 0.92rem; }
+.shot-key li { min-width: 0; }
+.shot-key li::marker { font-family: var(--f-display); font-weight: 700; color: var(--vm); }
+@media (max-width: 720px) { .shot-key { grid-template-columns: 1fr; } }
+
+/* Zaman çizgisi */
+.timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; counter-reset: step; }
+.timeline > li { display: grid; grid-template-columns: 44px 1fr; gap: 14px; position: relative; padding-bottom: 26px; }
+.timeline > li::before { counter-increment: step; content: counter(step); width: 34px; height: 34px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent); color: var(--accent); font-family: var(--f-display); font-weight: 700; display: grid; place-items: center; z-index: 1; }
+.timeline > li::after { content: ""; position: absolute; left: 16px; top: 34px; bottom: 0; width: 2px; background: var(--line); }
+.timeline > li:last-child::after { display: none; }
+.timeline .body { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.timeline .files { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { font-family: var(--f-mono); font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+.tag.ui { color: var(--ui); background: var(--ui-soft); border-color: transparent; }
+.tag.vm { color: var(--vm); background: var(--vm-soft); border-color: transparent; }
+.tag.data { color: var(--data); background: var(--data-soft); border-color: transparent; }
+.why { font-size: 0.92rem; color: var(--muted); }
+.why b { color: var(--fg); font-weight: 600; }
+
+/* Klasör ağacı */
+.tree { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow-x: auto; font-family: var(--f-mono); font-size: 0.8rem; line-height: 1.75; white-space: pre; }
+.tree .c { color: var(--muted); }
+.tree .d { color: var(--accent); font-weight: 600; }
+
+/* Dosya kartları */
+.file { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.file-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.file-head h3 { font-family: var(--f-mono); font-size: 1rem; font-weight: 600; }
+.file-head .path { font-family: var(--f-mono); font-size: 0.72rem; color: var(--muted); overflow-wrap: anywhere; }
+.links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.88rem; }
+.links > div { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.links h4 { font-size: 0.72rem; font-family: var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.links ul { margin: 0; padding-left: 16px; }
+.notes { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.layer-title { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.layer-title .dot { width: 12px; height: 12px; border-radius: 3px; }
+
+/* Mimari şeması */
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 560px; height: auto; }
+.diagram text { font-family: var(--f-body); fill: var(--fg); }
+.diagram .t-mono { font-family: var(--f-mono); font-size: 11px; fill: var(--muted); }
+.diagram .t-h { font-family: var(--f-display); font-weight: 700; font-size: 15px; }
+
+/* Simülatör */
+.sim { display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: start; }
+.phone { width: 100%; max-width: 300px; margin: 0 auto; border: 10px solid #2a2830; border-radius: 34px; background: var(--surface); height: 560px; position: relative; overflow: hidden; display: flex; flex-direction: column; transition: transform .45s ease; }
+.phone.rot { transform: rotate(90deg) scale(.6); }
+.phone .statusbar { height: 22px; display: flex; justify-content: space-between; padding: 3px 14px 0; font-size: 0.68rem; color: var(--muted); font-family: var(--f-mono); flex: none; }
+.phone .screen { flex: 1; overflow-y: auto; padding: 12px 14px 80px; display: flex; flex-direction: column; gap: 8px; }
+.phone .greet { font-family: var(--f-display); font-size: 1.45rem; font-weight: 600; }
+.phone .sub { color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
+.phone .tl { color: var(--muted); font-size: 0.75rem; font-weight: 600; margin-top: 10px; }
+.phone .total { font-family: var(--f-display); font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.phone .rec { font-weight: 600; margin-top: 14px; font-size: 0.95rem; }
+.phone .card { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; }
+.phone .card .l { flex: 1; min-width: 0; }
+.phone .card .s { font-weight: 600; font-size: 0.9rem; }
+.phone .card .m { font-size: 0.74rem; color: var(--muted); }
+.phone .card .a { font-weight: 600; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.phone .card.new { animation: flash 1.2s ease; }
+@keyframes flash { from { background: var(--accent-soft); } to { background: var(--surface-2); } }
+.phone .fab { position: absolute; right: 16px; bottom: 18px; width: 52px; height: 52px; border-radius: 16px; border: none; background: var(--accent-soft); color: var(--accent); font-size: 1.8rem; cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,.18); }
+.phone .ttl { font-family: var(--f-display); font-size: 1.35rem; font-weight: 600; }
+.phone label { font-size: 0.75rem; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+.phone input { font: inherit; font-size: 0.92rem; padding: 9px 10px; border-radius: 6px; border: 1px solid var(--muted); background: var(--surface); color: var(--fg); }
+.phone input.err { border-color: var(--bad); border-width: 2px; }
+.phone .errtxt { color: var(--bad); font-size: 0.7rem; min-height: 1em; }
+.phone .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.phone .chip { font: inherit; font-size: 0.72rem; padding: 4px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+.phone .chip.on { background: var(--accent-soft); border-color: var(--accent-soft); font-weight: 600; }
+.phone .save { font: inherit; font-weight: 600; margin-top: 8px; padding: 10px; border-radius: 999px; border: none; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+.phone .save:disabled { opacity: .35; cursor: not-allowed; }
+.sim-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sim-ctrl { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { font: inherit; font-size: 0.85rem; font-weight: 500; padding: 7px 13px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.stackview { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.82rem; }
+.stackview .frames { display: flex; gap: 4px; }
+.stackview .frames span { font-family: var(--f-mono); font-size: 0.75rem; padding: 3px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); }
+.stackview .frames span:last-child { background: var(--accent-soft); border-color: var(--accent); }
+.log { background: var(--code-bg); color: var(--code-fg); border-radius: 10px; padding: 12px; height: 380px; overflow-y: auto; font-family: var(--f-mono); font-size: 0.74rem; line-height: 1.55; display: flex; flex-direction: column; gap: 10px; }
+.log .ev { border-left: 2px solid var(--code-kw); padding-left: 10px; }
+.log .ev b { color: #fff; font-weight: 600; display: block; margin-bottom: 2px; font-family: var(--f-body); font-size: 0.8rem; }
+.log .ev .f { color: var(--code-ann); }
+.log .ev .n { color: var(--code-cm); }
+.log .empty { color: var(--code-cm); }
+
+/* Akış listeleri ve tablolar */
+.flows { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.flow { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+.flow ol { margin: 8px 0 0; padding-left: 20px; font-size: 0.9rem; display: flex; flex-direction: column; gap: 4px; }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: var(--surface-2); }
+tr:last-child td { border-bottom: none; }
+
+/* Sözlük */
+.gl-tools { display: flex; flex-direction: column; gap: 10px; }
+.gl-tools input { font: inherit; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); width: 100%; }
+.gl-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+.gl-cats button { font: inherit; font-size: 0.8rem; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; }
+.gl-cats button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.gl-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gl-item { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.gl-item .t { font-family: var(--f-mono); font-weight: 600; font-size: 0.9rem; display: flex; justify-content: space-between; gap: 8px; }
+.gl-item .t small { font-family: var(--f-body); font-weight: 500; font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.gl-item .d { font-size: 0.88rem; }
+.gl-item .w { font-size: 0.78rem; color: var(--muted); }
+.gl-count { font-size: 0.8rem; color: var(--muted); }
+
+/* Test */
+.quiz details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+.quiz summary { cursor: pointer; font-weight: 600; }
+.quiz details p { margin-top: 10px; color: var(--fg); }
+.quiz details[open] { border-color: var(--accent); }
+
+/* Mülakat */
+.pitch { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--vm); border-radius: 0 12px 12px 0; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; font-size: 0.98rem; }
+.cv { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; font-size: 0.92rem; display: flex; flex-direction: column; gap: 8px; }
+.cv-head b { font-family: var(--f-display); font-size: 1.05rem; }
+.cv-stack { font-family: var(--f-mono); font-size: 0.75rem; color: var(--accent); }
+.cv ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.cv-link { font-family: var(--f-mono); font-size: 0.78rem; color: var(--muted); }
+.qa-group { margin-top: 10px; color: var(--accent); }
+.quiz .follow { color: var(--muted); font-size: 0.9rem; }
+.lvl { font-family: var(--f-mono); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; margin-right: 6px; vertical-align: 2px; }
+.lvl-temel { background: var(--ui-soft); color: var(--ui); }
+.lvl-orta { background: var(--vm-soft); color: var(--vm); }
+.lvl-ileri { background: var(--data-soft); color: var(--data); }
+.flash { background: var(--surface); border: 1px solid var(--accent); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.flash-meta { font-family: var(--f-mono); font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.flash-q { font-family: var(--f-display); font-size: 1.25rem; font-weight: 600; line-height: 1.35; min-height: 1.2em; }
+.flash-a { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+footer { padding-block: 40px 60px; color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); }
+
+@media (max-width: 720px) {
+  .status, .links, .flows, .gl-list, .ide-key { grid-template-columns: 1fr; }
+  .sim { grid-template-columns: 1fr; }
+  .log { height: 300px; }
+}
+@media (prefers-reduced-motion: reduce) { .phone, .phone .card.new { transition: none; animation: none; } }
+</style>
+
+<div class="topbar"><div class="wrap"><nav aria-label="İçindekiler">
+  <a href="#giris">Başlangıç</a>
+  <a href="#android-studio">Android Studio</a>
+  <a href="#yolculuk">Adım adım yolculuk</a>
+  <a href="#klasorler">Klasörler</a>
+  <a href="#gradle">Gradle</a>
+  <a href="#dosyalar">Kod dosyaları</a>
+  <a href="#mantik">Mantık ve simülatör</a>
+  <a href="#sozluk">Sözlük</a>
+  <a href="#test">Kendini test et</a>
+  <a href="#mimari">Mimari</a>
+  <a href="#mulakat">Mülakat hazırlığı</a>
+  <a href="#siradaki">Sırada ne var</a>
+</nav></div></div>
+
+<header class="hero" id="giris"><div class="wrap">
+  <div class="eyebrow">Kotlin · Jetpack Compose · MVVM</div>
+  <h1 style="margin-top:10px">SmartExpense Öğrenme Rehberi</h1>
+  <p class="lead">Bu sayfa, projede bugüne kadar yaptığımız her şeyi sırasıyla anlatıyor: hangi dosya neden var, dosyalar birbirini nasıl çağırıyor, Android Studio'nun hangi parçası ne işe yarıyor ve en önemlisi bütün bunların arkasındaki mantık. Sıfırdan öğrenen biri için yazıldı, her yeni terim ilk geçtiği yerde açıklanıyor.</p>
+  <div class="status">
+    <div class="ok"><h4>Şu an çalışanlar</h4><ul>
+      <li>Ana sayfa: selam, toplam harcama, harcama kartları</li>
+      <li>"+" butonu ile harcama ekleme formu</li>
+      <li>Form doğrulama (boş mağaza, geçersiz tutar)</li>
+      <li>Ekran döndürülünce veri kaybolmuyor</li>
+      <li>Tutar çevirme fonksiyonunun 6 birim testi</li>
+    </ul></div>
+    <div class="todo"><h4>Henüz olmayanlar</h4><ul>
+      <li>Kalıcı kayıt (Room veritabanı)</li>
+      <li>Repository katmanı</li>
+      <li>Fişten okuma (Claude API)</li>
+      <li>Grafikler, aylık karşılaştırma</li>
+      <li>Doğal dilde soru sorma</li>
+    </ul></div>
+  </div>
+  <p class="callout" style="margin-top:20px"><strong>Nasıl okunmalı?</strong> Baştan sona sırayla oku. Önce Android Studio'yu tanı, sonra projenin hangi sırayla kurulduğunu gör, sonra dosyaların içine gir. "Mantık" bölümündeki telefonda kendin harcama ekleyip arka planda hangi dosyanın çalıştığını izleyebilirsin. Takıldığın terimi <a href="#sozluk">Sözlük</a>'te ara.</p>
+</div></header>
+
+<!-- ===================== ANDROID STUDIO ===================== -->
+<section id="android-studio"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">Bölüm 1</div>
+    <h2>Android Studio'yu tanıyalım</h2>
+    <p class="intro">Android Studio, Android uygulaması yazmak için kullandığımız program (IDE: Integrated Development Environment, yani "her şey bir arada geliştirme ortamı"). İçinde kod editörü, derleyici, telefon emülatörü ve hata ekranları bir arada. Önce sadeleştirilmiş bir çizimle ana parçaları, ardından senin bilgisayarından alınan gerçek ekran görüntüleriyle ayrıntıları göreceğiz.</p>
+  </div>
+
+  <div class="ide"><div class="ide-scroll"><div class="ide-inner">
+    <div class="ide-bar">
+      <span class="badge">4</span>
+      <span class="pill">SmartExpense</span>
+      <span class="pill">app ▾</span>
+      <span class="pill">Pixel 8 API 37 ▾</span>
+      <span class="run">▶ Run</span>
+      <span class="pill">🐘 Sync</span>
+    </div>
+    <div class="ide-main">
+      <div class="ide-tree"><span class="badge">1</span>
+        <b>Android ▾</b><br>
+        ▾ app<br>
+        &nbsp;&nbsp;▸ manifests<br>
+        &nbsp;&nbsp;▾ kotlin+java<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;▾ com.eren.smartexpense<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▸ data<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▸ ui<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>MainActivity</b><br>
+        &nbsp;&nbsp;▸ res<br>
+        ▾ Gradle Scripts
+      </div>
+      <div class="ide-editor"><span class="badge">2</span>
+        <div class="sync"><span>Gradle files have changed…</span><span>Sync Now</span></div>
+        <span style="color:var(--code-ann)">@Composable</span><br>
+        <span style="color:var(--code-kw)">fun</span> HomeScreen(<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;uiState: HomeUiState,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;modifier: Modifier = Modifier,<br>
+        ) {<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;LazyColumn( … )
+      </div>
+      <div class="ide-preview"><span class="badge">3</span>
+        <div class="mini"><i style="width:70%"></i><i style="width:90%;height:8px"></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="ide-side"><span class="badge" style="writing-mode:horizontal-tb">6</span>Running Devices · Device Manager</div>
+    </div>
+    <div class="ide-bottom"><span class="badge">5</span><span class="on">Logcat</span><span>Build</span><span>Run</span><span>Terminal</span><span>Problems</span></div>
+  </div></div></div>
+
+  <div class="ide-key">
+    <div><span class="badge">1</span><p><strong>Proje paneli.</strong> Dosya ağacı. Üstteki açılır menüde <b>Android</b> görünümü dosyaları türüne göre gruplar (manifests, kotlin+java, res, Gradle Scripts). <b>Project</b> görünümü ise diskteki gerçek klasörleri gösterir. Paket adındaki noktalar (<code>com.eren.smartexpense</code>) diskte iç içe klasörlerdir.</p></div>
+    <div><span class="badge">2</span><p><strong>Editör.</strong> Kodu yazdığımız yer. Kırmızı alt çizgi derleme hatası, sarı uyarıdır. Bir ismin üstüne Ctrl+tıklama o ismin tanımlandığı dosyaya götürür; dosyaların birbirine nasıl bağlandığını bulmanın en hızlı yolu budur. Gradle dosyası değişince üstte <b>Sync Now</b> şeridi çıkar.</p></div>
+    <div><span class="badge">3</span><p><strong>Preview (önizleme).</strong> Sağ üstteki <b>Code / Split / Design</b> düğmeleriyle açılır. <code>@Preview</code> yazılmış fonksiyonları uygulamayı çalıştırmadan çizer. <b>Interactive Mode</b> ile önizlemede tıklayıp yazabilirsin.</p></div>
+    <div><span class="badge">4</span><p><strong>Araç çubuğu.</strong> Cihaz seçici (emülatör ya da kabloyla bağlı telefon), yeşil <b>▶ Run</b> (uygulamayı derleyip cihaza yükler) ve fil simgeli <b>Sync</b> (Gradle'ı yeniden okur, yeni kütüphaneleri indirir).</p></div>
+    <div><span class="badge">5</span><p><strong>Alt paneller.</strong> <b>Logcat</b>: telefonun canlı günlüğü; uygulama çökünce sebebi kırmızı yazıyla burada çıkar. <b>Build</b>: derleme hataları. <b>Terminal</b>: <code>./gradlew test</code> gibi komutlar. <b>Problems</b>: projedeki tüm uyarılar.</p></div>
+    <div><span class="badge">6</span><p><strong>Device Manager / Running Devices.</strong> Emülatör (bilgisayarda çalışan sanal telefon) oluşturulur ve ekranı burada görünür. Döndürme düğmesiyle ekranı yan çevirip <code>rememberSaveable</code>'ı test ettik.</p></div>
+  </div>
+
+  <div class="stack-lg" style="margin-top:36px">
+    <div class="stack">
+      <h3>Senin bilgisayarından: Preview açıkken</h3>
+      <p class="muted">28 Kasım'da senin Android Studio'ndan alınan ekran. <code>HomeScreen.kt</code> açık, sağ üstten Design görünümü seçili. Sarı numaralar aşağıdaki listeyle eşleşiyor.</p>
+      <figure class="shot"><img src="img/as-preview.jpg" alt="Android Studio, HomeScreen.kt dosyasının Compose önizlemesini gösteriyor: Merhaba başlığı, toplam 2.286,65 TL ve altı harcama kartı" width="1389" height="826" loading="lazy"></figure>
+      <ol class="shot-key">
+        <li><b>Project paneli düğmesi.</b> Basınca soldaki dosya ağacı açılır/kapanır. Ekranda kapalı; açtığında <code>app → kotlin+java → com.eren.smartexpense</code> yolunu görürsün.</li>
+        <li><b>Açık dosya sekmeleri.</b> Her açtığın dosya burada bir sekme olur. Simgenin şekli dosya türünü söyler: mor <code>K</code> Kotlin dosyası, <code>&lt;/&gt;</code> XML dosyası (strings.xml).</li>
+        <li><b>Code / Split / Design.</b> Soldaki sadece kod, ortadaki kod + önizleme yan yana, sağdaki sadece önizleme. <code>@Preview</code> olan dosyalarda görünür.</li>
+        <li><b>Preview.</b> <code>HomeScreenPreview()</code> fonksiyonunun çizdiği ekran. Uygulama çalışmıyor; Android Studio fonksiyonu kendi içinde çiziyor. Veriler <code>SampleData</code>'dan, toplam elle yazılmış <code>228_665</code>'ten geliyor.</li>
+        <li><b>Up-to-date / Out of date.</b> Kodu değiştirince önizleme "Out of date" olur. Yanındaki yenile düğmesi projeyi derleyip önizlemeyi günceller. İlk açılışta biz de buna bastık.</li>
+        <li><b>Cihaz seçici.</b> ▶ Run'a basınca uygulamanın yükleneceği cihaz. Sende "Pixel 8" emülatörü seçili.</li>
+        <li><b>Run configuration.</b> Neyin çalıştırılacağı. "MainActivity" = uygulamayı Manifest'teki açılış ekranından başlat.</li>
+        <li><b>▶ Run ve 🐞 Debug.</b> Run uygulamayı derleyip cihaza yükler. Debug aynısını yapar ama satırlara koyduğun kırmızı noktalarda (breakpoint) durup değişkenlerin değerini gösterir.</li>
+        <li><b>Önizleme yakınlaştırma.</b> El (kaydır), + / −, 1:1 ve en alttaki "ekrana sığdır". Önizleme minicik görünüyordu, sığdır'a basınca düzeldi.</li>
+        <li><b>Yol çubuğu (breadcrumb).</b> Açık dosyanın diskteki yeri ve imlecin hangi fonksiyonda olduğu: <code>app › src › main › java › com › eren › smartexpense › ui › home › HomeScreen.kt › HomeScreenPreview</code>. Paket adının klasörlere nasıl dönüştüğünü burada açıkça görüyorsun.</li>
+      </ol>
+    </div>
+    <div class="stack">
+      <h3>Senin bilgisayarından: kod ve Logcat</h3>
+      <p class="muted">Aynı dosya Code görünümünde, alt tarafta Logcat açık.</p>
+      <figure class="shot"><img src="img/as-code-logcat.jpg" alt="Android Studio, HomeScreen.kt kodunu satır numaralarıyla ve altta boş Logcat panelini gösteriyor" width="1389" height="826" loading="lazy"></figure>
+      <ol class="shot-key">
+        <li><b>Satır numaraları (gutter).</b> Hata mesajları "HomeScreen.kt:78" gibi satır numarası verir. Buraya tıklayınca breakpoint (kırmızı nokta) konur.</li>
+        <li><b>Renkli kod.</b> Android Studio kodu türüne göre boyar: <code>@Composable</code> sarı (annotation), <code>fun</code> turuncu (anahtar kelime), <code>HomeScreen</code> mavi (fonksiyon adı), <code>//</code> gri (yorum). İtalik yeşil yazılar <code>/** */</code> belge yorumları.</li>
+        <li><b>Inlay hint (gri ipucu).</b> <code>all =</code> senin yazmadığın, Android Studio'nun eklediği bir ipucu. <code>PaddingValues(16.dp)</code>'deki 16'nın "dört kenarın hepsi" anlamına geldiğini söylüyor. Dosyada yazılı değil, sadece ekranda görünür.</li>
+        <li><b>Yeşil tik.</b> Bu dosyada hata da uyarı da yok demek. Sarı üçgen uyarı, kırmızı ünlem hata sayısını gösterir; tıklayınca hepsini sırayla gezersin.</li>
+        <li><b>Logcat paneli.</b> Telefonun canlı günlüğü. Şu an boş, çünkü emülatör kapalı.</li>
+        <li><b>Logcat cihazı.</b> "Pixel 8 … [OFFLINE]" = emülatör çalışmıyor. ▶ Run'a basınca emülatör açılır ve kayıtlar akmaya başlar.</li>
+        <li><b>Filtre.</b> <code>package:mine</code> = sadece bizim uygulamamızın (com.eren.smartexpense) kayıtlarını göster. Uygulama çökerse kırmızı "FATAL EXCEPTION" yazısı burada çıkar ve hangi dosyanın hangi satırında olduğunu söyler.</li>
+        <li><b>Alt araç pencereleri.</b> Yukarıdan aşağı: Run (uygulamanın çıktısı), Build (çekiç: derleme hataları), Logcat (mavi, şu an açık olan), Problems (ünlem: projedeki tüm uyarılar), Terminal (<code>./gradlew test</code> buraya yazılır), Version Control (git). Üzerine gelince adı çıkar.</li>
+        <li><b>Durum çubuğu.</b> <code>174:10</code> imlecin satır:sütun yeri. <code>LF</code> satır sonu türü, <code>UTF-8</code> karakter kodlaması (Türkçe harflerin doğru görünmesi için), <code>4 spaces</code> girintinin 4 boşluk olduğu.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="stack" style="margin-top:24px">
+    <h3>Kodun telefona yolculuğu</h3>
+    <p>▶ Run'a bastığında arka planda şunlar olur: <b>Gradle</b> (derleme aracı) önce <code>settings.gradle.kts</code>'i okuyup projede hangi modüller olduğunu öğrenir, sonra <code>app/build.gradle.kts</code>'ten hangi kütüphanelerin gerektiğini bulur ve onları indirir. Kotlin derleyicisi senin <code>.kt</code> dosyalarını makine diline çevirir, <code>res/</code> klasöründeki metin ve resimler paketlenir ve hepsi tek bir <b>APK</b> dosyasında birleşir (APK: telefona yüklenen uygulama paketi). APK cihaza yüklenir, Android <code>AndroidManifest.xml</code>'e bakar ve orada "açılış ekranı" diye işaretlenmiş <code>MainActivity</code>'yi başlatır.</p>
+    <pre><code>Senin kodun (.kt) + res/ ──▶ Gradle + Kotlin derleyicisi ──▶ app-debug.apk ──▶ emülatör / telefon
+                                                                   └─▶ Android, Manifest'e bakar ──▶ MainActivity.onCreate()</code></pre>
+  </div>
+</div></section>
+
+<!-- ===================== YOLCULUK ===================== -->
+<section id="yolculuk"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">Bölüm 2</div>
+    <h2>Adım adım: buraya nasıl geldik?</h2>
+    <p class="intro">Projeyi küçük adımlarla kurduk; her adım bir öncekinin üstüne bina edildi. Sıra ve tarihler, derslerde tuttuğum proje notlarından geliyor. Her adımda "ne yaptık" ve "neden" birlikte yazıyor, çünkü neden kısmı mantığı öğreten kısım.</p>
+  </div>
+  <ol class="timeline">
+    <li><div class="body">
+      <h3>Projeyi oluşturduk <span class="tag">17 Kasım</span></h3>
+      <p>Android Studio'da <b>New Project → Empty Activity</b> şablonunu seçtik. Paket adı <code>com.eren.smartexpense</code>, en düşük Android sürümü <b>minSdk 26</b> (Android 8.0). Şablon bize hazır olarak <code>MainActivity.kt</code>, tema dosyaları, Gradle dosyaları, uygulama simgeleri ve iki örnek test verdi. 19 Kasım'da projeyi Türkçe karakterli "akıllıharcama" klasöründen bugünkü <code>AndroidStudioProjects/SmartExpense</code> klasörüne taşıdık.</p>
+      <div class="files"><span class="tag">MainActivity.kt</span><span class="tag">ui/theme/</span><span class="tag">build.gradle.kts</span><span class="tag">AndroidManifest.xml</span></div>
+      <p class="why"><b>Neden klasörü taşıdık?</b> Gradle ve bazı Android araçları yolda "ı" gibi Türkçe karakter görünce sorun çıkarabiliyor. CLAUDE.md'deki "klasör adlarında Türkçe karakter yok" kuralı buradan geliyor. <b>Neden minSdk 26?</b> Kullandığımız <code>LocalDate</code> (tarih) sınıfı Android 8.0 ile geldi ve telefonların büyük çoğunluğu bu sürümün üstünde.</p>
+    </div></li>
+    <li><div class="body">
+      <h3>Kuralları yazdık</h3>
+      <p><code>CLAUDE.md</code> dosyasına proje kurallarını koyduk: kod adları İngilizce, ekrandaki her yazı <code>strings.xml</code>'de, sürümler <code>libs.versions.toml</code>'da, API anahtarı asla koda girmez.</p>
+      <div class="files"><span class="tag">CLAUDE.md</span><span class="tag">res/values/strings.xml</span></div>
+      <p class="why"><b>Neden?</b> Kurallar baştan belli olunca proje büyüdükçe dağılmıyor. Metinler tek dosyada olunca uygulamayı İngilizceye çevirmek için sadece <code>values-en/strings.xml</code> eklemek yetecek.</p>
+    </div></li>
+    <li><div class="body">
+      <h3>Verinin şeklini tanımladık: Expense ve Category</h3>
+      <p>Önce "bir harcama nedir?" sorusunu cevapladık: id, mağaza adı, tutar, tarih, kategori, isteğe bağlı not. Kategorileri serbest yazı değil, sabit bir liste (<code>enum</code>) yaptık.</p>
+      <div class="files"><span class="tag data">data/model/Expense.kt</span><span class="tag data">data/model/Category.kt</span></div>
+      <p class="why"><b>Neden önce model?</b> Ekran, ViewModel, veritabanı; hepsi aynı "harcama" kalıbıyla konuşacak. Kalıp belli olmadan ekran çizilemez. <b>Neden tutar kuruş ve Long?</b> Ondalıklı sayılar (Double) bilgisayarda tam saklanamaz: 0.1 + 0.2 = 0.30000000000000004. Parada bu kabul edilemez, o yüzden 125,50 TL'yi 12550 kuruş olarak tam sayı tutuyoruz.</p>
+    </div></li>
+    <li><div class="body">
+      <h3>Sahte veri ekledik: SampleData</h3>
+      <p>Veritabanı olmadan ekranı tasarlayabilmek için 6 tane örnek harcama yazdık. Tarihler bugüne göre hesaplanıyor (<code>today.minusDays(1)</code> = dün).</p>
+      <div class="files"><span class="tag data">data/SampleData.kt</span></div>
+      <p class="why"><b>Neden?</b> Ekranı görmeden tasarım yapmak zor. Room gelince bu dosya silinecek; geçici olduğunu bilerek yazdık.</p>
+    </div></li>
+    <li><div class="body">
+      <h3>Para ve tarih biçimlendirme: Formatters</h3>
+      <p><code>formatAmount(84750)</code> → <code>"₺847,50"</code> ve <code>formatDayMonth(tarih)</code> → <code>"21 Kasım"</code> fonksiyonlarını yazdık. Türkçe kurallar (<code>Locale "tr-TR"</code>) kullanılıyor.</p>
+      <div class="files"><span class="tag ui">ui/util/Formatters.kt</span></div>
+      <p class="why"><b>Neden ayrı dosya?</b> Para her ekranda aynı görünmeli. Biçimi değiştirmek istersek tek dosyaya dokunuyoruz.</p>
+    </div></li>
+    <li><div class="body">
+      <h3>Ana sayfayı çizdik: HomeScreen</h3>
+      <p>Compose ile ilk ekranımızı yaptık: üstte selam ve toplam, altında her harcama için bir kart. Kaydırılabilir liste için <code>LazyColumn</code>, kart için <code>Card</code>, yan yana dizmek için <code>Row</code>, alt alta için <code>Column</code> kullandık. <code>@Preview</code> ile uygulamayı çalıştırmadan Android Studio'da gördük.</p>
+      <div class="files"><span class="tag ui">ui/home/HomeScreen.kt</span></div>
+      <p class="why"><b>İlk halinde</b> toplamı ekranın kendisi hesaplıyordu. Bir sonraki adımda bunu değiştirdik, çünkü ekranın işi sadece çizmek.</p>
+    </div></li>
+    <li><div class="body">
+      <h3>ViewModel'e geçtik: HomeViewModel + HomeUiState</h3>
+      <p>Listeyi ve toplamı ekrandan alıp <code>HomeViewModel</code>'e taşıdık. Ekrana gidecek her şeyi tek pakette topladık (<code>HomeUiState</code>). ViewModel bu paketi bir <code>StateFlow</code> içinde tutuyor; paket değişince ekran kendiliğinden yeniden çiziliyor.</p>
+      <div class="files"><span class="tag vm">ui/home/HomeViewModel.kt</span><span class="tag vm">ui/home/HomeUiState.kt</span><span class="tag">MainActivity.kt</span></div>
+      <p class="why"><b>Neden?</b> Telefon yan çevrilince Android ekranı (Activity'yi) yıkıp baştan kurar; içindeki her şey silinir. ViewModel ise bu yıkımdan etkilenmez. Ayrıca hesap ve çizim ayrılınca ikisi de daha kolay anlaşılır ve test edilir. Buna <b>MVVM</b> diyoruz.</p>
+    </div></li>
+    <li><div class="body">
+      <h3>Tasarım araştırması: design/ klasörü <span class="tag">25 Kasım</span></h3>
+      <p>Uygulamanın gelecekteki görünüşü için dört tasarım taslağı hazırlandı: sonnet, haiku, opus ve ikisinin karışımı olan mix. Ayrıca kullanılabilirlik (HCI) araştırması yapıldı. Her taslağın ana sayfa, harcama ekleme, analiz ve asistan ekranlarının açık/koyu tema görüntüleri <code>design/screenshots/</code> altında.</p>
+      <div class="files"><span class="tag">design/*/design.md</span><span class="tag">design/*/mockup.html</span><span class="tag">design/hci-research/</span></div>
+      <p class="why"><b>Karar:</b> "Bu arayüzler şimdilik kalsın" dedin, henüz biri seçilmedi. Finale Opus ve mix kaldı. Bu klasör telefona gitmiyor; gerçek arayüzü yaparken buradan seçeceğiz ve işe <code>Color.kt</code> / <code>Theme.kt</code> ile başlayacağız.</p>
+    </div></li>
+    <li><div class="body">
+      <h3>Harcama ekleme fonksiyonu ve "+" butonu <span class="tag">27 Kasım</span></h3>
+      <p>Önce ViewModel'e <code>addExpense(expense)</code> fonksiyonunu yazdık: <code>update</code> ile kutudaki paketi al, en büyük id + 1 ile yeni id ver, <code>copy</code> ile yeni liste ve yeni toplam yap. Ana sayfaya bir <code>FloatingActionButton</code> koyduk. İlk halinde form yoktu; "+"ya basınca sabit bir "Deneme" harcaması ekleniyordu.</p>
+      <div class="files"><span class="tag vm">HomeViewModel.kt</span><span class="tag">MainActivity.kt</span></div>
+      <p class="why"><b>Neden önce sabit "Deneme"?</b> Küçük adım kuralı. Formu yazmadan önce "ViewModel'e ekleyince ekran kendiliğinden güncelleniyor mu?" sorusunu tek başına test ettik. Çalıştığını görünce formu yaptık; "Deneme" sonra silindi.</p>
+    </div></li>
+    <li><div class="body">
+      <h3>Form ekranı, tutar çevirme ve ilk testler <span class="tag">27 Kasım</span></h3>
+      <p><code>AddExpenseScreen.kt</code>'yi yazdık: mağaza ve tutar kutuları (<code>OutlinedTextField</code>), <code>FlowRow</code> içinde kategori çipleri (<code>FilterChip</code>), "Kaydet" butonu ve <code>onSave: (Expense) -> Unit</code> callback'i. Kullanıcının yazdığı <code>"50,25"</code> yazısını <code>5025</code> kuruşa çeviren <code>parseAmountToKurus</code>'u yazdık ve <code>FormattersTest.kt</code>'deki 6 testle doğruladık. Kaydet sadece mağaza doluysa ve tutar geçerliyse açılıyor.</p>
+      <div class="files"><span class="tag ui">ui/addexpense/AddExpenseScreen.kt</span><span class="tag ui">ui/util/Formatters.kt</span><span class="tag">test/.../FormattersTest.kt</span></div>
+      <p class="why"><b>Neden BigDecimal?</b> Yazıyı önce Double'a çevirseydik yine ondalık hatası riski olurdu; <code>BigDecimal</code> sayıyı tam tutar. <b>Neden test?</b> Para çeviren fonksiyonda hata yanlış tutar kaydettirir. Testler her değişiklikten sonra 6 durumu birkaç saniyede kontrol ediyor (<code>./gradlew test</code>).</p>
+    </div></li>
+    <li><div class="body">
+      <h3>İki ekranı bağladık: Navigation <span class="tag">27 Kasım</span></h3>
+      <p><code>navigation-compose</code> kütüphanesini ekledik ve <code>MainActivity</code>'de bir <code>NavHost</code> kurduk: <code>"home"</code> adresi ana sayfayı, <code>"add_expense"</code> adresi formu gösteriyor. "+" artık formu açıyor (<code>navigate</code>), Kaydet harcamayı ViewModel'e verip geri dönüyor (<code>addExpense</code> + <code>popBackStack</code>). "Deneme" harcaması kaldırıldı. Bu adımı senin isteğinle ben tek seferde yaptım. Emülatörde denedik: "Kahve 75,50 Ulaşım" kaydedilince toplam ₺2.362,15 oldu, geri tuşu kaydetmeden döndü.</p>
+      <div class="files"><span class="tag">MainActivity.kt</span><span class="tag">libs.versions.toml</span><span class="tag">app/build.gradle.kts</span></div>
+      <p class="why"><b>Önemli karar:</b> <code>homeViewModel</code>'i NavHost'un <i>dışında</i> istedik; böylece iki ekran aynı ViewModel'i görüyor. Adresleri <code>private object Routes</code>'ta tuttuk ve iki butona çift dokunuş koruması ekledik (<code>currentDestination?.route</code> kontrolü).</p>
+    </div></li>
+    <li><div class="body">
+      <h3>Son dokunuşlar: döndürme, hata mesajı, ikon <span class="tag">27–28 Kasım</span></h3>
+      <p>Formun alanlarını <code>remember</code> yerine <code>rememberSaveable</code> ile tuttuk; telefon çevrilince yazılanlar artık silinmiyor. Tutar kutusuna <code>isError</code> ve <code>supportingText</code> ile kırmızı hata mesajı ekledik. <code>material-icons-core</code> ile "+" butonuna gerçek ikon ve TalkBack açıklaması koyduk. <code>Category.kt</code>'deki uyarıyı <code>@param:StringRes</code> ile giderdik; şu an derlemede hiç uyarı yok.</p>
+      <div class="files"><span class="tag ui">AddExpenseScreen.kt</span><span class="tag">MainActivity.kt</span><span class="tag data">Category.kt</span><span class="tag">strings.xml</span></div>
+      <p class="why"><b>Öğrendiğimiz bir ders:</b> Gradle dosyalarını değiştirdikten sonra Android Studio, <b>Sync Now</b>'a basılana kadar aslında doğru olan kodu kırmızı gösterebiliyor (ikon importlarında "3 hata" böyle çıkmıştı). Kod bozuk değil; IDE'nin listesi güncel değil. Önce Sync.</p>
+    </div></li>
+    <li><div class="body">
+      <h3>Belgeledik: ARCHITECTURE.md ve dosya başlıkları</h3>
+      <p>Her kod dosyasının başına bir açıklama bloğu ekledik: <i>Ne yapar / Ne işe yarar / Kullandığı dosyalar / Bu dosyayı kullanan</i>. <code>docs/ARCHITECTURE.md</code> projenin bugünkü haritasını tutuyor.</p>
+      <div class="files"><span class="tag">docs/ARCHITECTURE.md</span></div>
+      <p class="why"><b>Kural:</b> Kod değişince başlık bloğu da güncellenir. Yoksa açıklama yanlış bilgi vermeye başlar.</p>
+    </div></li>
+  </ol>
+</div></section>
+
+<!-- ===================== KLASÖRLER ===================== -->
+<section id="klasorler"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">Bölüm 3</div>
+    <h2>Klasör haritası</h2>
+    <p class="intro">Proje panelini <b>Project</b> görünümüne alınca diskte gördüğün yapı bu. Kural basit: <code>data/</code> veri ve modeller, <code>ui/</code> ekranlar, her ekranın kendi klasörü var.</p>
+  </div>
+<div class="tree"><span class="d">SmartExpense/</span>
+├─ CLAUDE.md                    <span class="c">proje kuralları ve çalışma şekli</span>
+├─ settings.gradle.kts          <span class="c">projede hangi modüller var (sadece :app)</span>
+├─ build.gradle.kts             <span class="c">bütün projeye ait Gradle ayarı (eklentiler)</span>
+├─ gradle.properties            <span class="c">Gradle'ın kendi ayarları (bellek vb.)</span>
+├─ local.properties             <span class="c">bu bilgisayara özel ayarlar, git'e girmez (ileride API anahtarı)</span>
+├─ gradlew, gradlew.bat         <span class="c">Gradle'ı kurmadan çalıştıran küçük betikler</span>
+├─ <span class="d">gradle/</span>
+│   ├─ libs.versions.toml       <span class="c">Version Catalog: bütün kütüphaneler ve sürümleri</span>
+│   └─ wrapper/                 <span class="c">hangi Gradle sürümünün indirileceği</span>
+├─ <span class="d">docs/</span>                        <span class="c">ARCHITECTURE.md, öğrenme testi PDF'i, bu rehber</span>
+├─ <span class="d">design/</span>                      <span class="c">tasarım taslakları ve ekran görüntüleri (koda dahil değil)</span>
+└─ <span class="d">app/</span>                         <span class="c">uygulama modülü</span>
+    ├─ build.gradle.kts         <span class="c">uygulamanın ayarları ve kütüphaneleri</span>
+    └─ <span class="d">src/</span>
+        ├─ <span class="d">main/</span>                  <span class="c">telefona giden asıl kod</span>
+        │   ├─ AndroidManifest.xml
+        │   ├─ <span class="d">java/com/eren/smartexpense/</span>
+        │   │   ├─ MainActivity.kt
+        │   │   ├─ <span class="d">data/</span>
+        │   │   │   ├─ SampleData.kt
+        │   │   │   └─ <span class="d">model/</span>  Expense.kt, Category.kt
+        │   │   └─ <span class="d">ui/</span>
+        │   │       ├─ <span class="d">home/</span>         HomeScreen.kt, HomeUiState.kt, HomeViewModel.kt
+        │   │       ├─ <span class="d">addexpense/</span>   AddExpenseScreen.kt
+        │   │       ├─ <span class="d">util/</span>         Formatters.kt
+        │   │       └─ <span class="d">theme/</span>        Theme.kt, Color.kt, Type.kt
+        │   └─ <span class="d">res/</span>               <span class="c">kaynaklar (resources): kod olmayan her şey</span>
+        │       ├─ <span class="d">values/</span>       strings.xml, colors.xml, themes.xml
+        │       ├─ <span class="d">mipmap-*/</span>     uygulama simgesi, her ekran yoğunluğu için ayrı boy
+        │       ├─ <span class="d">drawable/</span>     simgenin vektör çizimleri
+        │       └─ <span class="d">xml/</span>          yedekleme kuralları (şablondan geldi)
+        ├─ <span class="d">test/</span>                  <span class="c">birim testleri: bilgisayarda çalışır, hızlı</span>
+        │   └─ .../ui/util/FormattersTest.kt, ExampleUnitTest.kt
+        └─ <span class="d">androidTest/</span>           <span class="c">cihaz testleri: emülatör ister, yavaş</span>
+            └─ .../ExampleInstrumentedTest.kt</div>
+  <div class="callout" style="margin-top:16px"><strong>Test ayna kuralı:</strong> Test dosyası, test ettiği dosyayla aynı paket yolunda durur ve adının sonuna <code>Test</code> eklenir. <code>main/.../ui/util/Formatters.kt</code> → <code>test/.../ui/util/FormattersTest.kt</code>. Aynı pakette oldukları için test dosyası <code>import</code> yazmadan fonksiyonu kullanabiliyor.</div>
+  <div class="callout warn" style="margin-top:12px"><strong>Neden klasörün adı "java" ama içinde Kotlin var?</strong> Android eskiden sadece Java kullanıyordu ve klasör adı oradan kaldı. Android görünümünde bu yüzden "kotlin+java" yazıyor. İçindeki <code>.kt</code> dosyalarının hepsi Kotlin.</div>
+</div></section>
+
+<!-- ===================== GRADLE ===================== -->
+<section id="gradle"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">Bölüm 4</div>
+    <h2>Gradle: projenin inşaat ustası</h2>
+    <p class="intro">Gradle, kodunu uygulamaya dönüştüren araç. Hangi kütüphanelerin indirileceğine, hangi Android sürümüne göre derleneceğine o karar verir. Ayarlarını <code>.kts</code> uzantılı dosyalarda (Kotlin Script) yazıyoruz. Bir kütüphane eklemek üç dosyadan geçer.</p>
+  </div>
+  <div class="stack">
+    <div class="code-cap">1 · gradle/libs.versions.toml — kütüphanenin adı ve sürümü</div>
+<pre><code>[versions]
+navigationCompose = "2.10.2"
+
+[libraries]
+androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }</code></pre>
+    <div class="code-cap">2 · app/build.gradle.kts — "bu kütüphaneyi kullan"</div>
+<pre><code>dependencies {
+    implementation(libs.androidx.navigation.compose) // tireler (-) burada noktaya (.) dönüşür
+}</code></pre>
+    <div class="code-cap">3 · Android Studio — Sync Now</div>
+    <p>Sync'e basınca Gradle iki dosyayı okur, kütüphaneyi internetten (Google ve Maven Central depolarından) indirir. Sync yapılmadan <code>NavHost</code> yazarsan kırmızı çıkar, çünkü Gradle o kütüphaneden henüz haberdar değildir.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Dosya</th><th>Ne işe yarar</th></tr></thead>
+      <tbody>
+        <tr><td><code>settings.gradle.kts</code></td><td>Kütüphanelerin hangi depolardan indirileceği (<code>google()</code>, <code>mavenCentral()</code>) ve projede hangi modüllerin olduğu (<code>include(":app")</code>). Gradle'ın ilk okuduğu dosya.</td></tr>
+        <tr><td><code>build.gradle.kts</code> (kök)</td><td>Eklentileri bütün projeye tanıtır ama uygulamaz (<code>apply false</code>). Modüller kendisi uygular.</td></tr>
+        <tr><td><code>app/build.gradle.kts</code></td><td>Uygulamanın kimliği ve kütüphaneleri. <code>namespace</code> ve <code>applicationId</code> = <code>com.eren.smartexpense</code>, <code>minSdk 26</code>, <code>targetSdk 37</code>, <code>compose = true</code>.</td></tr>
+        <tr><td><code>libs.versions.toml</code></td><td>Version Catalog. Bütün sürümler tek yerde. Kuralımız: sürüm numarası başka hiçbir dosyaya yazılmaz.</td></tr>
+        <tr><td><code>gradle.properties</code></td><td>Gradle'ın kendi ayarları: kullanacağı bellek (<code>-Xmx2048m</code>), kod stili.</td></tr>
+        <tr><td><code>local.properties</code></td><td>Sadece bu bilgisayara ait: Android SDK'nın yeri. Git'e girmez. Claude API anahtarını geliştirme sırasında buraya koyacağız.</td></tr>
+      </tbody>
+    </table></div>
+    <h3 style="margin-top:8px">Dört tür bağımlılık</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Yazım</th><th>Nereye girer</th><th>Projedeki örnek</th></tr></thead>
+      <tbody>
+        <tr><td><code>implementation</code></td><td>Uygulamanın içine, telefona gider</td><td>material3, navigation-compose, lifecycle</td></tr>
+        <tr><td><code>testImplementation</code></td><td>Sadece bilgisayarda çalışan testlere (<code>test/</code>)</td><td>junit</td></tr>
+        <tr><td><code>androidTestImplementation</code></td><td>Sadece cihazda çalışan testlere (<code>androidTest/</code>)</td><td>espresso, compose ui-test</td></tr>
+        <tr><td><code>debugImplementation</code></td><td>Sadece geliştirme sürümüne</td><td>ui-tooling (Preview araçları)</td></tr>
+      </tbody>
+    </table></div>
+    <p class="callout"><strong>BOM nedir?</strong> Compose onlarca küçük kütüphaneden oluşur ve sürümleri birbiriyle uyumlu olmalı. <code>platform(libs.androidx.compose.bom)</code> satırı "Compose kütüphanelerinin sürümünü sen seç" der. Bu yüzden toml'daki compose satırlarında sürüm yok.</p>
+    <p class="callout"><strong>compileSdk, minSdk, targetSdk farkı:</strong> <b>compileSdk 37</b>: derlerken hangi Android sürümünün özelliklerini görebiliriz. <b>minSdk 26</b>: en eski hangi telefona yüklenebilir. <b>targetSdk 37</b>: uygulamayı hangi sürümle test edip uyumlu ilan ettik.</p>
+  </div>
+</div></section>
+
+<!-- ===================== DOSYALAR ===================== -->
+<section id="dosyalar"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">Bölüm 5</div>
+    <h2>Kod dosyaları tek tek</h2>
+    <p class="intro">Dosyaları, uygulama açılınca çalıştıkları sıraya göre dizdik: önce Android'in baktığı yer, sonra veri, sonra ViewModel, sonra ekranlar. Renkler katmanı gösteriyor: <span class="tag data">veri</span> <span class="tag vm">ViewModel</span> <span class="tag ui">arayüz</span>.</p>
+  </div>
+  <div class="stack-lg">
+
+    <!-- Manifest -->
+    <article class="file">
+      <div class="file-head"><h3>AndroidManifest.xml</h3><span class="path">app/src/main/</span></div>
+      <p><b>Uygulamanın kimlik kartı.</b> Android, uygulamanın adını, simgesini, temasını ve hangi ekranla açılacağını bu dosyadan öğrenir. Burada tanıtılmayan bir Activity açılamaz. İleride kamera ve internet izinlerini de buraya ekleyeceğiz.</p>
+<pre><code>&lt;activity android:name=".MainActivity" android:exported="true"&gt;
+    &lt;intent-filter&gt;
+        &lt;action android:name="android.intent.action.MAIN" /&gt;
+        &lt;category android:name="android.intent.category.LAUNCHER" /&gt;
+    &lt;/intent-filter&gt;
+&lt;/activity&gt;</code></pre>
+      <ul class="notes">
+        <li><code>.MainActivity</code>: baştaki nokta paket adının kısaltması, yani <code>com.eren.smartexpense.MainActivity</code>.</li>
+        <li><code>MAIN</code> + <code>LAUNCHER</code>: "telefonun ana ekranındaki simgeye basılınca bu Activity açılsın".</li>
+        <li><code>exported="true"</code>: başka bir uygulama (burada telefonun ana ekranı) bu Activity'yi başlatabilir.</li>
+        <li><code>@string/app_name</code>, <code>@mipmap/ic_launcher</code>: <code>res/</code> içindeki kaynaklara <code>@</code> ile ulaşılır.</li>
+      </ul>
+      <div class="links"><div><h4>Kullandığı</h4><ul><li>strings.xml (app_name)</li><li>themes.xml, mipmap simgeleri</li><li>MainActivity.kt</li></ul></div><div><h4>Kullanan</h4><ul><li>Android sistemi</li></ul></div></div>
+    </article>
+
+    <!-- MainActivity -->
+    <article class="file">
+      <div class="file-head"><h3>MainActivity.kt</h3><span class="path">java/com/eren/smartexpense/</span></div>
+      <p><b>Giriş kapısı ve trafik polisi.</b> Android uygulamayı açınca önce bunun <code>onCreate</code> fonksiyonunu çağırır. Burada tema kuruluyor, ViewModel isteniyor ve iki ekran NavHost ile birbirine bağlanıyor. Kendisi bir şey hesaplamıyor; ekranlar da birbirini tanımıyor. Bağlantıları burası kuruyor.</p>
+<pre><code>class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            val homeViewModel: HomeViewModel = viewModel()
+            val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
+            val navController = rememberNavController()
+
+            SmartExpenseTheme {
+                NavHost(navController = navController, startDestination = Routes.HOME) {
+                    composable(Routes.HOME) {
+                        Scaffold(floatingActionButton = { /* "+" → navigate(ADD_EXPENSE) */ }) { innerPadding ->
+                            HomeScreen(uiState = uiState, modifier = Modifier.padding(innerPadding))
+                        }
+                    }
+                    composable(Routes.ADD_EXPENSE) {
+                        Scaffold { innerPadding ->
+                            AddExpenseScreen(onSave = { expense ->
+                                homeViewModel.addExpense(expense)
+                                navController.popBackStack()
+                            })
+                        }
+                    }
+                }
+            }
+        }
+    }
+}</code></pre>
+      <ul class="notes">
+        <li><code>: ComponentActivity()</code>: <b>kalıtım</b>. MainActivity, Google'ın hazır ComponentActivity sınıfının bütün özelliklerini (açılma, kapanma, arka plana gitme) miras alıyor.</li>
+        <li><code>override fun onCreate</code>: miras aldığımız fonksiyonu kendimize göre yeniden yazıyoruz. <code>super.onCreate(...)</code> önce asıl sınıfın kendi hazırlığını çalıştırır.</li>
+        <li><code>setContent { }</code>: "bu Activity'nin ekranına Compose ile şunları çiz". XML ekran dosyası yok; ekran tamamen Kotlin kodu.</li>
+        <li><code>viewModel()</code>: ViewModel'i oluşturur ya da zaten varsa (ekran döndürüldüyse) eskisini geri verir. Bunun <b>NavHost'un dışında</b> olması iki ekranın aynı ViewModel'i paylaşmasını sağlıyor.</li>
+        <li><code>collectAsStateWithLifecycle()</code>: ViewModel'deki StateFlow'u dinler. Değer değişince Compose ekranı yeniden çizer. Uygulama arka plandayken dinlemeyi durdurur (pil tasarrufu).</li>
+        <li><code>private object Routes</code>: adresleri (<code>"home"</code>, <code>"add_expense"</code>) tek yerde tutar. Elle "hom" yazsaydık uygulama çalışırken çökerdi; sabitle yazınca hata derlerken yakalanıyor.</li>
+        <li><code>if (navController.currentDestination?.route == Routes.HOME)</code>: çift dokunuş koruması. Butona hızlıca iki kez basılırsa form iki kez açılmasın.</li>
+      </ul>
+      <div class="links"><div><h4>Kullandığı</h4><ul><li>HomeViewModel, HomeScreen</li><li>AddExpenseScreen</li><li>SmartExpenseTheme</li><li>strings.xml, navigation, icons</li></ul></div><div><h4>Kullanan</h4><ul><li>AndroidManifest.xml</li></ul></div></div>
+    </article>
+
+    <div class="layer-title"><span class="dot" style="background:var(--data)"></span><h3>Veri katmanı</h3></div>
+
+    <article class="file">
+      <div class="file-head"><h3>Expense.kt</h3><span class="path">data/model/</span><span class="tag data">veri</span></div>
+      <p><b>Bir harcamanın kalıbı.</b> İçinde hesap ya da ekran kodu yok; sadece "bir harcama hangi bilgilerden oluşur" sorusunun cevabı. Projedeki hemen her dosya bu kalıpla konuşuyor.</p>
+<pre><code>data class Expense(
+    val id: Long,
+    val storeName: String,
+    val amountInKurus: Long,   // 125,50 TL -> 12550
+    val date: LocalDate,
+    val category: Category,
+    val note: String? = null,  // ? = boş olabilir
+)</code></pre>
+      <ul class="notes">
+        <li><code>data class</code>: veri taşıyan sınıf. Kotlin bizim için <code>equals</code> (iki harcama aynı mı), <code>toString</code> (yazdırma) ve <code>copy</code> (bir alanı değiştirilmiş kopya) fonksiyonlarını kendisi yazar.</li>
+        <li><code>val</code>: bir kez değer verilir, sonra değiştirilemez. Harcamayı değiştirmek istediğimizde <code>copy(id = 7)</code> ile yeni bir harcama yapıyoruz. Bu "değişmezlik" Compose'un değişikliği fark etmesini kolaylaştırır.</li>
+        <li><code>String?</code>: soru işareti "null olabilir" demek. Kotlin, null olabilen bir değeri kontrol etmeden kullanmana izin vermez; bu sayede meşhur "NullPointerException" çökmesi önlenir.</li>
+        <li><code>= null</code>: varsayılan değer. Harcama oluştururken <code>note</code>'u yazmazsan otomatik null olur.</li>
+      </ul>
+      <div class="links"><div><h4>Kullandığı</h4><ul><li>Category.kt</li><li>java.time.LocalDate</li></ul></div><div><h4>Kullanan</h4><ul><li>SampleData, HomeViewModel, HomeUiState</li><li>HomeScreen, AddExpenseScreen</li></ul></div></div>
+    </article>
+
+    <article class="file">
+      <div class="file-head"><h3>Category.kt</h3><span class="path">data/model/</span><span class="tag data">veri</span></div>
+      <p><b>Sabit kategori listesi.</b> 8 kategori var: Market, Yeme-İçme, Ulaşım, Faturalar, Alışveriş, Sağlık, Eğlence, Diğer. Her kategori ekrandaki adını <code>strings.xml</code>'den alıyor.</p>
+<pre><code>enum class Category(@param:StringRes val labelRes: Int) {
+    GROCERY(R.string.category_grocery),
+    FOOD(R.string.category_food),
+    // ...
+    OTHER(R.string.category_other),
+}</code></pre>
+      <ul class="notes">
+        <li><code>enum class</code>: değerleri önceden belli olan sabit liste. Kategori serbest yazı olsaydı "Market", "market", "Markt" birbirine karışırdı. Enum ile yanlış yazım derlenirken hata verir.</li>
+        <li><code>labelRes: Int</code>: kategorinin adı değil, <code>strings.xml</code>'deki metnin numarası. Uygulama başka dile çevrilince bu kod hiç değişmeyecek.</li>
+        <li><code>R.string.category_grocery</code>: <b>R sınıfı</b> Android'in <code>res/</code> klasöründen otomatik ürettiği bir sınıf. Her kaynağa bir numara verir. <code>strings.xml</code>'e satır eklediğinde <code>R.string.yeni_ad</code> kendiliğinden oluşur.</li>
+        <li><code>@StringRes</code>: Android Studio'ya "buraya sadece metin numarası gelebilir" der; yanlış sayı verirsen uyarır.</li>
+        <li><code>Category.entries</code>: bütün kategorilerin listesi. Formdaki çipler bununla çiziliyor, yani yeni kategori eklemek için sadece burası ve <code>strings.xml</code> değişir.</li>
+      </ul>
+      <div class="links"><div><h4>Kullandığı</h4><ul><li>strings.xml (category_…)</li></ul></div><div><h4>Kullanan</h4><ul><li>Expense, SampleData</li><li>HomeScreen, AddExpenseScreen</li></ul></div></div>
+    </article>
+
+    <article class="file">
+      <div class="file-head"><h3>SampleData.kt</h3><span class="path">data/</span><span class="tag data">veri · geçici</span></div>
+      <p><b>Sahte veri deposu.</b> 6 örnek harcama: Migros ₺847,50 (bugün), Starbucks ₺185,00 (dün), İstanbulkart ₺500,00, Türk Telekom ₺399,90, A101 ₺234,25, Sinema ₺120,00. Toplam ₺2.286,65. Room gelince bu dosya silinecek.</p>
+<pre><code>object SampleData {
+    private val today: LocalDate = LocalDate.now()
+    val expenses: List&lt;Expense&gt; = listOf(
+        Expense(id = 1, storeName = "Migros", amountInKurus = 84_750, date = today, category = Category.GROCERY),
+        Expense(id = 2, storeName = "Starbucks", amountInKurus = 18_500, date = today.minusDays(1), ...),
+        // ...
+    )
+}</code></pre>
+      <ul class="notes">
+        <li><code>object</code>: uygulamada tek kopyası olan sınıf. <code>SampleData()</code> diye oluşturmaya gerek yok, doğrudan <code>SampleData.expenses</code> diye kullanılır.</li>
+        <li><code>listOf(...)</code>: değiştirilemeyen liste. İçine eleman eklenemez; eklemek için yeni bir liste yapılır (ViewModel'de bunu göreceğiz).</li>
+        <li><code>84_750</code>: alt çizgi sadece okumayı kolaylaştırır, 84750 ile aynı sayı.</li>
+      </ul>
+      <div class="links"><div><h4>Kullandığı</h4><ul><li>Expense, Category</li></ul></div><div><h4>Kullanan</h4><ul><li>HomeViewModel (başlangıç verisi)</li><li>HomeScreen (sadece Preview)</li></ul></div></div>
+    </article>
+
+    <div class="layer-title"><span class="dot" style="background:var(--vm)"></span><h3>ViewModel katmanı</h3></div>
+
+    <article class="file">
+      <div class="file-head"><h3>HomeUiState.kt</h3><span class="path">ui/home/</span><span class="tag vm">ViewModel</span></div>
+      <p><b>Ekrana giden tepsi.</b> Ana sayfanın göstereceği her şey tek pakette: harcama listesi ve hazır hesaplanmış toplam. Sadece veri taşır.</p>
+<pre><code>data class HomeUiState(
+    val expenses: List&lt;Expense&gt; = emptyList(),
+    val totalInKurus: Long = 0,
+)</code></pre>
+      <ul class="notes">
+        <li><b>Neden tek paket?</b> Liste ve toplam ayrı ayrı gönderilseydi bir an için yeni liste eski toplamla görünebilirdi. Tek pakette ikisi her zaman birlikte değişir.</li>
+        <li>İleride ana sayfaya "bu ayki bütçe" gibi bir şey eklenirse buraya bir alan eklenecek; MainActivity'deki kod değişmeyecek.</li>
+      </ul>
+      <div class="links"><div><h4>Kullandığı</h4><ul><li>Expense</li></ul></div><div><h4>Kullanan</h4><ul><li>HomeViewModel, HomeScreen, MainActivity</li></ul></div></div>
+    </article>
+
+    <article class="file">
+      <div class="file-head"><h3>HomeViewModel.kt</h3><span class="path">ui/home/</span><span class="tag vm">ViewModel</span></div>
+      <p><b>Ekranın arkasındaki beyin.</b> Listeyi tutar, toplamı hesaplar, yeni harcama ekler. Ekran veriyi kendisi değiştiremez; "şunu ekle" diye <code>addExpense</code>'i çağırır. Telefon çevrilince ekran yıkılır ama ViewModel yaşamaya devam eder.</p>
+<pre><code>class HomeViewModel : ViewModel() {
+    private val _uiState = MutableStateFlow(
+        HomeUiState(
+            expenses = SampleData.expenses,
+            totalInKurus = SampleData.expenses.sumOf { it.amountInKurus },
+        )
+    )
+    val uiState: StateFlow&lt;HomeUiState&gt; = _uiState.asStateFlow()
+
+    fun addExpense(expense: Expense) {
+        _uiState.update { current ->
+            val nextId = (current.expenses.maxOfOrNull { it.id } ?: 0L) + 1
+            val newExpense = expense.copy(id = nextId)
+            val newList = listOf(newExpense) + current.expenses
+            current.copy(expenses = newList, totalInKurus = newList.sumOf { it.amountInKurus })
+        }
+    }
+}</code></pre>
+      <ul class="notes">
+        <li><code>MutableStateFlow</code>: değeri değişebilen ve değişince dinleyenlere haber veren bir kutu. <code>private</code> olduğu için sadece ViewModel içini değiştirebilir.</li>
+        <li><code>_uiState</code> / <code>uiState</code> çifti: aynı kutunun iki yüzü. Alt çizgili olan içeride kullanılan, değiştirilebilen versiyon. <code>asStateFlow()</code> ile dışarıya sadece okunabilen hali açılıyor. Ekran yanlışlıkla veriyi bozamaz.</li>
+        <li><code>sumOf { it.amountInKurus }</code>: listedeki her elemanın tutarını toplar. <code>it</code>, süslü parantez içinde "şu anki eleman" demek.</li>
+        <li><code>update { current -> ... }</code>: kutudaki mevcut paketi verir, döndürdüğün yeni paketi kutuya koyar. Kutu değişince MainActivity fark eder, ekran yeniden çizilir.</li>
+        <li><code>maxOfOrNull { it.id } ?: 0L</code>: en büyük id; liste boşsa null döner ve <b>Elvis operatörü</b> <code>?:</code> "null ise 0 kullan" der. Yeni id = en büyük + 1. Aynı id'li iki satır olursa listedeki <code>key</code> çakışır ve uygulama çöker.</li>
+        <li><code>listOf(newExpense) + current.expenses</code>: liste değiştirilemediği için <code>+</code> ile yeni bir liste yapıyoruz. Yeni harcama en üstte.</li>
+        <li><code>current.copy(...)</code>: eski paketi bozmadan, sadece verilen alanları değişmiş yeni bir paket.</li>
+      </ul>
+      <div class="links"><div><h4>Kullandığı</h4><ul><li>SampleData, HomeUiState, Expense</li><li>lifecycle-viewmodel kütüphanesi</li></ul></div><div><h4>Kullanan</h4><ul><li>MainActivity (viewModel() ile)</li></ul></div></div>
+    </article>
+
+    <div class="layer-title"><span class="dot" style="background:var(--ui)"></span><h3>Arayüz katmanı</h3></div>
+
+    <article class="file">
+      <div class="file-head"><h3>HomeScreen.kt</h3><span class="path">ui/home/</span><span class="tag ui">arayüz</span></div>
+      <p><b>Ana sayfanın görüntüsü.</b> Üstte selam, alt yazı, toplam; altında her harcama için bir kart. Hiç hesap yapmaz, verinin nereden geldiğini bilmez. Kendisine verilen <code>uiState</code>'i çizer. Bu sayede aynı ekran Preview'da sahte veriyle, uygulamada gerçek veriyle çalışıyor.</p>
+<pre><code>@Composable
+fun HomeScreen(uiState: HomeUiState, modifier: Modifier = Modifier) {
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item { HomeHeader(totalInKurus = uiState.totalInKurus) }
+        items(uiState.expenses, key = { it.id }) { expense ->
+            ExpenseItem(expense = expense)
+        }
+    }
+}</code></pre>
+      <ul class="notes">
+        <li><code>@Composable</code>: bu fonksiyon bir değer döndürmez, ekranda ne görüneceğini tarif eder. Veri değişince Compose fonksiyonu yeniden çalıştırır (<b>recomposition</b>) ve ekranı günceller.</li>
+        <li><code>LazyColumn</code>: kaydırılabilir liste. "Lazy" (tembel) çünkü sadece ekranda görünen satırları çizer; 1000 harcama olsa da yavaşlamaz.</li>
+        <li><code>item { }</code> tek bir satır ekler (başlık), <code>items(liste) { }</code> listedeki her eleman için bir satır çizer.</li>
+        <li><code>key = { it.id }</code>: her satırı id'siyle tanır. Yeni harcama eklenince Compose sadece yeni satırı çizer, diğerlerini tanıyıp yerinde bırakır.</li>
+        <li><code>modifier</code> (küçük harf) vs <code>Modifier</code> (büyük harf): küçük harfli olan MainActivity'den gelen boşluğu (<code>innerPadding</code>) taşıyor. Büyük harfle yeni başlasaydık o boşluk kaybolur, yazı saatin altına girerdi.</li>
+        <li><code>16.dp</code>: <b>dp</b> (density-independent pixel), ekran yoğunluğundan bağımsız ölçü. Her telefonda fiziksel olarak yaklaşık aynı boyda görünür.</li>
+        <li><code>HomeHeader</code> ve <code>ExpenseItem</code>: ekranı küçük parçalara böldük. Card + Row (yan yana) + Column (alt alta) + <code>weight(1f)</code> (boş alanı doldur, tutarı sağa it).</li>
+        <li><code>MaterialTheme.typography.headlineMedium</code>, <code>colorScheme.onSurfaceVariant</code>: yazı boyu ve rengi temadan geliyor, koyu temada kendiliğinden değişiyor.</li>
+      </ul>
+      <div class="links"><div><h4>Kullandığı</h4><ul><li>HomeUiState, Expense</li><li>Formatters (formatAmount, formatDayMonth)</li><li>strings.xml (home_…)</li><li>Preview'da: SampleData, Theme</li></ul></div><div><h4>Kullanan</h4><ul><li>MainActivity ("home" adresi)</li></ul></div></div>
+    </article>
+
+    <article class="file">
+      <div class="file-head"><h3>AddExpenseScreen.kt</h3><span class="path">ui/addexpense/</span><span class="tag ui">arayüz</span></div>
+      <p><b>Harcama ekleme formu.</b> Mağaza kutusu, tutar kutusu, kategori çipleri ve "Kaydet". Kullanıcının yazdıklarını ekranın kendi küçük hafızasında tutar. Kaydet'e basılınca bir <code>Expense</code> oluşturup <code>onSave</code> ile dışarı verir. Harcamanın nereye gittiğini bilmez.</p>
+<pre><code>@Composable
+fun AddExpenseScreen(onSave: (Expense) -> Unit, modifier: Modifier = Modifier) {
+    var storeName by rememberSaveable { mutableStateOf("") }
+    var amountText by rememberSaveable { mutableStateOf("") }
+    var selectedCategory by rememberSaveable { mutableStateOf(Category.OTHER) }
+
+    val amountInKurus = parseAmountToKurus(amountText)          // geçersizse null
+    val showAmountError = amountText.isNotBlank() &amp;&amp; amountInKurus == null
+
+    OutlinedTextField(value = amountText, onValueChange = { amountText = it }, isError = showAmountError, ...)
+    Category.entries.forEach { category ->
+        FilterChip(selected = category == selectedCategory, onClick = { selectedCategory = category }, ...)
+    }
+    Button(
+        onClick = { if (amountInKurus != null) onSave(Expense(id = 0, storeName = storeName.trim(), ...)) },
+        enabled = storeName.isNotBlank() &amp;&amp; amountInKurus != null,
+    ) { Text(stringResource(R.string.add_expense_save)) }
+}</code></pre>
+      <ul class="notes">
+        <li><code>onSave: (Expense) -> Unit</code>: <b>callback</b> (geri çağırma). Bir Expense alan ve bir şey döndürmeyen fonksiyon. Formu çağıran yer (MainActivity) "Kaydet'e basılınca ne olsun" sorusunun cevabını buraya bir lambda olarak verir. Preview'da ise <code>onSave = { }</code> yani hiçbir şey.</li>
+        <li><code>mutableStateOf("")</code>: değişince Compose'a haber veren bir kutu. <code>by</code> sayesinde <code>.value</code> yazmadan kullanıyoruz.</li>
+        <li><code>rememberSaveable</code>: Compose bu fonksiyonu her harfte yeniden çalıştırır. Hatırlamasa kutu her seferinde "" olurdu. Saveable olduğu için ekran döndürülünce de silinmez.</li>
+        <li><b>Kontrollü kutu</b>: <code>OutlinedTextField</code> kendi içinde yazı tutmaz. <code>value</code> ile ne göstereceğini biz söyleriz, kullanıcı harf yazınca <code>onValueChange</code> yeni yazıyla çağrılır, biz değişkene koyarız, Compose kutuyu yeniden çizer. Bu döngü tek yönlü veri akışının küçük bir örneği.</li>
+        <li><code>showAmountError</code> ve <code>enabled</code> saklanmıyor, her çizimde hesaplanıyor. Tek doğruluk kaynağı <code>parseAmountToKurus</code>.</li>
+        <li><b>Smart cast</b>: <code>amountInKurus</code> tipi <code>Long?</code>. <code>if (amountInKurus != null)</code> içinde Kotlin "burada null olamaz" diye anlar ve <code>Long</code> isteyen Expense'e verilmesine izin verir.</li>
+        <li><code>id = 0</code>: önemsiz, gerçek id'yi ViewModel veriyor; listede hangi id'lerin dolu olduğunu sadece o biliyor.</li>
+        <li><code>KeyboardType.Decimal</code>: tutar kutusunda rakam klavyesi açılır. <code>FlowRow</code>: çipler bir satıra sığmayınca alt satıra iner.</li>
+      </ul>
+      <div class="links"><div><h4>Kullandığı</h4><ul><li>Expense, Category</li><li>Formatters (parseAmountToKurus)</li><li>strings.xml (add_expense_…)</li></ul></div><div><h4>Kullanan</h4><ul><li>MainActivity ("add_expense" adresi)</li></ul></div></div>
+    </article>
+
+    <article class="file">
+      <div class="file-head"><h3>Formatters.kt</h3><span class="path">ui/util/</span><span class="tag ui">yardımcı</span></div>
+      <p><b>Çevirmen.</b> Üç fonksiyon: kuruşu paraya, tarihi yazıya, kullanıcının yazdığını kuruşa çevirir. Projedeki başka hiçbir dosyaya bağlı değil; sadece Java'nın hazır sınıflarını kullanıyor. Sınıf yok, fonksiyonlar dosyanın en üst seviyesinde (<b>top-level function</b>), o yüzden her yerden doğrudan çağrılabiliyor.</p>
+<pre><code>fun formatAmount(amountInKurus: Long): String = currencyFormat.format(amountInKurus / 100.0)
+fun formatDayMonth(date: LocalDate): String = date.format(dayMonthFormatter)
+
+fun parseAmountToKurus(text: String): Long? {
+    val amount = text.trim().replace(',', '.').toBigDecimalOrNull() ?: return null
+    if (amount &lt;= BigDecimal.ZERO) return null
+    return amount.movePointRight(2).setScale(0, RoundingMode.HALF_UP).toLong()
+}</code></pre>
+      <ul class="notes">
+        <li><code>= ...</code> ile biten fonksiyon: tek satırlık fonksiyonun kısa yazımı. <code>{ return ... }</code> ile aynı.</li>
+        <li><code>/ 100.0</code>: <code>100</code> yazsaydık iki tam sayı bölünür ve küsurat atılırdı (23425 / 100 = 234). Sadece göstermek için Double kullanmak sorun değil; saklarken hep Long.</li>
+        <li>Çevirme sırası: <code>" 50,25 "</code> → <code>trim</code> → <code>"50,25"</code> → <code>replace</code> → <code>"50.25"</code> → <code>BigDecimal 50.25</code> → <code>movePointRight(2)</code> → <code>5025</code>.</li>
+        <li><code>?: return null</code>: <b>erken çıkış</b>. Sayıya çevrilemezse fonksiyon burada biter.</li>
+        <li><code>HALF_UP</code>: yarım ve üstü yukarı yuvarlanır. <code>"50,255"</code> → 5025,5 → 5026.</li>
+      </ul>
+      <div class="links"><div><h4>Kullandığı</h4><ul><li>NumberFormat, DateTimeFormatter, Locale, BigDecimal</li></ul></div><div><h4>Kullanan</h4><ul><li>HomeScreen, AddExpenseScreen</li><li>FormattersTest</li></ul></div></div>
+    </article>
+
+    <article class="file">
+      <div class="file-head"><h3>Theme.kt · Color.kt · Type.kt</h3><span class="path">ui/theme/</span><span class="tag ui">tema</span></div>
+      <p><b>Uygulamanın kıyafeti.</b> <code>SmartExpenseTheme { }</code> içine konan her şey bu temanın renklerini ve yazı stillerini kullanır. Ekranlarda renk yazmak yerine <code>MaterialTheme.colorScheme.xxx</code> diyoruz; doğru renk buradan geliyor.</p>
+<pre><code>val colorScheme = when {
+    dynamicColor &amp;&amp; Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> { /* duvar kâğıdı renkleri */ }
+    darkTheme -> DarkColorScheme
+    else -> LightColorScheme
+}
+MaterialTheme(colorScheme = colorScheme, typography = Typography, content = content)</code></pre>
+      <ul class="notes">
+        <li><code>when</code>: koşullardan ilk doğru olanı seçer; if-else zincirinin kısa hali.</li>
+        <li><b>Dinamik renk</b>: Android 12 (S) ve üstünde renkler kullanıcının duvar kâğıdından üretilir. Bu yüzden emülatörde gördüğün mor, başka telefonda mavi olabilir.</li>
+        <li><code>Color(0xFFD0BCFF)</code>: ilk <code>FF</code> saydamlık, sonra kırmızı-yeşil-mavi miktarları. 80'li tonlar açık (koyu temada), 40'lı tonlar koyu (açık temada).</li>
+        <li><code>content: @Composable () -> Unit</code>: temanın içine konan ekran. MainActivity'de süslü parantez içine yazdığımız her şey buraya geliyor (<b>trailing lambda</b>).</li>
+      </ul>
+      <div class="links"><div><h4>Kullandığı</h4><ul><li>Color.kt, Type.kt</li></ul></div><div><h4>Kullanan</h4><ul><li>MainActivity</li><li>HomeScreen ve AddExpenseScreen Preview'ları</li></ul></div></div>
+    </article>
+
+    <article class="file">
+      <div class="file-head"><h3>strings.xml</h3><span class="path">res/values/</span><span class="tag">kaynak</span></div>
+      <p><b>Ekrandaki bütün yazılar.</b> Her metnin bir adı ve değeri var. Kodda <code>stringResource(R.string.home_greeting)</code> diye kullanılıyor. Ad önekleri hangi ekrana ait olduğunu söylüyor: <code>home_…</code>, <code>add_expense_…</code>, <code>category_…</code>.</p>
+<pre><code>&lt;string name="home_greeting"&gt;Merhaba!&lt;/string&gt;
+&lt;string name="add_expense_amount_error"&gt;Geçerli bir tutar gir (ör. 125,50)&lt;/string&gt;
+&lt;string name="home_add_expense_description"&gt;Harcama ekle&lt;/string&gt;  &lt;!-- TalkBack için --&gt;</code></pre>
+      <ul class="notes">
+        <li><code>home_add_expense_description</code> ekranda görünmez. Görme engelli kullanıcıların ekran okuyucusu (TalkBack) "+" butonunu bu sözle okur. Buna <b>erişilebilirlik</b> (accessibility) denir.</li>
+        <li>Aynı <code>name</code> iki kez kullanılırsa "Duplicate resources" hatası çıkar.</li>
+      </ul>
+    </article>
+
+    <article class="file">
+      <div class="file-head"><h3>FormattersTest.kt</h3><span class="path">test/.../ui/util/</span><span class="tag">test</span></div>
+      <p><b>Otomatik kontrolcü.</b> <code>parseAmountToKurus</code>'a farklı yazılar verip sonucun beklendiği gibi olup olmadığına bakar. Telefona gitmez, bilgisayarda saniyeler içinde çalışır.</p>
+<pre><code>@Test
+fun `virgüllü tutar kuruşa çevrilir`() {
+    assertEquals(5025L, parseAmountToKurus("50,25"))
+}
+
+@Test
+fun `harf yazılırsa null döner`() {
+    assertNull(parseAmountToKurus("abc"))
+}</code></pre>
+      <ul class="notes">
+        <li><code>@Test</code>: JUnit'e "bunu çalıştır ve kontrol et" der. Ters tırnak içindeki ad boşluk içerebilir; test kırılınca bu ad görünür ve neyin bozulduğunu söyler.</li>
+        <li><code>assertEquals(beklenen, gerçek)</code>. <code>5025L</code>'deki L: fonksiyon Long döndürüyor, Int ile karşılaştırılırsa eşit sayılmaz.</li>
+        <li><b>Birim testi</b> (<code>test/</code>) bilgisayarda, <b>enstrümantasyon testi</b> (<code>androidTest/</code>) telefonda çalışır. Formatters Android'e bağlı olmadığı için birim testi yeterli.</li>
+      </ul>
+    </article>
+
+  </div>
+</div></section>
+
+<!-- ===================== MANTIK ===================== -->
+<section id="mantik"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">Bölüm 6</div>
+    <h2>Mantık: her şey nasıl birlikte çalışıyor?</h2>
+    <p class="intro">Projenin bütün mantığı tek bir kurala dayanıyor: <b>veri aşağı iner, olay yukarı çıkar.</b> Ekranlar veriyi kendileri değiştirmez, sadece "şu oldu" diye haber verir. Değiştirme işi sadece ViewModel'de yapılır.</p>
+  </div>
+
+  <div class="diagram" role="img" aria-label="MVVM katmanları: veri ViewModel'den ekrana iner, olaylar ekrandan ViewModel'e çıkar">
+    <svg viewBox="0 0 640 380" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker>
+      </defs>
+      <rect x="150" y="14" width="340" height="74" rx="12" style="fill:var(--ui-soft);stroke:var(--ui)"/>
+      <text x="170" y="40" class="t-h" style="fill:var(--ui)">Arayüz (UI)</text>
+      <text x="170" y="60" class="t-mono">HomeScreen · AddExpenseScreen</text>
+      <text x="170" y="76" class="t-mono">sadece çizer, haber verir</text>
+
+      <rect x="150" y="112" width="340" height="62" rx="12" style="fill:var(--surface-2);stroke:var(--line)"/>
+      <text x="170" y="138" class="t-h">MainActivity + NavHost</text>
+      <text x="170" y="158" class="t-mono">ekranları ve ViewModel'i birbirine bağlar</text>
+
+      <rect x="150" y="198" width="340" height="74" rx="12" style="fill:var(--vm-soft);stroke:var(--vm)"/>
+      <text x="170" y="224" class="t-h" style="fill:var(--vm)">ViewModel</text>
+      <text x="170" y="244" class="t-mono">HomeViewModel · HomeUiState</text>
+      <text x="170" y="260" class="t-mono">veriyi tutar, hesaplar, değiştirir</text>
+
+      <rect x="150" y="296" width="340" height="70" rx="12" style="fill:var(--data-soft);stroke:var(--data)"/>
+      <text x="170" y="322" class="t-h" style="fill:var(--data)">Veri</text>
+      <text x="170" y="342" class="t-mono">SampleData (şimdi) → Repository + Room (sonra)</text>
+      <text x="170" y="357" class="t-mono">Expense · Category</text>
+
+      <line x1="120" y1="300" x2="120" y2="40" style="stroke:var(--muted);stroke-width:2" marker-end="url(#ah)"/>
+      <text x="108" y="170" text-anchor="middle" transform="rotate(-90 108 170)" style="font-size:12px;fill:var(--muted)">VERİ AŞAĞI İNER · uiState</text>
+
+      <line x1="520" y1="44" x2="520" y2="230" style="stroke:var(--muted);stroke-width:2" marker-end="url(#ah)"/>
+      <text x="538" y="140" text-anchor="middle" transform="rotate(90 538 140)" style="font-size:12px;fill:var(--muted)">OLAY YUKARI ÇIKAR · onSave → addExpense</text>
+    </svg>
+  </div>
+  <p class="muted" style="margin-top:10px;font-size:0.9rem">Şema "yukarı/aşağı" kelimesini katman sırasına göre kullanıyor: ViewModel'den ekrana doğru veri, ekrandan ViewModel'e doğru olay akıyor.</p>
+
+  <div class="callout" style="margin-top:18px"><strong>Benzetme: restoran.</strong> <b>Manifest</b> kapıdaki tabela ("giriş buradan"). <b>MainActivity</b> salon şefi: müşteriyi masaya oturtur, siparişi mutfağa iletir, kendisi yemek yapmaz. <b>Ekranlar</b> garson: tabağı sunar, siparişi alır, ama tencereye dokunmaz. <b>ViewModel</b> mutfak: yemeği hazırlayan ve değiştiren tek yer. <b>SampleData</b> şimdilik buzdolabındaki hazır malzeme, ileride <b>Room</b> gerçek depo olacak.</div>
+
+  <h3 style="margin-top:34px">Canlı akış simülatörü</h3>
+  <p class="muted" style="margin-top:6px">Soldaki telefon, uygulamanın aynı mantıkla çalışan bir kopyası. "+"ya bas, form doldur, kaydet, ekranı döndür. Sağda her hareketinde hangi Kotlin dosyasının hangi satırının çalıştığını görürsün. Back stack (ekran geçmişi) da üstte görünüyor.</p>
+  <div class="sim" style="margin-top:16px">
+    <div class="phone" id="phone" aria-label="SmartExpense telefon simülasyonu">
+      <div class="statusbar"><span>9:41</span><span>▮▮ ●</span></div>
+      <div class="screen" id="screen"></div>
+    </div>
+    <div class="sim-side">
+      <div class="stackview"><span class="muted">Back stack:</span><div class="frames" id="frames"></div></div>
+      <div class="sim-ctrl">
+        <button class="btn" id="b-back">◁ Geri tuşu</button>
+        <button class="btn" id="b-rot">⟳ Ekranı döndür</button>
+        <button class="btn" id="b-kill">✕ Uygulamayı kapat</button>
+        <button class="btn" id="b-clear">Günlüğü temizle</button>
+      </div>
+      <div class="log" id="log" aria-live="polite"><div class="empty">Burada uygulamanın arka planı görünecek. Telefondaki "+" butonuna basarak başla.</div></div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:34px">Dört temel akış</h3>
+  <div class="flows" style="margin-top:12px">
+    <div class="flow"><h4>1 · Uygulama açılınca</h4><ol>
+      <li>Android, Manifest'te LAUNCHER olan <code>MainActivity</code>'yi bulur</li>
+      <li><code>onCreate()</code> → <code>setContent { }</code></li>
+      <li><code>viewModel()</code> → HomeViewModel oluşur, SampleData + toplam kutuya konur</li>
+      <li><code>collectAsStateWithLifecycle()</code> kutuyu dinlemeye başlar</li>
+      <li><code>rememberNavController()</code> → geçmiş boş</li>
+      <li><code>NavHost</code> startDestination = "home" → <code>HomeScreen(uiState)</code></li>
+    </ol></div>
+    <div class="flow"><h4>2 · Harcama ekleyince</h4><ol>
+      <li>"+" → <code>navigate("add_expense")</code>; geçmiş [home, add_expense]</li>
+      <li>Her harf → <code>rememberSaveable</code> güncellenir → <code>parseAmountToKurus</code> → buton/hata yeniden hesaplanır</li>
+      <li>Kaydet → <code>onSave(Expense(id=0,…))</code></li>
+      <li>MainActivity → <code>homeViewModel.addExpense()</code></li>
+      <li>ViewModel → yeni id, yeni liste, yeni toplam → <code>_uiState.update</code></li>
+      <li><code>popBackStack()</code> → ana sayfa yeni veriyle çizilir</li>
+    </ol></div>
+    <div class="flow"><h4>3 · Ekran döndürülünce</h4><ol>
+      <li>Android Activity'yi yıkıp baştan kurar</li>
+      <li><b>HomeViewModel</b> silinmez → liste ve toplam kalır</li>
+      <li><b>rememberSaveable</b> Bundle'dan geri gelir → form alanları kalır</li>
+      <li><b>NavController</b> kendini kaydeder → aynı ekrandasın</li>
+      <li>Düz <code>remember</code> olsaydı silinirdi</li>
+    </ol></div>
+    <div class="flow"><h4>4 · Uygulama tamamen kapanınca</h4><ol>
+      <li>ViewModel dahil her şey bellekten silinir</li>
+      <li>Tekrar açılınca liste SampleData'dan başlar</li>
+      <li>Eklediğin harcamalar gider</li>
+      <li><b>Çözüm: Room</b> veritabanı (yol haritasında 1. sıra)</li>
+    </ol></div>
+  </div>
+
+  <h3 style="margin-top:34px">Durum (state) nerede yaşıyor?</h3>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>Durum</th><th>Nerede</th><th>Neden orada</th></tr></thead>
+    <tbody>
+      <tr><td>Harcama listesi + toplam</td><td><code>HomeViewModel._uiState</code></td><td>Uygulamanın verisi, iki ekran kullanıyor, döndürmede kalmalı</td></tr>
+      <tr><td>Formdaki mağaza / tutar / kategori</td><td><code>rememberSaveable</code></td><td>Sadece formu ilgilendiren geçici şey, döndürmede kalmalı</td></tr>
+      <tr><td>Hangi ekrandayız</td><td><code>NavController</code></td><td>Navigation kütüphanesinin işi</td></tr>
+      <tr><td>Tutar geçerli mi, buton açık mı</td><td>Saklanmıyor, hesaplanıyor</td><td>Başka bir değerden hesaplanabilen şey saklanırsa çelişebilir</td></tr>
+    </tbody>
+  </table></div>
+  <p class="callout" style="margin-top:14px"><strong>Akılda tutulacak kural:</strong> Kullanıcının yazdığı geçici şey → <code>rememberSaveable</code>. Uygulamanın verisi → ViewModel (kalıcı olacaksa Room). Başka bir değerden hesaplanabilen şey → saklama, hesapla.</p>
+</div></section>
+
+<!-- ===================== SÖZLÜK ===================== -->
+<section id="sozluk"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">Bölüm 7</div>
+    <h2>Terimler sözlüğü</h2>
+    <p class="intro">Projede geçen her terim, ne işe yaradığı ve projede nerede kullanıldığı. Yaz ya da kategori seç.</p>
+  </div>
+  <div class="gl-tools">
+    <input id="gl-q" type="search" placeholder="Terim ara: StateFlow, Modifier, Gradle…" aria-label="Sözlükte ara">
+    <div class="gl-cats" id="gl-cats"></div>
+    <div class="gl-count" id="gl-count"></div>
+  </div>
+  <div class="gl-list" id="gl-list" style="margin-top:14px"></div>
+</div></section>
+
+<!-- ===================== TEST ===================== -->
+<section id="test"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">Bölüm 8</div>
+    <h2>Kendini test et</h2>
+    <p class="intro">Önce cevabı kendin düşün, sonra soruya tıklayıp kontrol et. Bunlar ezber değil mantık soruları.</p>
+  </div>
+  <div class="quiz stack">
+    <details><summary>1. Telefonu yan çevirince harcama listesi neden kaybolmuyor ama düz remember ile tutulan bir değer kayboluyor?</summary><p>Döndürmede Android Activity'yi yıkıp baştan kurar. Liste HomeViewModel'de duruyor ve ViewModel Activity'nin dışında yaşadığı için silinmez. Düz <code>remember</code> ise Compose'un o anki hafızasındadır, Activity ile birlikte gider. <code>rememberSaveable</code> değeri Bundle'a da koyduğu için geri gelir.</p></details>
+    <details><summary>2. AddExpenseScreen neden doğrudan homeViewModel.addExpense() çağırmıyor da onSave diye bir callback alıyor?</summary><p>Form harcamanın nereye gideceğini bilmemeli. Böylece aynı form Preview'da <code>onSave = { }</code> ile, uygulamada ViewModel'e ekleyerek, ileride belki "düzenleme" modunda başka bir şekilde kullanılabilir. Ekran sadece "kaydet'e basıldı, işte harcama" der; ne yapılacağına çağıran karar verir.</p></details>
+    <details><summary>3. Tutarı neden Double değil Long ve kuruş olarak saklıyoruz?</summary><p>Double ondalık sayıları tam saklayamaz (0.1 + 0.2 = 0.30000000000000004). Parada kuruş hatası kabul edilemez. Kuruş cinsinden tam sayı her zaman kesindir: 125,50 TL = 12550.</p></details>
+    <details><summary>4. _uiState neden private ve neden dışarıya ayrı bir uiState açılıyor?</summary><p>Veriyi sadece ViewModel değiştirebilsin diye. Dışarıya <code>asStateFlow()</code> ile salt okunur hali açılıyor; ekran okuyabilir ama yanlışlıkla değiştiremez. Değiştirmek isteyen <code>addExpense</code> gibi bir fonksiyon çağırmak zorunda.</p></details>
+    <details><summary>5. homeViewModel neden NavHost'un içinde, composable("home") bloğunda değil de dışında isteniyor?</summary><p>Dışarıda istenince iki ekran aynı ViewModel nesnesini kullanır. Formdan gelen harcama ana sayfanın listesine bu sayede eklenebiliyor. İçeride istenseydi her ekran kendi ViewModel'ini alabilirdi ve form başka bir listeye eklerdi.</p></details>
+    <details><summary>6. LazyColumn'daki key = { it.id } olmasaydı ve iki harcamanın id'si aynı olsaydı ne olurdu?</summary><p>key olmadan liste çalışır ama Compose satırları sırasıyla tanır; ekleme/silme sonrası gereksiz yeniden çizim olur. key varken iki satırın id'si aynıysa uygulama çöker, çünkü key benzersiz olmak zorunda. Bu yüzden id'yi ViewModel "en büyük + 1" diye veriyor.</p></details>
+    <details><summary>7. libs.versions.toml'a yeni bir kütüphane ekledin ama kodda hâlâ kırmızı çıkıyor. Ne unuttun?</summary><p>İki ihtimal: <code>app/build.gradle.kts</code>'e <code>implementation(libs.xxx)</code> satırını eklemedin ya da <b>Sync Now</b>'a basmadın. Gradle sync olmadan yeni kütüphaneyi indirmez.</p></details>
+    <details><summary>8. Kullanıcı tutar kutusuna "50," yazdı. Hata mesajı çıkar mı, Kaydet açık mı?</summary><p><code>"50,"</code> → <code>"50."</code> → BigDecimal bunu 50 olarak kabul eder → 5000 kuruş. Yani hata çıkmaz ve mağaza doluysa Kaydet açık olur. Simülatörde deneyebilirsin.</p></details>
+  </div>
+</div></section>
+
+<!-- ===================== MİMARİ ===================== -->
+<section id="mimari"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">Bölüm 9</div>
+    <h2>Proje mimarisi: bugün ve hedef</h2>
+    <p class="intro">Mülakatta "projenin mimarisini anlat" dendiğinde beklenen şey şu: katmanları say, her katmanın görevini söyle, verinin nasıl aktığını göster ve kararlarının nedenini açıkla. Bu bölüm tam olarak bunu hazırlıyor. Bir kâğıda bu şemayı ezbere çizebilir hale gel; mülakatta tahtaya çizmek çok iyi izlenim bırakır.</p>
+  </div>
+
+  <div class="stack-lg">
+    <div class="stack">
+      <h3>Hedef mimari (CLAUDE.md'de kararlaştırılan)</h3>
+      <p class="muted">Düz çizgili kutular bugün kodda var. Kesik çizgili kutular planlı, henüz yazılmadı. Mülakatta bu ayrımı açıkça söyle.</p>
+      <div class="diagram" role="img" aria-label="Hedef mimari: Compose ekranları, ViewModel'ler, Repository, Room veritabanı ve sunucu üzerinden Claude API">
+        <svg viewBox="0 0 680 470" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
+          <!-- UI -->
+          <text x="14" y="30" class="t-mono">ARAYÜZ</text>
+          <rect x="100" y="12" width="130" height="48" rx="10" style="fill:var(--ui-soft);stroke:var(--ui);stroke-width:1.5"/>
+          <text x="165" y="41" text-anchor="middle" style="font-size:12.5px">HomeScreen</text>
+          <rect x="245" y="12" width="140" height="48" rx="10" style="fill:var(--ui-soft);stroke:var(--ui);stroke-width:1.5"/>
+          <text x="315" y="41" text-anchor="middle" style="font-size:12.5px">AddExpenseScreen</text>
+          <rect x="400" y="12" width="120" height="48" rx="10" style="fill:var(--surface);stroke:var(--ui);stroke-width:1.5;stroke-dasharray:5 4"/>
+          <text x="460" y="41" text-anchor="middle" style="font-size:12.5px">AnalysisScreen</text>
+          <rect x="535" y="12" width="130" height="48" rx="10" style="fill:var(--surface);stroke:var(--ui);stroke-width:1.5;stroke-dasharray:5 4"/>
+          <text x="600" y="41" text-anchor="middle" style="font-size:12.5px">AssistantScreen</text>
+          <!-- arrows UI <-> VM -->
+          <line x1="165" y1="64" x2="165" y2="116" style="stroke:var(--muted);stroke-width:1.5" marker-start="url(#ah2)" marker-end="url(#ah2)"/>
+          <line x1="315" y1="64" x2="200" y2="116" style="stroke:var(--muted);stroke-width:1.5" marker-start="url(#ah2)" marker-end="url(#ah2)"/>
+          <line x1="460" y1="64" x2="460" y2="116" style="stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4" marker-end="url(#ah2)"/>
+          <line x1="600" y1="64" x2="600" y2="116" style="stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4" marker-end="url(#ah2)"/>
+          <text x="172" y="96" class="t-mono">uiState ↓ · olay ↑</text>
+          <!-- VM -->
+          <text x="14" y="146" class="t-mono">VIEWMODEL</text>
+          <rect x="100" y="120" width="230" height="48" rx="10" style="fill:var(--vm-soft);stroke:var(--vm);stroke-width:1.5"/>
+          <text x="215" y="149" text-anchor="middle" style="font-size:12.5px">HomeViewModel (StateFlow)</text>
+          <rect x="400" y="120" width="120" height="48" rx="10" style="fill:var(--surface);stroke:var(--vm);stroke-width:1.5;stroke-dasharray:5 4"/>
+          <text x="460" y="149" text-anchor="middle" style="font-size:12.5px">AnalysisVM</text>
+          <rect x="535" y="120" width="130" height="48" rx="10" style="fill:var(--surface);stroke:var(--vm);stroke-width:1.5;stroke-dasharray:5 4"/>
+          <text x="600" y="149" text-anchor="middle" style="font-size:12.5px">AssistantVM</text>
+          <!-- arrows VM -> Repo -->
+          <line x1="215" y1="172" x2="300" y2="226" style="stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4" marker-end="url(#ah2)"/>
+          <line x1="460" y1="172" x2="400" y2="226" style="stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4" marker-end="url(#ah2)"/>
+          <line x1="600" y1="172" x2="560" y2="226" style="stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4" marker-end="url(#ah2)"/>
+          <!-- Repo -->
+          <text x="14" y="256" class="t-mono">REPOSITORY</text>
+          <rect x="230" y="230" width="230" height="48" rx="10" style="fill:var(--surface);stroke:var(--data);stroke-width:1.5;stroke-dasharray:5 4"/>
+          <text x="345" y="259" text-anchor="middle" style="font-size:12.5px">ExpenseRepository</text>
+          <rect x="480" y="230" width="185" height="48" rx="10" style="fill:var(--surface);stroke:var(--data);stroke-width:1.5;stroke-dasharray:5 4"/>
+          <text x="572" y="259" text-anchor="middle" style="font-size:12.5px">ReceiptRepository</text>
+          <!-- arrows Repo -> sources -->
+          <line x1="300" y1="282" x2="230" y2="336" style="stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4" marker-end="url(#ah2)"/>
+          <line x1="572" y1="282" x2="572" y2="336" style="stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4" marker-end="url(#ah2)"/>
+          <!-- Sources -->
+          <text x="14" y="366" class="t-mono">VERİ KAYNAĞI</text>
+          <rect x="100" y="340" width="110" height="48" rx="10" style="fill:var(--data-soft);stroke:var(--data);stroke-width:1.5"/>
+          <text x="155" y="362" text-anchor="middle" style="font-size:12px">SampleData</text>
+          <text x="155" y="378" text-anchor="middle" class="t-mono">geçici</text>
+          <rect x="225" y="340" width="200" height="48" rx="10" style="fill:var(--surface);stroke:var(--data);stroke-width:1.5;stroke-dasharray:5 4"/>
+          <text x="325" y="362" text-anchor="middle" style="font-size:12px">Room: Entity · DAO · Database</text>
+          <text x="325" y="378" text-anchor="middle" class="t-mono">telefonda kalıcı kayıt</text>
+          <rect x="480" y="340" width="185" height="48" rx="10" style="fill:var(--surface);stroke:var(--data);stroke-width:1.5;stroke-dasharray:5 4"/>
+          <text x="572" y="362" text-anchor="middle" style="font-size:12px">Ağ istemcisi</text>
+          <text x="572" y="378" text-anchor="middle" class="t-mono">fotoğrafı sunucuya yollar</text>
+          <line x1="572" y1="392" x2="572" y2="420" style="stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4" marker-end="url(#ah2)"/>
+          <rect x="430" y="424" width="235" height="40" rx="10" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5;stroke-dasharray:5 4"/>
+          <text x="547" y="449" text-anchor="middle" style="font-size:12px">Kendi sunucumuz → Claude API</text>
+          <text x="100" y="449" class="t-mono">ortak: Expense · Category (model)   ·   Formatters (yardımcı)</text>
+        </svg>
+      </div>
+      <p class="muted" style="font-size:0.9rem">Sunucu neden arada? API anahtarı uygulamanın içine (APK) konursa APK'yı açan herkes onu okuyabilir. Anahtar sunucuda kalır, uygulama sadece kendi sunucumuzla konuşur.</p>
+    </div>
+
+    <div class="stack">
+      <h3>Teknoloji yığını: neyi neden seçtik</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Alan</th><th>Şu an</th><th>Planlı</th><th>Neden bu seçim</th></tr></thead>
+        <tbody>
+          <tr><td>Dil</td><td>Kotlin</td><td>—</td><td>Google'ın Android için önerdiği dil; null güvenliği ve kısa yazımı var</td></tr>
+          <tr><td>Arayüz</td><td>Jetpack Compose + Material 3</td><td>Seçilen tasarım (Opus veya mix)</td><td>Modern, deklaratif; XML ekran dosyası yok, ekran Kotlin fonksiyonu</td></tr>
+          <tr><td>Mimari</td><td>MVVM, tek yönlü veri akışı</td><td>+ Repository katmanı</td><td>Görüntü, mantık ve veri ayrı; test etmek ve değiştirmek kolay</td></tr>
+          <tr><td>Durum</td><td>StateFlow, rememberSaveable</td><td>Room'dan gelen Flow</td><td>Değişince ekran kendiliğinden güncellenir; döndürmede veri kaybolmaz</td></tr>
+          <tr><td>Gezinme</td><td>Navigation Compose (string route)</td><td>Daha fazla ekran</td><td>Ekran geçmişi (back stack) ve geri tuşu hazır geliyor</td></tr>
+          <tr><td>Kalıcı veri</td><td>Yok (SampleData)</td><td>Room</td><td>Android'in resmi SQLite kütüphanesi; derlemede SQL kontrolü, Flow desteği</td></tr>
+          <tr><td>Asenkron</td><td>— (henüz gerek olmadı)</td><td>Coroutines + Flow</td><td>Veritabanı ve ağ işleri ana thread'i dondurmadan yapılır</td></tr>
+          <tr><td>Yapay zekâ</td><td>—</td><td>Claude API (sunucu üzerinden)</td><td>Fiş fotoğrafından mağaza/tutar/tarih okuma, doğal dilde soru</td></tr>
+          <tr><td>Test</td><td>JUnit 4, 6 birim testi</td><td>ViewModel ve Compose UI testleri</td><td>Para hesabı gibi kritik yerleri otomatik kontrol</td></tr>
+          <tr><td>Derleme</td><td>Gradle Kotlin DSL + Version Catalog</td><td>—</td><td>Sürümler tek dosyada; güncellemek kolay</td></tr>
+          <tr><td>Metin / dil</td><td>strings.xml (Türkçe)</td><td>values-en/ (İngilizce)</td><td>Çeviri için kod değişmez</td></tr>
+        </tbody>
+      </table></div>
+      <p class="callout warn"><strong>Henüz karar verilmemiş ama mülakatta sorulabilecekler:</strong> Dependency Injection (Hilt ya da elle kurulan bir "container"), tip güvenli navigation, <code>SavedStateHandle</code>, ağ kütüphanesi (Retrofit ya da Ktor), ayarlar için DataStore, GitHub + otomatik test (CI). Bunlar CLAUDE.md'de yok; "neden kullanmadın?" sorusuna cevaplar aşağıdaki soru bankasında.</p>
+    </div>
+
+    <div class="stack">
+      <h3>Mimari kararlar ve gerekçeleri</h3>
+      <p class="muted">Mülakatçılar "ne yaptın"dan çok "neden öyle yaptın"ı merak eder. Her kararın bir alternatifi ve bir bedeli var; bunu söyleyebilmek seni öne çıkarır.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Karar</th><th>Alternatifi</th><th>Neden bunu seçtik</th><th>Bedeli</th></tr></thead>
+        <tbody>
+          <tr><td>Para = kuruş cinsinden <code>Long</code></td><td><code>Double</code> TL</td><td>Double ondalığı tam saklayamaz (0.1+0.2≠0.3). Tam sayı her zaman kesin</td><td>Gösterirken 100'e bölmek gerekiyor</td></tr>
+          <tr><td>Yazıyı <code>BigDecimal</code> ile çevirmek</td><td><code>toDouble()</code></td><td>Çevirirken de hassasiyet kaybı olmaz, yuvarlama açık (HALF_UP)</td><td>Biraz daha uzun kod</td></tr>
+          <tr><td>Ekrana tek <code>HomeUiState</code> paketi</td><td>Liste ve toplam ayrı akışlar</td><td>İkisi hep birlikte değişir, çelişki olmaz</td><td>Küçük bir değişiklikte bile yeni paket oluşur (önemsiz)</td></tr>
+          <tr><td><code>_uiState</code> private, dışarıya salt okunur</td><td>Herkese açık MutableStateFlow</td><td>Veriyi sadece ViewModel değiştirir; hata kaynağı tek yerde</td><td>Her değişiklik için bir fonksiyon yazmak gerekir</td></tr>
+          <tr><td>Ekranlar callback ile haber verir (<code>onSave</code>)</td><td>Ekran ViewModel'i doğrudan çağırır</td><td>Ekran yeniden kullanılabilir ve Preview'da çalışır</td><td>Bağlantıyı MainActivity'de kurmak gerekir</td></tr>
+          <tr><td>Form durumu <code>rememberSaveable</code>'da</td><td>Ayrı <code>AddExpenseViewModel</code></td><td>Sadece formu ilgilendiren geçici veri; basit</td><td>Form büyürse (fiş okuma) ViewModel'e taşımak gerekecek</td></tr>
+          <tr><td>Tek ViewModel, NavHost'un dışında</td><td>Her ekrana ayrı ViewModel</td><td>Room yokken iki ekranın aynı listeyi görmesinin en basit yolu</td><td>Room gelince her ekran kendi ViewModel'ine geçip Repository'yi paylaşmalı</td></tr>
+          <tr><td>Hata/buton durumu hesaplanır, saklanmaz</td><td>Ayrı <code>isError</code> değişkeni</td><td>Tek doğruluk kaynağı; çelişki imkânsız</td><td>Her çizimde küçük bir hesap (önemsiz)</td></tr>
+          <tr><td>Metinler <code>strings.xml</code>'de</td><td>Kodun içine yazmak</td><td>Çoklu dil ve tek yerden düzenleme</td><td>Her metin için bir isim uydurmak</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="stack">
+      <h3>Bilinen eksikler (bunları kendin söylemek artı puandır)</h3>
+      <p class="muted">İyi bir geliştirici projesinin zayıf yerlerini bilir. Mülakatçı bunları bulmadan sen söylersen, projeye hâkim olduğunu gösterirsin.</p>
+      <ul class="notes">
+        <li><b>Kalıcı kayıt yok.</b> Uygulama kapanınca eklenen harcamalar gidiyor. Çözüm: Room (sıradaki konu).</li>
+        <li><b>Süreç ölümü (process death).</b> Android arka plandaki uygulamayı bellekten atarsa ViewModel'deki liste de gider. Form alanları <code>rememberSaveable</code> sayesinde kalır. Room gelince liste de güvende olacak.</li>
+        <li><b>Dependency Injection yok.</b> ViewModel parametresiz oluşturuluyor. Repository gelince dışarıdan verilmesi gerekecek.</li>
+        <li><b>Adresler yazı (string route).</b> Parametreli ekranlarda hata riskini artırır; tip güvenli navigation'a geçilebilir.</li>
+        <li><b>Tarih hep "bugün".</b> Formda tarih seçici yok. <code>LocalDate.now()</code> doğrudan çağrıldığı için tarihe bağlı testler zor.</li>
+        <li><b>ViewModel ve arayüz testi yok.</b> Sadece <code>parseAmountToKurus</code> test ediliyor.</li>
+        <li><b>Git deposu yok.</b> Proje henüz git ile takip edilmiyor ve GitHub'da değil. CV'ye koymadan önce mutlaka yapılmalı; mülakatçı link isteyecek.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<!-- ===================== MÜLAKAT ===================== -->
+<section id="mulakat"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">Bölüm 10</div>
+    <h2>Mülakat hazırlığı</h2>
+    <p class="intro">Bu projeyi CV'ne yazdığında mülakatçı onu açtırıp derinlemesine soracak. Amaç ezber değil: her cevabı kendi cümlelerinle söyleyebilmen ve "neden"ini bilmen. Cevaplar birinci ağızdan yazıldı, yani mülakatta senin söyleyeceğin gibi.</p>
+  </div>
+
+  <div class="stack-lg">
+    <div class="callout"><strong>Altın kural: bildiğini söyle, yapmadığını yaptım deme.</strong> "Room'u kullandım" dersen ve yapmadıysan, ilk takip sorusunda ortaya çıkar. "Room'u bir sonraki adım olarak planladım, şöyle kuracağım…" demek hem dürüst hem de güçlü bir cevaptır. Bilmediğin bir şey sorulursa: "Bunu henüz kullanmadım, ama bildiğim kadarıyla şuna yarıyor…" de.</div>
+
+    <div class="stack">
+      <h3>Projeni anlat: 30 saniyelik versiyon</h3>
+      <div class="pitch"><p>"SmartExpense, harcamaları takip eden bir Android uygulaması. Kotlin ve Jetpack Compose ile, MVVM mimarisiyle yazıyorum. Şu an harcama listesi, toplam ve doğrulamalı harcama ekleme formu çalışıyor; veri StateFlow ile ekrana akıyor ve ekran döndürülünce kaybolmuyor. Sıradaki adımlar Room ile kalıcı kayıt ve Claude API ile fiş fotoğrafından tutar ve mağaza okuma."</p></div>
+    </div>
+
+    <div class="stack">
+      <h3>Projeni anlat: 2 dakikalık versiyon</h3>
+      <div class="pitch">
+        <p><b>Problem:</b> "İnsanlar harcamalarını kaydetmeyi unutuyor ya da fişleri tek tek yazmaya üşeniyor. Amacım fişin fotoğrafını çekince tutarı, tarihi ve mağazayı otomatik dolduran ve ay sonunda geçen aya göre hangi kategoride fazla harcandığını gösteren bir uygulama."</p>
+        <p><b>Mimari:</b> "MVVM kullanıyorum. Ekranlar sadece çiziyor; veri ViewModel'de, StateFlow içinde tek bir UiState paketi olarak tutuluyor. Ekran bu akışı dinliyor, kullanıcı bir şey yapınca callback ile ViewModel'e haber veriyor. Yani veri aşağı, olaylar yukarı akıyor. Planladığım bir sonraki katman Repository ve onun altında Room."</p>
+        <p><b>İlginç kararlar:</b> "Parayı kuruş cinsinden Long tutuyorum, çünkü Double ondalık hatası yapıyor. Kullanıcının yazdığı tutarı BigDecimal ile çeviriyorum ve bu fonksiyonun birim testlerini yazdım. Ekran döndürülünce form silinmesin diye rememberSaveable kullandım."</p>
+        <p><b>Sırada:</b> "Room ile kalıcı kayıt, sonra Claude API ile fiş okuma. API anahtarını uygulamaya koymayacağım, çünkü APK'dan okunabilir; bir sunucu üzerinden çağıracağım."</p>
+      </div>
+      <p class="muted" style="font-size:0.9rem">Bunu sesli olarak, saat tutarak birkaç kez söyle. Takıldığın yer, tekrar okuman gereken yeri gösterir.</p>
+    </div>
+
+    <div class="stack">
+      <h3>CV'ye nasıl yazılır</h3>
+      <div class="cv">
+        <div class="cv-head"><b>SmartExpense</b> · Harcama takip uygulaması (Android) · <i>geliştirme aşamasında</i></div>
+        <div class="cv-stack">Kotlin · Jetpack Compose · Material 3 · MVVM · StateFlow · Navigation Compose · JUnit</div>
+        <ul>
+          <li>MVVM ve tek yönlü veri akışıyla harcama listesi, toplam ve harcama ekleme akışını geliştirdim</li>
+          <li>Tutarları kuruş cinsinden <code>Long</code> olarak tutup <code>BigDecimal</code> ile doğrulayan çeviri fonksiyonu yazdım ve birim testleriyle kapsadım</li>
+          <li><code>ViewModel</code> ve <code>rememberSaveable</code> ile ekran döndürmede veri kaybını önledim</li>
+          <li>Planlanan: Room ile kalıcı kayıt, Claude API ile fiş fotoğrafından otomatik veri okuma</li>
+        </ul>
+        <div class="cv-link">github.com/&lt;kullanıcı-adın&gt;/SmartExpense</div>
+      </div>
+      <p class="muted" style="font-size:0.9rem">"Planlanan" satırı dürüstlük için önemli; bitince "geliştirdim" diye güncellersin. GitHub linki şart: mülakatçı kodu açıp bakar. Bunun için önce projeyi git ile takip etmeye başlamamız gerekiyor.</p>
+    </div>
+
+    <div class="stack">
+      <h3>Soru bankası</h3>
+      <p class="muted">Kategori seç, soruya tıkla. Önce cevabı sesli söylemeyi dene, sonra aç. "Takip sorusu" satırı mülakatçının cevabından sonra soracağı şeyi gösteriyor.</p>
+      <div class="gl-cats" id="qa-cats"></div>
+      <div class="qa-count gl-count" id="qa-count"></div>
+      <div class="quiz stack" id="qa-list"></div>
+    </div>
+
+    <div class="stack">
+      <h3>Pratik kartı</h3>
+      <p class="muted">Rastgele bir soru çeker. Cevabı sesli söyle, sonra kontrol et. Gerçek mülakat böyle geçer: soru beklenmedik sırayla gelir.</p>
+      <div class="flash" id="flash">
+        <div class="flash-meta" id="fl-meta">Başlamak için "Yeni soru"ya bas.</div>
+        <div class="flash-q" id="fl-q"></div>
+        <div class="flash-a" id="fl-a" hidden></div>
+        <div class="sim-ctrl">
+          <button class="btn" id="fl-next">Yeni soru</button>
+          <button class="btn" id="fl-show" disabled>Cevabı göster</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <h3>Mülakat günü için son notlar</h3>
+      <ul class="notes">
+        <li><b>Telefonda göster.</b> Uygulamayı telefonuna yükle ya da kısa bir ekran kaydı hazırla. Çalışan bir uygulamayı göstermek, anlatmaktan çok daha güçlü.</li>
+        <li><b>Şemayı çiz.</b> "Mimariyi anlat" sorusuna yukarıdaki katman şemasını çizerek cevap ver: Arayüz → ViewModel → Repository → Room / sunucu.</li>
+        <li><b>Bir akışı baştan sona anlat.</b> "Kaydet'e basınca ne oluyor?" sorusu çok sık gelir. Cevabı Bölüm 6'daki 2. akışta: onSave → addExpense → update → uiState → yeniden çizim.</li>
+        <li><b>Rakamları bil.</b> 12 Kotlin kaynak dosyası, 2 ekran, 8 kategori, 6 birim testi, minSdk 26.</li>
+        <li><b>Kodu açıklayabilmelisin.</b> Mülakatçı rastgele bir dosya açıp "bu satır ne yapıyor?" diye sorabilir. Bölüm 5'teki dosyaları bu yüzden satır satır çalış.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<!-- ===================== SIRADAKI ===================== -->
+<section id="siradaki"><div class="wrap">
+  <div class="head">
+    <div class="eyebrow">Bölüm 11</div>
+    <h2>Sırada ne var?</h2>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Sıra</th><th>Konu</th><th>Mimaride ne değişecek</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><b>Room + Repository</b></td><td><code>data/</code> altına Entity, Dao, Database, ExpenseRepository gelecek. HomeViewModel SampleData yerine Repository'den okuyacak, id'yi veritabanı verecek. Harcamalar kalıcı olacak.</td></tr>
+      <tr><td>2</td><td>Silme / düzenleme</td><td>Yeni ViewModel fonksiyonları, kartlara tıklama</td></tr>
+      <tr><td>3</td><td>Fişten okuma (Claude API)</td><td>Kamera/galeri, ağ isteği, API anahtarı local.properties'te</td></tr>
+      <tr><td>4</td><td>Aylık özet, grafikler, geçen ayla karşılaştırma</td><td>Yeni ekranlar ve ViewModel'ler</td></tr>
+      <tr><td>5</td><td>Doğal dilde soru</td><td>Claude API + veritabanı sorguları</td></tr>
+      <tr><td>6</td><td>Çoklu dil, tema ayarı</td><td><code>values-en/strings.xml</code> vb.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout warn" style="margin-top:16px"><strong>Okurken fark ettiğim küçük şeyler</strong> (hata değil, düzene dair):
+    <ul style="margin:6px 0 0;padding-left:18px">
+      <li><code>HomeUiState.kt</code>'de diğer dosyalardaki gibi başlık açıklama bloğu yok.</li>
+      <li><code>Category.kt</code> başlığındaki "Kullananlar" listesinde <code>AddExpenseScreen.kt</code> eksik (çipler oradan çiziliyor).</li>
+      <li><code>Theme.kt</code> başlığı Preview'da sadece HomeScreen'i sayıyor; AddExpenseScreen Preview'ı da kullanıyor.</li>
+      <li><code>HomeScreenPreview</code>'daki toplam elle yazılmış (<code>228_665</code>); SampleData değişirse yanlış kalır. Bunu biliyorduk, not olarak duruyor.</li>
+    </ul>
+  </div>
+</div></section>
+
+<footer><div class="wrap">SmartExpense öğrenme rehberi · 28 Kasım 2026'daki kod üzerinden hazırlandı. Kod değiştikçe güncellenmeli.</div></footer>
+
+<script>
+/* ---------- Kotlin kod renklendirme (basit) ---------- */
+(function () {
+  const kw = /\b(fun|val|var|class|data|enum|object|private|override|return|if|else|when|import|package|by|null|true|false|const|super)\b/;
+  const re = /(\/\/[^\n]*|&lt;!--[\s\S]*?--&gt;)|("(?:[^"\\]|\\.)*")|(`[^`]*`)|(@[A-Za-z:]+)|\b(fun|val|var|class|data|enum|object|private|override|return|if|else|when|import|package|by|null|true|false|const|super)\b|\b(\d[\d_]*L?|\d+\.\d+)\b/g;
+  document.querySelectorAll('pre code').forEach(function (el) {
+    const html = el.innerHTML;
+    el.innerHTML = html.replace(re, function (m, cm, st, bt, an, k, nu) {
+      if (cm) return '<span class="cm">' + cm + '</span>';
+      if (st) return '<span class="st">' + st + '</span>';
+      if (bt) return '<span class="st">' + bt + '</span>';
+      if (an) return '<span class="an">' + an + '</span>';
+      if (k) return '<span class="kw">' + k + '</span>';
+      if (nu) return '<span class="nu">' + nu + '</span>';
+      return m;
+    });
+  });
+})();
+
+/* ---------- Simülatör ---------- */
+(function () {
+  const CATS = [
+    ['GROCERY', 'Market'], ['FOOD', 'Yeme-İçme'], ['TRANSPORT', 'Ulaşım'], ['BILLS', 'Faturalar'],
+    ['SHOPPING', 'Alışveriş'], ['HEALTH', 'Sağlık'], ['ENTERTAINMENT', 'Eğlence'], ['OTHER', 'Diğer']
+  ];
+  const label = Object.fromEntries(CATS);
+  const fmtMoney = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' });
+  const fmtDay = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long' });
+  const formatAmount = k => fmtMoney.format(k / 100);
+  const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return d; };
+
+  function sampleData() {
+    return [
+      { id: 1, store: 'Migros', k: 84750, d: daysAgo(0), c: 'GROCERY' },
+      { id: 2, store: 'Starbucks', k: 18500, d: daysAgo(1), c: 'FOOD' },
+      { id: 3, store: 'İstanbulkart', k: 50000, d: daysAgo(2), c: 'TRANSPORT' },
+      { id: 4, store: 'Türk Telekom', k: 39990, d: daysAgo(5), c: 'BILLS' },
+      { id: 5, store: 'A101', k: 23425, d: daysAgo(6), c: 'GROCERY' },
+      { id: 6, store: 'Sinema', k: 12000, d: daysAgo(7), c: 'ENTERTAINMENT' }
+    ];
+  }
+  // Formatters.kt -> parseAmountToKurus ile aynı kurallar
+  function parseAmountToKurus(text) {
+    const t = text.trim().replace(',', '.');
+    if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(t)) return null;
+    const neg = t.startsWith('-');
+    const body = t.replace(/^[+-]/, '');
+    const [ip, fp = ''] = body.split('.');
+    const f = (fp + '000');
+    let k = Number(ip || '0') * 100 + Number(f.slice(0, 2));
+    if (Number(f[2]) >= 5) k += 1;
+    if (neg || Number(body) <= 0) return null;
+    return k;
+  }
+
+  let vm = null;            // HomeViewModel._uiState
+  let stack = [];           // NavController back stack
+  let form = null;          // rememberSaveable değerleri
+  let lastNew = null;
+
+  const $ = id => document.getElementById(id);
+  const logEl = $('log');
+  function log(title, lines) {
+    const e = logEl.querySelector('.empty'); if (e) e.remove();
+    const div = document.createElement('div');
+    div.className = 'ev';
+    div.innerHTML = '<b>' + title + '</b>' + lines.map(l => '<div>' + l + '</div>').join('');
+    logEl.appendChild(div);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  const F = s => '<span class="f">' + s + '</span>';
+  const N = s => '<span class="n">' + s + '</span>';
+
+  function launch(first) {
+    const list = sampleData();
+    vm = { expenses: list, total: list.reduce((a, e) => a + e.k, 0) };
+    stack = ['home'];
+    form = null;
+    if (!first) log('Uygulama açıldı', [
+      F('AndroidManifest.xml') + ' → LAUNCHER: MainActivity',
+      F('MainActivity.onCreate()') + ' → setContent { }',
+      F('viewModel()') + ' → yeni HomeViewModel ' + N('// SampleData + toplam ' + formatAmount(vm.total)),
+      F('NavHost') + ' startDestination = "home" → ' + F('HomeScreen(uiState)')
+    ]);
+    render();
+  }
+
+  function render() {
+    $('frames').innerHTML = stack.map(s => '<span>' + s + '</span>').join('');
+    const scr = $('screen');
+    const top = stack[stack.length - 1];
+    const old = document.querySelector('.phone .fab'); if (old) old.remove();
+    if (top === 'home') {
+      scr.innerHTML =
+        '<div class="greet">Merhaba!</div>' +
+        '<div class="sub">Harcamalarını takip etmeye hazır mısın?</div>' +
+        '<div class="tl">Toplam Harcama</div>' +
+        '<div class="total">' + formatAmount(vm.total) + '</div>' +
+        '<div class="rec">Son harcamalar</div>' +
+        vm.expenses.map(e =>
+          '<div class="card' + (e.id === lastNew ? ' new' : '') + '"><div class="l"><div class="s"></div><div class="m">' +
+          label[e.c] + ' · ' + fmtDay.format(e.d) + '</div></div><div class="a">' + formatAmount(e.k) + '</div></div>').join('');
+      // mağaza adlarını textContent ile koy (güvenli)
+      scr.querySelectorAll('.card .s').forEach((el, i) => { el.textContent = vm.expenses[i].store; });
+      const fab = document.createElement('button');
+      fab.className = 'fab'; fab.textContent = '+'; fab.setAttribute('aria-label', 'Harcama ekle');
+      fab.addEventListener('click', onFab);
+      $('phone').appendChild(fab);
+      lastNew = null;
+    } else {
+      if (!form) form = { store: '', amount: '', cat: 'OTHER' };
+      scr.innerHTML =
+        '<div class="ttl">Harcama Ekle</div>' +
+        '<label>Mağaza<input id="f-store" autocomplete="off"></label>' +
+        '<label>Tutar (₺)<input id="f-amount" inputmode="decimal" autocomplete="off"><span class="errtxt" id="f-err"></span></label>' +
+        '<div style="font-weight:600;font-size:.9rem">Kategori</div>' +
+        '<div class="chips" id="f-chips">' + CATS.map(([k, v]) => '<button class="chip" data-k="' + k + '">' + v + '</button>').join('') + '</div>' +
+        '<button class="save" id="f-save">Kaydet</button>';
+      $('f-store').value = form.store;
+      $('f-amount').value = form.amount;
+      $('f-store').addEventListener('input', e => { form.store = e.target.value; refreshForm(); });
+      $('f-amount').addEventListener('input', e => { form.amount = e.target.value; refreshForm(true); });
+      $('f-amount').addEventListener('change', () => logAmount());
+      $('f-chips').addEventListener('click', e => {
+        const b = e.target.closest('.chip'); if (!b) return;
+        form.cat = b.dataset.k; refreshForm();
+        log('Kategori çipine basıldı', [
+          F('AddExpenseScreen') + ' FilterChip.onClick → selectedCategory = Category.' + form.cat,
+          N('// Compose bütün çipleri yeniden çizer, eski seçili çip boşalır')
+        ]);
+      });
+      $('f-save').addEventListener('click', onSave);
+      refreshForm();
+    }
+  }
+
+  function refreshForm() {
+    const k = parseAmountToKurus(form.amount);
+    const err = form.amount.trim() !== '' && k === null;
+    $('f-amount').classList.toggle('err', err);
+    $('f-err').textContent = err ? 'Geçerli bir tutar gir (ör. 125,50)' : '';
+    $('f-save').disabled = !(form.store.trim() !== '' && k !== null);
+    document.querySelectorAll('#f-chips .chip').forEach(b => b.classList.toggle('on', b.dataset.k === form.cat));
+  }
+  function logAmount() {
+    const k = parseAmountToKurus(form.amount);
+    const err = form.amount.trim() !== '' && k === null;
+    log('Tutar kutusuna yazıldı: "' + escapeHtml(form.amount) + '"', [
+      F('OutlinedTextField.onValueChange') + ' → amountText = "' + escapeHtml(form.amount) + '"',
+      F('Formatters.parseAmountToKurus') + '("' + escapeHtml(form.amount) + '") → ' + (k === null ? 'null' : k),
+      'showAmountError = ' + err + ' · Kaydet enabled = ' + (form.store.trim() !== '' && k !== null),
+      N('// bu değerler saklanmıyor, her çizimde yeniden hesaplanıyor')
+    ]);
+  }
+  function escapeHtml(s) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  function onFab() {
+    if (stack[stack.length - 1] !== 'home') return;
+    stack.push('add_expense');
+    log('"+" butonuna basıldı', [
+      F('MainActivity') + ' FloatingActionButton.onClick',
+      'currentDestination == "home" → ' + F('navController.navigate("add_expense")'),
+      'Back stack: [home, add_expense] → ' + F('AddExpenseScreen') + ' çizilir',
+      N('// rememberSaveable kutuları boş başlar: storeName = "", amountText = "", Category.OTHER')
+    ]);
+    render();
+    $('f-store').focus();
+  }
+
+  function onSave() {
+    const k = parseAmountToKurus(form.amount);
+    if (k === null || form.store.trim() === '') return;
+    const nextId = Math.max(0, ...vm.expenses.map(e => e.id)) + 1;
+    const ne = { id: nextId, store: form.store.trim(), k: k, d: new Date(), c: form.cat };
+    const newList = [ne].concat(vm.expenses);
+    vm = { expenses: newList, total: newList.reduce((a, e) => a + e.k, 0) };
+    log('"Kaydet" butonuna basıldı', [
+      F('AddExpenseScreen') + ' Button.onClick → ' + F('onSave(Expense(id = 0, storeName = "' + escapeHtml(ne.store) + '", amountInKurus = ' + k + ', category = ' + ne.c + '))'),
+      F('MainActivity') + ' onSave lambdası → ' + F('homeViewModel.addExpense(expense)'),
+      F('HomeViewModel') + ' nextId = en büyük id + 1 = ' + nextId + ' → expense.copy(id = ' + nextId + ')',
+      'yeni liste (' + newList.length + ' harcama) + yeni toplam ' + formatAmount(vm.total) + ' → ' + F('_uiState.update { }'),
+      F('navController.popBackStack()') + ' → Back stack: [home]',
+      F('collectAsStateWithLifecycle') + ' değişikliği fark etti → ' + F('HomeScreen') + ' yeniden çizildi'
+    ]);
+    stack.pop(); form = null; lastNew = nextId;
+    render();
+  }
+
+  $('b-back').addEventListener('click', () => {
+    if (stack.length > 1) {
+      stack.pop(); form = null;
+      log('Geri tuşuna basıldı', ['NavController back stack\'ten "add_expense"ı kaldırdı → [home]', N('// form kaydedilmeden kapandı; rememberSaveable değerleri de silindi')]);
+      render();
+    } else {
+      log('Geri tuşuna basıldı (ana sayfada)', ['Back stack\'te başka ekran yok → Android uygulamayı arka plana alır', N('// ViewModel hâlâ bellekte; tekrar açınca liste duruyor')]);
+    }
+  });
+  $('b-rot').addEventListener('click', () => {
+    const p = $('phone');
+    p.classList.add('rot');
+    setTimeout(() => { p.classList.remove('rot'); render(); }, 650);
+    log('Ekran döndürüldü', [
+      'Android ' + F('MainActivity') + '\'yi yıktı ve yeniden kurdu → onCreate() tekrar çalıştı',
+      F('viewModel()') + ' → YENİ değil, ESKİ HomeViewModel geri verildi → ' + vm.expenses.length + ' harcama duruyor',
+      F('NavController') + ' → hâlâ "' + stack[stack.length - 1] + '" ekranındasın',
+      stack[stack.length - 1] === 'add_expense'
+        ? F('rememberSaveable') + ' → Bundle\'dan geri geldi: storeName = "' + escapeHtml(form ? form.store : '') + '", amountText = "' + escapeHtml(form ? form.amount : '') + '"'
+        : N('// formda olsaydın yazdıkların rememberSaveable sayesinde kalırdı; dene!')
+    ]);
+  });
+  $('b-kill').addEventListener('click', () => {
+    log('Uygulama tamamen kapatıldı', ['Bellekteki her şey silindi: ViewModel, back stack, form', N('// eklediğin harcamalar gitti; bunu Room çözecek')]);
+    launch(false);
+  });
+  $('b-clear').addEventListener('click', () => { logEl.innerHTML = '<div class="empty">Günlük temizlendi.</div>'; });
+
+  launch(true);
+})();
+
+/* ---------- Sözlük ---------- */
+(function () {
+  const G = [
+    // [terim, kategori, açıklama, projede nerede]
+    ['IDE', 'Android Studio', 'Kod yazma, derleme, çalıştırma ve hata ayıklamayı tek programda toplayan geliştirme ortamı.', 'Android Studio bir IDE'],
+    ['Gradle', 'Gradle', 'Projeyi derleyen ve kütüphaneleri indiren araç.', '*.gradle.kts dosyaları'],
+    ['Sync (Gradle Sync)', 'Gradle', 'Gradle dosyaları değişince Android Studio\'nun onları yeniden okuması ve yeni kütüphaneleri indirmesi.', 'Kütüphane ekledikten sonra "Sync Now"'],
+    ['Version Catalog', 'Gradle', 'Bütün kütüphane adlarının ve sürümlerinin tek dosyada tutulması.', 'gradle/libs.versions.toml'],
+    ['BOM', 'Gradle', 'Bill of Materials. Bir kütüphane ailesinin birbiriyle uyumlu sürümlerini tek yerden belirler.', 'compose-bom'],
+    ['implementation', 'Gradle', 'Kütüphanenin uygulamanın içine girmesi, telefona gitmesi.', 'app/build.gradle.kts dependencies'],
+    ['minSdk / targetSdk / compileSdk', 'Gradle', 'En eski desteklenen sürüm / uyumlu ilan edilen sürüm / derlemede kullanılan sürüm.', '26 / 37 / 37'],
+    ['applicationId', 'Gradle', 'Uygulamanın telefondaki ve Play Store\'daki benzersiz kimliği.', 'com.eren.smartexpense'],
+    ['APK', 'Android Studio', 'Telefona yüklenen derlenmiş uygulama paketi.', '▶ Run\'ın ürettiği app-debug.apk'],
+    ['Emülatör', 'Android Studio', 'Bilgisayarda çalışan sanal telefon.', 'Device Manager'],
+    ['Logcat', 'Android Studio', 'Telefonun canlı günlüğü. Uygulama çökünce sebebi burada görünür.', 'Alt panel'],
+    ['Preview', 'Android Studio', '@Preview fonksiyonlarını uygulamayı çalıştırmadan Android Studio\'da çizer.', 'HomeScreenPreview, AddExpenseScreenPreview'],
+    ['AndroidManifest.xml', 'Android', 'Uygulamanın kimlik kartı: ad, simge, ekranlar, izinler.', 'app/src/main/'],
+    ['Activity', 'Android', 'Android\'de bir ekran penceresi. Compose ekranlarımız tek bir Activity\'nin içinde çiziliyor.', 'MainActivity'],
+    ['onCreate', 'Android', 'Activity oluşturulunca Android\'in çağırdığı fonksiyon. Ekran döndürülünce tekrar çağrılır.', 'MainActivity.onCreate'],
+    ['intent-filter', 'Android', 'Activity\'nin hangi isteklere cevap verdiğini söyler. MAIN + LAUNCHER = simgeden açılış.', 'AndroidManifest.xml'],
+    ['res/ (kaynaklar)', 'Android', 'Kod olmayan her şey: metinler, renkler, simgeler.', 'res/values, res/mipmap'],
+    ['R sınıfı', 'Android', 'res/ klasöründeki her kaynağa numara veren, otomatik üretilen sınıf.', 'R.string.home_greeting'],
+    ['dp', 'Android', 'Ekran yoğunluğundan bağımsız ölçü birimi. Her telefonda aynı fiziksel boyda görünür.', '16.dp, 8.dp'],
+    ['Bundle', 'Android', 'Activity yeniden kurulurken küçük verilerin saklandığı kasa.', 'rememberSaveable bunu kullanır'],
+    ['Edge-to-edge', 'Android', 'Uygulamanın saat çubuğunun ve alt çubuğun arkasına kadar uzanması.', 'enableEdgeToEdge()'],
+    ['TalkBack / contentDescription', 'Android', 'Görme engelliler için ekran okuyucu ve onun okuyacağı açıklama.', '"+" butonu: "Harcama ekle"'],
+    ['val / var', 'Kotlin', 'val değişmez (bir kez atanır), var değişebilir.', 'Expense alanları val, form alanları var'],
+    ['data class', 'Kotlin', 'Veri taşıyan sınıf. equals, toString, copy kendiliğinden gelir.', 'Expense, HomeUiState'],
+    ['enum class', 'Kotlin', 'Değerleri önceden belli sabit liste.', 'Category'],
+    ['object', 'Kotlin', 'Tek kopyası olan sınıf, oluşturmadan kullanılır.', 'SampleData, Routes'],
+    ['Kalıtım ( : )', 'Kotlin', 'Bir sınıfın başka bir sınıfın özelliklerini miras alması.', 'MainActivity : ComponentActivity()'],
+    ['override', 'Kotlin', 'Miras alınan fonksiyonu yeniden yazmak.', 'override fun onCreate'],
+    ['Nullable ( ? )', 'Kotlin', 'Değerin null olabileceğini belirtir; Kotlin kontrol etmeden kullanmana izin vermez.', 'note: String?, Long?'],
+    ['Elvis ( ?: )', 'Kotlin', '"Soldaki null ise sağdakini kullan."', 'maxOfOrNull { } ?: 0L'],
+    ['Smart cast', 'Kotlin', 'if ile null kontrolü yapınca Kotlin\'in değeri null olmayan tip olarak kabul etmesi.', 'if (amountInKurus != null)'],
+    ['Lambda', 'Kotlin', 'Süslü parantez içinde yazılan isimsiz fonksiyon.', '{ expense -> ... }, { it.id }'],
+    ['it', 'Kotlin', 'Tek parametreli lambdada parametrenin varsayılan adı.', 'sumOf { it.amountInKurus }'],
+    ['Callback', 'Kotlin', 'Bir olay olunca çağrılsın diye başka bir fonksiyona verilen fonksiyon.', 'onSave, onClick, onValueChange'],
+    ['Trailing lambda', 'Kotlin', 'Son parametre lambda ise parantezin dışına yazılabilir.', 'SmartExpenseTheme { ... }'],
+    ['copy()', 'Kotlin', 'data class\'ın bazı alanları değişmiş yeni bir kopyasını yapar.', 'expense.copy(id = nextId)'],
+    ['Top-level function', 'Kotlin', 'Bir sınıfın içinde olmayan, dosyanın en üstünde duran fonksiyon.', 'formatAmount, parseAmountToKurus'],
+    ['String template ${ }', 'Kotlin', 'Metnin içine kodun sonucunu yerleştirir.', '"${...} · ${formatDayMonth(...)}"'],
+    ['BigDecimal', 'Kotlin', 'Ondalıklı sayıyı tam olarak tutan Java sınıfı. Para çevirirken kullanılır.', 'parseAmountToKurus'],
+    ['LocalDate', 'Kotlin', 'Saat bilgisi olmayan tarih (yıl-ay-gün).', 'Expense.date'],
+    ['Locale', 'Kotlin', 'Dil ve ülke kuralları (virgül/nokta, ay adları).', 'Locale "tr-TR"'],
+    ['Jetpack Compose', 'Compose', 'Ekranı XML yerine Kotlin fonksiyonlarıyla tarif ettiğimiz arayüz kütüphanesi.', 'Bütün ekranlar'],
+    ['@Composable', 'Compose', 'Ekranda ne görüneceğini tarif eden fonksiyon işareti.', 'HomeScreen, AddExpenseScreen'],
+    ['Recomposition', 'Compose', 'Veri değişince Compose\'un ilgili fonksiyonları yeniden çalıştırıp ekranı güncellemesi.', 'Her harf yazıldığında form'],
+    ['setContent', 'Compose', 'Activity\'nin ekranına Compose ile çizmeye başlatır.', 'MainActivity'],
+    ['Modifier', 'Compose', 'Bileşenin boyutunu, boşluğunu, tıklamasını belirleyen zincir.', 'Modifier.padding(16.dp).fillMaxWidth()'],
+    ['Scaffold', 'Compose', 'Ekran iskeleti: üst çubuk, FAB yuvası, içerik ve innerPadding.', 'MainActivity\'de her adres için'],
+    ['innerPadding', 'Compose', 'Scaffold\'un hesapladığı, sistem çubuklarının kapladığı boşluk.', 'Modifier.padding(innerPadding)'],
+    ['FloatingActionButton (FAB)', 'Compose', 'Sağ altta yüzen ana eylem butonu.', '"+" butonu'],
+    ['Column / Row', 'Compose', 'Column alt alta, Row yan yana dizer.', 'HomeHeader, ExpenseItem'],
+    ['LazyColumn', 'Compose', 'Sadece görünen satırları çizen kaydırılabilir liste.', 'HomeScreen'],
+    ['key', 'Compose', 'Liste satırlarının benzersiz kimliği; değişince sadece değişen satır çizilir.', 'key = { it.id }'],
+    ['Card', 'Compose', 'Yuvarlak köşeli, hafif gölgeli kutu.', 'ExpenseItem'],
+    ['FlowRow', 'Compose', 'Satır dolunca alt satıra geçen Row.', 'Kategori çipleri'],
+    ['OutlinedTextField', 'Compose', 'Çerçeveli yazı kutusu. value ve onValueChange ile kontrol edilir.', 'Mağaza ve tutar kutuları'],
+    ['FilterChip', 'Compose', 'Seçilebilir küçük etiket.', 'Kategori seçimi'],
+    ['weight(1f)', 'Compose', 'Row/Column\'daki boş alanın tamamını bu bileşene verir.', 'ExpenseItem\'de tutarı sağa iter'],
+    ['MaterialTheme', 'Compose', 'Renk, yazı tipi ve şekilleri içerdeki her şeye uygulayan tema.', 'SmartExpenseTheme'],
+    ['stringResource', 'Compose', 'strings.xml\'den metin okur.', 'stringResource(R.string.add_expense_save)'],
+    ['remember', 'State', 'Değeri recomposition boyunca hatırlar; ekran yıkılınca unutur.', 'rememberNavController içinde'],
+    ['rememberSaveable', 'State', 'remember + Bundle; ekran döndürülünce de hatırlar.', 'AddExpenseScreen form alanları'],
+    ['mutableStateOf', 'State', 'Değişince Compose\'a haber veren kutu.', 'storeName, amountText'],
+    ['by (delegate)', 'State', '.value yazmadan kutunun içini okuyup yazmayı sağlar.', 'var storeName by ...'],
+    ['ViewModel', 'MVVM', 'Ekranın verisini tutan, ekran döndürmede silinmeyen sınıf.', 'HomeViewModel'],
+    ['MVVM', 'MVVM', 'Model-View-ViewModel: veri, görüntü ve mantığı ayıran mimari.', 'Projenin mimarisi'],
+    ['UiState', 'MVVM', 'Ekranın göstereceği her şeyi tek pakette toplayan sınıf.', 'HomeUiState'],
+    ['Tek yönlü veri akışı', 'MVVM', 'Veri ViewModel\'den ekrana iner, olaylar ekrandan ViewModel\'e çıkar.', 'onSave → addExpense → uiState'],
+    ['StateFlow', 'MVVM', 'Her zaman bir değeri olan ve değişince dinleyenlere haber veren akış.', 'uiState'],
+    ['MutableStateFlow', 'MVVM', 'Değeri değiştirilebilen StateFlow.', '_uiState'],
+    ['asStateFlow', 'MVVM', 'MutableStateFlow\'un salt okunur halini verir.', 'uiState = _uiState.asStateFlow()'],
+    ['update { }', 'MVVM', 'StateFlow\'daki değeri eski değere göre güvenle değiştirir.', 'addExpense'],
+    ['collectAsStateWithLifecycle', 'MVVM', 'StateFlow\'u Compose\'da dinler; arka planda dinlemeyi durdurur.', 'MainActivity'],
+    ['viewModel()', 'MVVM', 'ViewModel\'i oluşturur ya da var olanı geri verir.', 'MainActivity'],
+    ['Repository', 'MVVM', 'Verinin nereden geldiğini (veritabanı, internet) ViewModel\'den gizleyen katman. Henüz yok.', 'Yol haritası 1'],
+    ['Room', 'MVVM', 'Android\'in veritabanı kütüphanesi. Harcamaları kalıcı yapacak. Henüz yok.', 'Yol haritası 1'],
+    ['NavHost', 'Navigation', 'Adres defteri: back stack\'in en üstündeki adresin ekranını çizer.', 'MainActivity'],
+    ['NavController', 'Navigation', 'Ekran geçmişini tutan ve ekranlar arası geçişi yapan nesne.', 'rememberNavController()'],
+    ['Route', 'Navigation', 'Bir ekranın adresi.', '"home", "add_expense"'],
+    ['Back stack', 'Navigation', 'Açılmış ekranların yığını; geri tuşu en üsttekini kaldırır.', '[home, add_expense]'],
+    ['navigate / popBackStack', 'Navigation', 'Yeni ekranı yığına ekler / en üsttekini kaldırır.', '"+" ve "Kaydet"'],
+    ['Birim testi', 'Test', 'Bilgisayarda çalışan hızlı test (test/ klasörü).', 'FormattersTest'],
+    ['Enstrümantasyon testi', 'Test', 'Telefonda/emülatörde çalışan test (androidTest/ klasörü).', 'ExampleInstrumentedTest'],
+    ['JUnit / @Test', 'Test', 'Test kütüphanesi ve bir fonksiyonu test olarak işaretleyen etiket.', 'FormattersTest'],
+    ['assertEquals / assertNull', 'Test', 'Sonucun beklenen değere eşit / null olup olmadığını kontrol eder.', 'FormattersTest']
+  ];
+  const cats = ['Hepsi'].concat([...new Set(G.map(g => g[1]))]);
+  let cat = 'Hepsi';
+  const catsEl = document.getElementById('gl-cats');
+  cats.forEach(c => {
+    const b = document.createElement('button');
+    b.textContent = c; b.setAttribute('aria-pressed', c === cat);
+    b.addEventListener('click', () => { cat = c; catsEl.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.textContent === cat)); draw(); });
+    catsEl.appendChild(b);
+  });
+  const q = document.getElementById('gl-q');
+  q.addEventListener('input', draw);
+  const norm = s => s.toLocaleLowerCase('tr-TR');
+  function draw() {
+    const t = norm(q.value.trim());
+    const list = document.getElementById('gl-list');
+    list.innerHTML = '';
+    const rows = G.filter(g => (cat === 'Hepsi' || g[1] === cat) && (!t || norm(g.join(' ')).includes(t)));
+    rows.forEach(g => {
+      const d = document.createElement('div'); d.className = 'gl-item';
+      const tt = document.createElement('div'); tt.className = 't';
+      const nm = document.createElement('span'); nm.textContent = g[0];
+      const sm = document.createElement('small'); sm.textContent = g[1];
+      tt.append(nm, sm);
+      const dd = document.createElement('div'); dd.className = 'd'; dd.textContent = g[2];
+      const w = document.createElement('div'); w.className = 'w'; w.textContent = 'Projede: ' + g[3];
+      d.append(tt, dd, w); list.appendChild(d);
+    });
+    document.getElementById('gl-count').textContent = rows.length + ' terim';
+  }
+  draw();
+})();
+
+/* ---------- Mülakat soru bankası ---------- */
+(function () {
+  // [kategori, seviye, soru, cevap (benim yazdığım HTML), takip sorusu]
+  const Q = [
+    ['Proje', 'Temel', 'Bu projeyi bize anlatır mısın?',
+     'Yukarıdaki 30 saniyelik ya da 2 dakikalık anlatımı kullan: problem, mimari, ilginç kararlar, sırada ne var. Önce kısa olanı söyle; mülakatçı merak ederse detaya in.',
+     'Neden harcama uygulaması? Piyasada bir sürü var.'],
+    ['Proje', 'Temel', 'Neden bu projeyi seçtin? Piyasada çok harcama uygulaması var.',
+     '"Amacım hem gerçek bir problemi çözmek hem de modern Android\'i baştan sona öğrenmekti. Harcama uygulaması bunun için iyi: liste, form, doğrulama, veritabanı, grafik ve yapay zekâ entegrasyonu gibi gerçek uygulamalarda olan her şeyi içeriyor. Farkı da fiş fotoğrafından otomatik okuma ve geçen ayla kategori karşılaştırması olacak."',
+     'Fiş okumayı rakiplerden nasıl daha iyi yapacaksın?'],
+    ['Proje', 'Temel', 'Şu an neler çalışıyor, neler planlı?',
+     '"Çalışanlar: ana sayfada harcama listesi ve toplam, + butonuyla açılan harcama ekleme formu, form doğrulama, ekran döndürmede veri korunması ve tutar çevirme fonksiyonunun birim testleri. Planlı olanlar: Room ile kalıcı kayıt, Repository katmanı, Claude API ile fiş okuma, aylık grafikler ve doğal dilde soru sorma."',
+     'Uygulamayı şimdi kapatıp açsam eklediğim harcamalar duruyor mu?'],
+    ['Proje', 'Orta', 'Bu projede en çok neyi zorlandın?',
+     '"Örneğin form yarıya kadar doluyken telefon çevrilince yazılanlar siliniyordu. Sebebini araştırdım: döndürmede Android Activity\'yi yıkıp yeniden kuruyor ve <code>remember</code> ile tutulan değer de gidiyor. Çözüm <code>rememberSaveable</code> oldu; değeri Bundle\'a da koyuyor. Bir de emülatörde dokunuşlar çalışmıyordu; eski bir açılış ekranı penceresinin uygulamanın üstünde asılı kaldığını buldum, emülatörü yeniden başlatınca düzeldi."',
+     'Hatanın sebebini nasıl buldun? Hangi aracı kullandın?'],
+    ['Proje', 'Orta', 'Yapay zekâ araçları kullandın mı?',
+     '"Evet, projeyi öğrenme amaçlı yapay zekâ desteğiyle geliştiriyorum. Ama kodu kopyalayıp geçmiyorum: her dosyanın ne yaptığını ve neden öyle yazıldığını öğreniyorum, küçük adımları kendim yazıyorum. Navigation gibi bazı adımları yapay zekâ tek seferde yazdı; sonra satır satır inceledim. Şu an projedeki her satırı açıklayabilirim."',
+     'O zaman şu satırın ne yaptığını açıklar mısın? (Bir dosya açar.)'],
+    ['Proje', 'Orta', 'Bu projeyi baştan yapsan neyi farklı yapardın?',
+     '"Git\'i ilk günden kullanırdım, böylece her adımın geçmişi olurdu. Kalıcı kaydı (Room) daha erken kurardım, çünkü sahte veriden gerçek veriye geçerken ViewModel\'i değiştirmem gerekecek. Adresler için de tip güvenli navigation kullanırdım."',
+     'Room\'u erken kurmak neyi değiştirirdi?'],
+
+    ['Mimari', 'Temel', 'MVVM nedir, neden kullandın?',
+     '"Model-View-ViewModel. Model veri (Expense, Category), View ekran (HomeScreen), ViewModel ikisinin arasında veriyi tutan ve hazırlayan katman (HomeViewModel). Kullandım çünkü ekran sadece çizer, mantık ViewModel\'de olur; böylece ikisi ayrı ayrı anlaşılır ve test edilir. Ayrıca ViewModel ekran döndürülünce yaşamaya devam ettiği için veri kaybolmaz."',
+     'ViewModel ile Presenter (MVP) arasındaki fark ne?'],
+    ['Mimari', 'Temel', 'Projendeki katmanları ve hangi dosyanın hangi katmanda olduğunu anlat.',
+     '"Arayüz: HomeScreen ve AddExpenseScreen; MainActivity bunları NavHost ile bağlıyor. ViewModel: HomeViewModel ve ekrana giden paket HomeUiState. Veri: modeller Expense ve Category, şimdilik sahte veri SampleData. Yardımcı: Formatters. Hedefte ViewModel ile veri arasına Repository, verinin altına da Room gelecek."',
+     'MainActivity hangi katmanda? Neden orada mantık yok?'],
+    ['Mimari', 'Temel', 'Tek yönlü veri akışı (unidirectional data flow) nedir?',
+     '"Veri tek yönde aşağı iner: ViewModel → ekran. Olaylar tek yönde yukarı çıkar: ekran → callback → ViewModel. Ekran veriyi kendisi değiştirmez. Projede örneği: Kaydet\'e basılınca form <code>onSave(expense)</code> çağırıyor, MainActivity <code>addExpense</code>\'i çağırıyor, ViewModel uiState\'i güncelliyor ve ekran yeniden çiziliyor."',
+     'Bunun faydası ne? Ekran doğrudan listeyi değiştirse ne olurdu?'],
+    ['Mimari', 'Orta', 'State hoisting nedir? Projende nerede var?',
+     '"Durumu bir composable\'ın içinden alıp onu çağıran yere taşımak. Composable durumu parametre olarak alır, değişikliği callback ile haber verir. HomeScreen bunun tam örneği: hiçbir durum tutmuyor, uiState\'i dışarıdan alıyor. AddExpenseScreen ise form alanlarını kendi içinde rememberSaveable ile tutuyor ama sonucu onSave ile dışarı veriyor; form büyüyünce bu durumu bir AddExpenseViewModel\'e taşımayı düşünüyorum."',
+     'Stateless composable\'ın avantajı ne?'],
+    ['Mimari', 'Orta', 'Repository katmanı neden gerekli? Henüz yok, neden?',
+     '"Repository, verinin nereden geldiğini ViewModel\'den gizler: veritabanından mı, internetten mi, ViewModel bilmez. Tek doğruluk kaynağı olur ve testte sahte bir Repository verilebilir. Şu an tek veri kaynağı sabit bir liste olduğu için gerek yoktu; Room gelince ExpenseRepository yazacağım ve ViewModel ondan okuyacak."',
+     'Repository\'ye bir interface mi yazarsın, doğrudan sınıf mı? Neden?'],
+    ['Mimari', 'Orta', 'Neden ekran durumunu tek bir UiState data class\'ında topladın?',
+     '"Liste ve toplam hep birlikte değişmeli. Ayrı akışlar olsaydı bir an için yeni liste eski toplamla görünebilirdi. Tek pakette ikisi aynı anda güncellenir. Ayrıca ekranın neye ihtiyacı olduğu tek bir yerde okunur."',
+     'Yükleniyor ve hata durumlarını bu yapıya nasıl eklersin?'],
+    ['Mimari', 'Orta', 'İki ekran aynı ViewModel\'i nasıl paylaşıyor? Bu iyi bir çözüm mü?',
+     '"ViewModel\'i NavHost\'un dışında, Activity seviyesinde istiyorum; böylece iki ekran aynı nesneyi görüyor. Room olmadığı için en basit çözüm buydu. Ama ideal değil: ekranlar çoğaldıkça bu ViewModel şişer. Room gelince her ekran kendi ViewModel\'ini alacak ve veriyi Repository üzerinden paylaşacaklar."',
+     'Navigation graph\'a bağlı (scoped) ViewModel duydun mu?'],
+    ['Mimari', 'İleri', 'Dependency Injection nedir? Kullandın mı?',
+     '"Bir sınıfın ihtiyaç duyduğu nesneleri kendisinin oluşturması yerine dışarıdan verilmesi. Henüz kullanmadım, çünkü HomeViewModel hiçbir şeye bağlı değil, parametresiz oluşturuluyor. Repository gelince ViewModel\'e verilmesi gerekecek; ya elle bir AppContainer ve ViewModel factory kurarım ya da Hilt kullanırım. Küçük projede elle kurmak öğretici, büyüyünce Hilt daha düzenli."',
+     'Hilt\'in sana ne kazandırırdı?'],
+
+    ['Kotlin', 'Temel', 'val ve var farkı nedir? Projede neden çoğunlukla val var?',
+     '"val bir kez atanır, değişmez; var değişebilir. Expense\'in bütün alanları val, çünkü değiştirilemeyen veri daha güvenli ve Compose değişikliği daha kolay fark eder. Değiştirmek istediğimde copy ile yeni bir nesne yapıyorum. Formdaki alanlar ise var, çünkü kullanıcı yazdıkça değişiyorlar."',
+     'val bir listeyi tutuyorsa liste değiştirilebilir mi?'],
+    ['Kotlin', 'Temel', 'data class ne sağlıyor?',
+     '"Kotlin equals, hashCode, toString ve copy fonksiyonlarını kendisi yazar. Projede Expense ve HomeUiState data class. copy\'yi özellikle kullanıyorum: <code>expense.copy(id = nextId)</code> ile sadece id\'si değişmiş yeni bir harcama yapıyorum."',
+     'İki Expense nesnesi ne zaman eşit sayılır?'],
+    ['Kotlin', 'Temel', 'Kotlin\'de null güvenliği nasıl çalışıyor? Projede nerede kullandın?',
+     '"Bir tip null olabiliyorsa sonuna ? konur, Kotlin kontrol etmeden kullanmana izin vermez. <code>note: String?</code> isteğe bağlı not. <code>parseAmountToKurus</code> geçersiz girdide null döndürüyor. <code>?:</code> (Elvis) ile varsayılan veriyorum, <code>if (x != null)</code> içinde de Kotlin smart cast ile değeri null olmayan tip kabul ediyor. <code>!!</code> kullanmadım, çünkü null gelirse uygulamayı çökertir."',
+     '!! ne zaman kabul edilebilir?'],
+    ['Kotlin', 'Orta', 'enum class ile sealed class farkı nedir?',
+     '"enum sabit bir değer listesi; her değerin tek bir örneği var. Kategoriler için enum kullandım. sealed class ise sınırlı sayıda alt tip tanımlar ama her alt tipin kendi verisi olabilir. İleride ekran durumu için kullanacağım: Loading, Success(liste), Error(mesaj) gibi."',
+     'when ile sealed class kullanınca derleyici ne garanti eder?'],
+    ['Kotlin', 'Temel', 'object anahtar kelimesi ne yapar?',
+     '"Uygulamada tek örneği olan bir sınıf (singleton) tanımlar. SampleData ve Routes object. Oluşturmadan <code>SampleData.expenses</code> diye kullanılıyor."',
+     'Singleton\'ın test açısından bir sakıncası var mı?'],
+    ['Kotlin', 'Orta', 'Lambda ve higher-order function nedir? Projeden örnek ver.',
+     '"Lambda isimsiz bir fonksiyon; higher-order function fonksiyon alan ya da döndüren fonksiyon. AddExpenseScreen <code>onSave: (Expense) -> Unit</code> diye bir fonksiyon parametresi alıyor; Kaydet\'e basınca onu çağırıyor. <code>sumOf { it.amountInKurus }</code> de bir lambda alıyor."',
+     'it ne demek? Ne zaman isim vermek daha iyi?'],
+
+    ['Compose', 'Temel', 'Jetpack Compose nedir? XML ile farkı ne?',
+     '"Arayüzü Kotlin fonksiyonlarıyla, deklaratif yazdığımız kütüphane. XML\'de ekranı çizer, sonra kodla parçaları tek tek değiştirirdin (imperative). Compose\'da \'bu veriyle ekran böyle görünür\' diye tarif ediyorsun; veri değişince Compose ilgili kısmı yeniden çiziyor. Projede hiç XML ekran dosyası yok."',
+     'Compose\'da bir ekranı güncellemek için ne yaparsın?'],
+    ['Compose', 'Orta', 'Recomposition nedir, ne tetikler?',
+     '"Compose\'un, okuduğu bir durum değişince ilgili composable fonksiyonları yeniden çalıştırması. Projede formda her harf yazıldığında amountText değişiyor ve AddExpenseScreen yeniden çalışıyor; parseAmountToKurus, hata mesajı ve butonun açık olup olmadığı yeniden hesaplanıyor. Ana sayfada uiState değişince liste yeniden çiziliyor."',
+     'Composable içinde ağır bir hesap yaparsan ne olur? Nasıl önlersin?'],
+    ['Compose', 'Temel', 'remember ile rememberSaveable farkı ne?',
+     '"remember değeri recomposition\'lar arasında hatırlar ama ekran yıkılınca (döndürme) unutur. rememberSaveable değeri Bundle\'a da koyar; döndürmede ve hatta sistem uygulamayı bellekten atıp geri açtığında da geri gelir. Form alanlarını bu yüzden rememberSaveable ile tutuyorum. Bundle\'a sadece basit tipler girer: String, sayı, enum gibi."',
+     'rememberSaveable ile büyük bir liste saklasan ne olur?'],
+    ['Compose', 'Temel', 'LazyColumn ile Column farkı ne? key neden verdin?',
+     '"Column içindekilerin hepsini çizer; LazyColumn sadece ekranda görünenleri çizer, uzun listede performans için şart. <code>key = { it.id }</code> her satırı id\'siyle tanıtır: liste değişince Compose satırları karıştırmaz, sadece değişeni çizer. Key benzersiz olmalı; bu yüzden id\'yi ViewModel en büyük id + 1 diye veriyor."',
+     'Aynı key\'den iki tane olursa ne olur?'],
+    ['Compose', 'Orta', 'Modifier nedir? Neden composable\'lara modifier parametresi ekliyorsun?',
+     '"Bir bileşenin boyutunu, boşluğunu, tıklamasını belirleyen zincir. Sırası önemli: önce padding sonra background ile tersi farklı görünür. modifier parametresi çağıran yerin boşluk vermesini sağlıyor; MainActivity, Scaffold\'un hesapladığı innerPadding\'i HomeScreen\'e bu yolla veriyor."',
+     'Modifier sırası neden önemli? Bir örnek ver.'],
+    ['Compose', 'Temel', '@Preview ne işe yarar? Kodun yapısı Preview\'ı nasıl etkiliyor?',
+     '"Composable\'ı uygulamayı çalıştırmadan Android Studio\'da çizer. HomeScreen veriyi dışarıdan aldığı için Preview\'da SampleData verebiliyorum; ViewModel\'i kendi içinde oluştursaydı Preview çalışmazdı. AddExpenseScreen\'e de Preview\'da boş bir onSave veriyorum."',
+     'Preview\'da karanlık temayı nasıl görürsün?'],
+
+    ['Durum & Yaşam döngüsü', 'Temel', 'Ekran döndürüldüğünde ne olur? ViewModel neden kaybolmaz?',
+     '"Android Activity\'yi yıkıp baştan kurar, onCreate tekrar çalışır. ViewModel Activity\'den bağımsız bir yerde (ViewModelStore) saklanır; <code>viewModel()</code> yeni değil eski nesneyi geri verir. O yüzden liste ve toplam kalıyor. Form alanları rememberSaveable sayesinde, ekran geçmişi de NavController kendini kaydettiği için kalıyor."',
+     'ViewModel ne zaman gerçekten silinir?'],
+    ['Durum & Yaşam döngüsü', 'İleri', 'Process death nedir? Senin uygulaman buna dayanıklı mı?',
+     '"Uygulama arka plandayken Android belleği boşaltmak için süreci öldürebilir. Kullanıcı geri dönünce Activity yeniden kurulur ama ViewModel de gitmiştir. Benim uygulamamda form alanları rememberSaveable ile kurtuluyor, ama listeye eklenen harcamalar gidiyor. Room gelince veri diskte olacak. ViewModel\'deki geçici durum için SavedStateHandle kullanılabilir."',
+     'Process death\'i emülatörde nasıl test edersin?'],
+    ['Durum & Yaşam döngüsü', 'Orta', 'Neden StateFlow? LiveData\'yı neden kullanmadın?',
+     '"StateFlow Kotlin coroutines\'in parçası, her zaman bir değeri var ve Compose ile doğal çalışıyor. LiveData Android\'e bağlı ve daha eski. Ekranda <code>collectAsStateWithLifecycle()</code> ile dinliyorum; bu, uygulama arka plandayken dinlemeyi durduruyor. Böylece LiveData\'nın yaşam döngüsü avantajını StateFlow\'da da alıyorum."',
+     'StateFlow ile SharedFlow farkı ne?'],
+    ['Durum & Yaşam döngüsü', 'Orta', 'MutableStateFlow\'u neden private tuttun? update neden kullandın?',
+     '"Dışarıya sadece salt okunur StateFlow açıyorum ki ekran veriyi değiştiremesin; değişiklik sadece ViewModel\'in fonksiyonlarıyla olur. <code>update { }</code> mevcut değeri alıp yenisini güvenle koyuyor; aynı anda iki yerden değiştirilse bile değişiklik kaybolmaz (atomik)."',
+     '_uiState.value = ... ile update arasındaki fark ne?'],
+    ['Durum & Yaşam döngüsü', 'Orta', 'Coroutine nedir? Projede nerede kullanacaksın?',
+     '"Uzun süren işleri ana thread\'i dondurmadan yapmanın Kotlin yolu. Şu an kullanmadım, çünkü bütün işler anlık. Room ile veritabanı işlemleri ve fiş okuma için ağ isteği uzun sürecek; bunları ViewModel\'de <code>viewModelScope.launch</code> ile, Room\'dan gelen listeyi de Flow olarak dinleyeceğim. viewModelScope, ViewModel silinince işleri kendiliğinden iptal ediyor."',
+     'Dispatchers.IO ne zaman kullanılır?'],
+
+    ['Navigation', 'Temel', 'Ekranlar arası geçişi nasıl yaptın? Back stack nedir?',
+     '"Navigation Compose kullandım. MainActivity\'de bir NavHost var, iki adresi var: home ve add_expense. + butonu <code>navigate(add_expense)</code> ile formu açıyor; ekran geçmişi [home, add_expense] oluyor. Kaydet\'te <code>popBackStack()</code> ile formu kapatıp ana sayfaya dönüyorum. Telefonun geri tuşu da aynı şeyi kaydetmeden yapıyor."',
+     'Kullanıcı + butonuna çok hızlı iki kez basarsa ne olur?'],
+    ['Navigation', 'Orta', 'Adresleri yazı (string) olarak tutmanın dezavantajı ne?',
+     '"Yanlış yazılırsa ancak çalışırken fark edilir. Bunu azaltmak için adresleri Routes object\'inde sabit olarak tuttum. Ama parametreli ekranlarda (örneğin harcama düzenleme ekranına id göndermek) yine hata riski var. Yeni Navigation sürümleri Kotlin serialization ile tip güvenli adresleri destekliyor; düzenleme ekranını eklerken buna geçmeyi düşünüyorum."',
+     'Düzenleme ekranına harcamanın id\'sini nasıl gönderirdin?'],
+
+    ['Veri & Para', 'Temel', 'Parayı neden Double ile tutmadın?',
+     '"Double ondalıklı sayıları ikilik sistemde tam saklayamıyor: 0.1 + 0.2 = 0.30000000000000004 çıkıyor. Parada kuruş hatası kabul edilemez. Tutarı kuruş cinsinden Long tutuyorum: 125,50 TL = 12550. Kullanıcının yazdığını BigDecimal ile çeviriyorum, sadece ekranda gösterirken 100\'e bölüyorum."',
+     'Farklı para birimleri eklenirse yapıyı nasıl değiştirirdin?'],
+    ['Veri & Para', 'Orta', 'Kullanıcının yazdığı tutarı nasıl doğruluyorsun?',
+     '"parseAmountToKurus fonksiyonu: boşlukları atıyor, virgülü noktaya çeviriyor, BigDecimal\'e çeviriyor; sayı değilse, sıfır ya da eksiyse null döndürüyor. Geçerliyse 100 ile çarpıp yarımı yukarı yuvarlayarak kuruşa çeviriyor. Formda null gelirse kutu kırmızı oluyor ve Kaydet kapalı kalıyor. Bu fonksiyonun 6 birim testi var."',
+     '"1.000,50" yazılırsa ne olur?'],
+    ['Veri & Para', 'Temel', 'Çoklu dil desteğini nasıl yapıyorsun?',
+     '"Ekranda görünen her metin strings.xml\'de; kodda <code>stringResource(R.string.ad)</code> ile okunuyor. Kategoriler de adlarını strings.xml\'den alıyor. İngilizce için values-en/strings.xml eklemek yetecek, kod değişmeyecek. Para ve tarih biçimi de Locale ile yapılıyor."',
+     'Locale\'i şu an sabit "tr-TR" yazdın; çoklu dilde bunu nasıl değiştirirsin?'],
+    ['Veri & Para', 'Orta', 'Harcama id\'lerini nasıl veriyorsun? Room\'da ne değişecek?',
+     '"Şu an ViewModel, listedeki en büyük id + 1\'i veriyor; form id = 0 ile gönderiyor ve ViewModel kopyasını yeni id ile ekliyor. Room\'da <code>@PrimaryKey(autoGenerate = true)</code> ile id\'yi veritabanı verecek ve bu hesap kodumdan kalkacak."',
+     'En büyük + 1 yönteminin bir sakıncası var mı?'],
+
+    ['Test', 'Temel', 'Ne test ettin? Neden o fonksiyonu?',
+     '"parseAmountToKurus\'u test ettim: tam sayı, virgüllü, noktalı, harf, sıfır/eksi ve yuvarlama durumları, toplam 6 test. Seçtim çünkü para çeviren bir fonksiyon; hata olursa yanlış tutar kaydedilir. Ayrıca saf bir fonksiyon, Android\'e bağlı değil, bu yüzden bilgisayarda saniyeler içinde çalışıyor."',
+     'Unit test ile instrumented test farkı ne?'],
+    ['Test', 'Orta', 'HomeViewModel\'i nasıl test ederdin?',
+     '"ViewModel Android\'e bağlı olmadığı için düz JUnit testi yeterli: HomeViewModel oluştur, addExpense ile 100 kuruşluk bir harcama ekle, <code>uiState.value</code>\'da listenin bir uzadığını, toplamın 100 arttığını ve yeni harcamanın id\'sinin benzersiz olduğunu kontrol et. Repository gelince testte sahte (fake) bir Repository verip coroutine\'leri runTest ile çalıştırırım."',
+     'Fake ile mock arasındaki fark ne?'],
+    ['Test', 'İleri', 'Arayüzü nasıl test ederdin?',
+     '"Compose UI test kütüphanesiyle (projede zaten ekli): createComposeRule ile AddExpenseScreen\'i aç, boşken Kaydet\'in kapalı olduğunu kontrol et (assertIsNotEnabled), mağaza ve tutar yaz, butonun açıldığını kontrol et, bas ve onSave\'in doğru Expense ile çağrıldığını doğrula. Bunlar emülatörde çalışır, androidTest klasörüne gider."',
+     'Ekrandaki bir elemanı testte nasıl bulursun?'],
+
+    ['Güvenlik & AI', 'Temel', 'Claude API anahtarını nerede tutacaksın?',
+     '"Asla kodun içinde ya da git\'te değil. Geliştirme sırasında local.properties\'te tutacağım; bu dosya git\'e girmiyor. Ama yayında anahtar uygulamanın içinde olamaz, çünkü APK açılıp okunabilir. Bu yüzden kendi küçük sunucumu yazacağım: uygulama fotoğrafı sunucuya yollar, anahtar sunucuda durur, sunucu Claude API\'yi çağırır. Sunucuda kullanıcı başına istek sınırı da koyabilirim."',
+     'Sunucuyu kim çağırabilir? Onu nasıl korursun?'],
+    ['Güvenlik & AI', 'Orta', 'Fiş okuma özelliğini nasıl tasarlarsın?',
+     '"Kullanıcı kamerayla çeker ya da galeriden seçer. Fotoğrafı küçültüp sunucuya gönderirim. Sunucu Claude\'a fotoğrafı verir ve mağaza, tarih, tutar ve önerilen kategoriyi belirli bir JSON yapısında ister. Gelen cevabı uygulamada doğrularım (tutar yine parseAmountToKurus kurallarından geçer), sonra mevcut harcama formunu bu değerlerle doldururum. Kullanıcı kontrol edip Kaydet\'e basar. Bu sırada yükleniyor ve hata durumları gösterilir."',
+     'İnternet yoksa ne olur?'],
+    ['Güvenlik & AI', 'Orta', 'Yapay zekâ fişi yanlış okursa ne olur?',
+     '"Otomatik kaydetmiyorum; sonuç formu dolduruyor ve kullanıcı onaylıyor. Her alan düzeltilebilir. Gelen değerler formun normal doğrulamasından geçiyor; tutar eksi ya da anlamsızsa kabul edilmiyor. Okunamayan alan boş kalıyor ve kullanıcı dolduruyor. Yani son söz kullanıcıda."',
+     'Kullanıcının düzeltmelerini bir şekilde kullanabilir misin?'],
+
+    ['Performans & Erişilebilirlik', 'Orta', 'Kullanıcının 10.000 harcaması olursa ne olur?',
+     '"Liste LazyColumn olduğu için sadece görünen satırlar çiziliyor, kaydırma sorun olmaz. Ama şu an toplamı bütün listeyi bellekte toplayarak hesaplıyorum. Room gelince toplamı veritabanında SUM sorgusuyla hesaplatırım ve gerekirse sayfalama (Paging) kullanırım; ayrıca ana ekranda sadece bu ayın harcamalarını gösteririm."',
+     'Toplamı veritabanında hesaplamak neden daha iyi?'],
+    ['Performans & Erişilebilirlik', 'Temel', 'Erişilebilirlik için ne yaptın?',
+     '"+ butonunun ikonuna contentDescription verdim; ekran okuyucu (TalkBack) onu \'Harcama ekle\' diye okuyor. Ölçülerde dp, yazılarda tema tipografisi kullanıyorum, böylece kullanıcının yazı boyutu ayarına uyuluyor. Renkleri temadan alıyorum, karanlık tema kendiliğinden çalışıyor. İleride renk körlüğü için artış/azalışı sadece renkle değil ▲▼ işaretiyle de göstereceğim."',
+     'TalkBack\'i hiç açıp uygulamanı denedin mi?']
+  ];
+
+  const cats = ['Hepsi'].concat([...new Set(Q.map(q => q[0]))]);
+  let cat = 'Hepsi';
+  const catsEl = document.getElementById('qa-cats');
+  const listEl = document.getElementById('qa-list');
+  cats.forEach(c => {
+    const b = document.createElement('button');
+    b.textContent = c; b.setAttribute('aria-pressed', c === cat);
+    b.addEventListener('click', () => { cat = c; catsEl.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.textContent === cat)); draw(); });
+    catsEl.appendChild(b);
+  });
+  function card(q) {
+    return '<details><summary><span class="lvl lvl-' + q[1].replace('İ', 'I').toLowerCase() + '">' + q[1] + '</span> ' + q[2] + '</summary>' +
+      '<p>' + q[3] + '</p><p class="follow"><b>Takip sorusu:</b> ' + q[4] + '</p></details>';
+  }
+  function draw() {
+    const rows = Q.filter(q => cat === 'Hepsi' || q[0] === cat);
+    let html = '', last = '';
+    rows.forEach(q => {
+      if (cat === 'Hepsi' && q[0] !== last) { html += '<h4 class="qa-group">' + q[0] + '</h4>'; last = q[0]; }
+      html += card(q);
+    });
+    listEl.innerHTML = html;
+    document.getElementById('qa-count').textContent = rows.length + ' soru';
+  }
+  draw();
+
+  // Pratik kartı
+  let cur = -1;
+  const fq = document.getElementById('fl-q'), fa = document.getElementById('fl-a'), fm = document.getElementById('fl-meta'), fs = document.getElementById('fl-show');
+  document.getElementById('fl-next').addEventListener('click', () => {
+    let n; do { n = Math.floor(Math.random() * Q.length); } while (n === cur && Q.length > 1);
+    cur = n; const q = Q[n];
+    fm.textContent = q[0] + ' · ' + q[1];
+    fq.textContent = q[2];
+    fa.innerHTML = '<p>' + q[3] + '</p><p class="follow"><b>Takip sorusu:</b> ' + q[4] + '</p>';
+    fa.hidden = true; fs.disabled = false;
+  });
+  fs.addEventListener('click', () => { fa.hidden = false; fs.disabled = true; });
+})();
+</script>

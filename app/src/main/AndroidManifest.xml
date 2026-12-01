@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    AndroidManifest.xml
+    ============================================================
+    Ne yapar:
+      Uygulamanın kimlik kartı. Android telefona uygulamanın adını, simgesini,
+      temasını ve hangi ekranlardan oluştuğunu bu dosyadan öğrenir.
+
+    Ne işe yarar:
+      Burada tanıtılmayan bir Activity açılamaz. Ayrıca "uygulama simgesine
+      basılınca hangi ekran açılsın" bilgisi de burada (intent-filter kısmı).
+      İleride kamera ve internet izinlerini de (fiş fotoğrafı, Claude API) buraya ekleyeceğiz.
+
+    Kullandığı dosyalar:
+      - res/values/strings.xml -> @string/app_name (uygulamanın adı)
+      - res/values/themes.xml  -> @style/Theme.SmartExpense (açılış teması)
+      - res/mipmap/...         -> @mipmap/ic_launcher (uygulama simgesi)
+      - MainActivity.kt        -> açılış ekranı
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- application: uygulamanın geneline ait ayarlar -->
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.SmartExpense">
+        <!-- activity: uygulamadaki bir ekran. Başındaki nokta, paket adının kısaltması (com.eren.smartexpense.MainActivity). -->
+        <!-- exported="true": telefonun ana ekranı (launcher) bu Activity'yi başlatabilsin diye gerekli. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.SmartExpense"
+            android:windowSoftInputMode="adjustResize">
+            <!-- Bu iki satır birlikte "simgeye basılınca bu ekran açılsın" anlamına geliyor. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

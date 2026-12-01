@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>SmartExpense – HCI İlkelerine Dayalı Tasarım</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#E7E9EF;color:#1A1C22;padding:28px 16px 60px}
+h1{text-align:center;font-size:22px}
+.sub{text-align:center;color:#5A6070;font-size:13px;margin:6px 0 26px}
+h2.sec{text-align:center;font-size:17px;margin:40px 0 16px;color:#333}
+.grid{display:flex;flex-wrap:wrap;gap:28px;justify-content:center}
+
+/* Ekran + açıklama bloğu */
+.blk{width:712px;height:780px;display:flex;gap:16px;background:#E7E9EF}
+.notes{flex:1;background:#fff;border-radius:22px;padding:18px 18px;font-size:12.5px;line-height:1.45;color:#2A2D35;overflow:hidden}
+.notes h3{font-size:16px;margin-bottom:2px}
+.notes .goal{color:#5A6070;font-size:12px;margin-bottom:12px}
+.notes ol{list-style:none;counter-reset:n}
+.notes li{counter-increment:n;position:relative;padding-left:30px;margin-bottom:10px}
+.notes li:before{content:counter(n);position:absolute;left:0;top:0;width:21px;height:21px;border-radius:50%;background:#2457D6;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.notes .tag{display:inline-block;font-size:10.5px;font-weight:700;color:#2457D6;background:#E6ECFB;border-radius:6px;padding:1px 6px;margin-bottom:2px}
+
+/* ---------- Tema ---------- */
+.phone{
+  --bg:#F6F7FA;--sf:#FFFFFF;--sv:#EDEFF4;--tx:#1A1C22;--tx2:#545A68;--ol:#DADDE5;
+  --p:#2457D6;--onp:#FFFFFF;--pc:#E3EAFB;
+  --up:#C62828;--upc:#FDECEA;--dn:#1B7F3B;--dnc:#E6F4EA;
+  --wr:#7A4D00;--wrc:#FFF1CC;--wrb:#E0A800;
+  --ai:#6B4BD8;--aic:#EFEAFD;
+  width:360px;height:780px;flex:none;background:var(--bg);color:var(--tx);
+  border-radius:38px;border:9px solid #0B0D12;position:relative;overflow:hidden
+}
+/* Karanlık tema: saf siyah değil koyu gri (#121212), doygunluğu azaltılmış renkler */
+.phone.dark{
+  --bg:#121212;--sf:#1E1F24;--sv:#2A2B31;--tx:#E6E7EB;--tx2:#A9ADB8;--ol:#34363D;
+  --p:#9DB5FF;--onp:#0E1A3D;--pc:#26304D;
+  --up:#FF8A80;--upc:#3B2220;--dn:#81D99A;--dnc:#1C3324;
+  --wr:#FFD27A;--wrc:#3A3018;--wrb:#C99A2E;
+  --ai:#C3B2FF;--aic:#2C2645
+}
+.status{height:30px;display:flex;justify-content:space-between;align-items:center;padding:4px 24px 0;font-size:12px;font-weight:600}
+.scr{padding:4px 16px 0;height:calc(100% - 30px - 80px);overflow:hidden;position:relative}
+.full{height:calc(100% - 30px)}
+.topbar{height:56px;display:flex;align-items:center;justify-content:space-between}
+.topbar .t{font-size:22px;font-weight:700}
+.ibtn{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px}
+.ibtn.bg{background:var(--sv)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:10px;font-size:13px;font-weight:600;background:var(--sv);color:var(--tx);border:1px solid var(--ol)}
+.chip.on{background:var(--pc);color:var(--p);border-color:transparent}
+.card{background:var(--sf);border-radius:16px;border:1px solid var(--ol);padding:14px}
+.muted{color:var(--tx2)}
+.lbl{font-size:12px;font-weight:600;color:var(--tx2)}
+.up{color:var(--up)} .dn{color:var(--dn)}
+.badge{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px}
+.badge.up{background:var(--upc)} .badge.dn{background:var(--dnc)}
+.ico{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.row{display:flex;align-items:center;gap:12px;min-height:56px}
+.row .n{font-size:14px;font-weight:600}
+.row .s{font-size:12px;color:var(--tx2)}
+.row .a{margin-left:auto;font-size:14px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.h{font-size:15px;font-weight:700;margin:16px 0 6px;display:flex;justify-content:space-between;align-items:center}
+.h a{font-size:13px;color:var(--p);text-decoration:none;font-weight:600;height:48px;display:flex;align-items:center}
+.btn{height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px}
+.btn.f{background:var(--p);color:var(--onp)}
+.btn.o{border:1.5px solid var(--ol);color:var(--tx);background:var(--sf)}
+.btn.t{color:var(--p)}
+
+/* Alt gezinme: 4 hedef, ikon + etiket, 80dp yükseklik */
+.nav{position:absolute;left:0;right:0;bottom:0;height:80px;background:var(--sf);border-top:1px solid var(--ol);display:flex;justify-content:space-around;align-items:flex-start;padding-top:10px}
+.nav div{width:84px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--tx2);font-weight:500}
+.nav span{width:64px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.nav .on{color:var(--tx);font-weight:700}
+.nav .on span{background:var(--pc)}
+/* Etiketli genişletilmiş FAB: sağ altta, başparmak bölgesinde */
+.efab{position:absolute;right:16px;bottom:96px;height:56px;padding:0 20px;border-radius:16px;background:var(--p);color:var(--onp);display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;box-shadow:0 6px 16px #0003}
+
+/* Ana sayfa */
+.hero{background:var(--sf);border:1px solid var(--ol);border-radius:20px;padding:16px}
+.total{font-size:36px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums;margin:2px 0 6px}
+.bud{height:10px;border-radius:5px;background:var(--sv);overflow:hidden;margin:12px 0 6px}
+.bud i{display:block;height:100%;width:85%;background:var(--p);border-radius:5px}
+.mini{display:flex;justify-content:space-between;font-size:12px;color:var(--tx2)}
+
+/* Fiş kontrol */
+.fld{border:1.5px solid var(--ol);border-radius:14px;padding:8px 14px;margin-bottom:10px;background:var(--sf)}
+.fld .v{font-size:16px;font-weight:600;display:flex;justify-content:space-between;align-items:center;min-height:28px}
+.fld.big .v{font-size:30px;font-weight:800}
+.fld.warn{border-color:var(--wrb);background:var(--wrc)}
+.st{font-size:11.5px;font-weight:700;display:inline-flex;gap:4px;align-items:center}
+.st.ok{color:var(--dn)} .st.w{color:var(--wr)}
+.aibar{display:flex;gap:10px;align-items:center;background:var(--aic);color:var(--tx);border-radius:14px;padding:10px 12px;font-size:12.5px;margin-bottom:12px}
+.thumb{overflow:hidden;width:42px;height:54px;border-radius:6px;background:#F4F1EA;border:1px solid #ccc;flex:none;font-size:6px;color:#666;padding:4px;line-height:1.5;font-family:monospace}
+.sticky{position:absolute;left:0;right:0;bottom:0;background:var(--sf);border-top:1px solid var(--ol);padding:10px 16px 16px}
+
+/* Analiz */
+.cmp{padding:10px 0;border-bottom:1px solid var(--ol)}
+.cmp:last-child{border-bottom:0}
+.cmp .top{display:flex;align-items:center;gap:8px;font-size:14px}
+.cmp .top b{flex:1}
+.bars{margin-top:8px;display:grid;grid-template-columns:44px 1fr 58px;gap:4px 8px;align-items:center;font-size:11px;color:var(--tx2)}
+.bars i{display:block;height:10px;border-radius:3px}
+.bars .hatch{background:repeating-linear-gradient(135deg,var(--tx2) 0 2px,transparent 2px 5px);opacity:.75;border:1px solid var(--tx2)}
+.bars .num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* Asistan */
+.msg{max-width:86%;padding:10px 13px;border-radius:18px;font-size:13.5px;line-height:1.45;margin-bottom:10px}
+.me{margin-left:auto;background:var(--p);color:var(--onp);border-bottom-right-radius:6px}
+.bot{background:var(--sf);border:1px solid var(--ol);border-bottom-left-radius:6px}
+.src{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding:0 10px;height:44px;border-radius:10px;background:var(--sv);font-size:12.5px;font-weight:600}
+.fb{display:flex;gap:4px;margin-top:4px;font-size:12px;color:var(--tx2);align-items:center}
+.fb span{height:36px;padding:0 10px;display:flex;align-items:center;border-radius:8px}
+.input{position:absolute;left:12px;right:12px;bottom:92px;display:flex;align-items:center;gap:6px;background:var(--sf);border:1.5px solid var(--ol);border-radius:26px;padding:4px 4px 4px 16px;font-size:14px;color:var(--tx2);height:56px}
+.send{width:48px;height:48px;border-radius:50%;background:var(--p);color:var(--onp);display:flex;align-items:center;justify-content:center;font-size:17px}
+
+/* Harcamalar */
+.day{font-size:12px;font-weight:700;color:var(--tx2);letter-spacing:.3px;margin:12px 0 2px}
+.snack{position:absolute;left:12px;right:12px;bottom:92px;height:52px;background:#2B2D33;color:#F1F2F5;border-radius:12px;display:flex;align-items:center;padding:0 6px 0 16px;font-size:13.5px;box-shadow:0 6px 16px #0004}
+.dark .snack{background:#E6E7EB;color:#1A1C22}
+.snack b{margin-left:auto;color:#A8C0FF;height:48px;display:flex;align-items:center;padding:0 12px;font-size:13.5px}
+.dark .snack b{color:#2457D6}
+.new{background:var(--pc);border-radius:12px;margin:0 -8px;padding:0 8px}
+
+/* Kamera */
+.cam{position:absolute;inset:0;background:radial-gradient(circle at 50% 28%,#3A3F4A,#0B0D12)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--sf);border-radius:28px 28px 0 0;padding:12px 18px 18px}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--ol);margin:0 auto 14px}
+.home .topbar{height:50px}.home .hero{padding:12px 16px}.home .total{font-size:32px;margin:0 0 4px}.home .bud{margin:10px 0 4px}
+.home .h{margin:10px 0 2px}.home .card .row{min-height:50px}
+</style>
+</head>
+<body>
+<h1>SmartExpense – İnsan-Bilgisayar Etkileşimi ilkelerine dayalı tasarım</h1>
+<p class="sub">Her ekranın yanında, o ekranda hangi ilkenin neden uygulandığı yazıyor · Araştırma: design/hci-research/ · Örnek veri: Kasım 15.300 ₺ / Ekim 15.000 ₺</p>
+
+<h2 class="sec">Açık tema · ilkeleriyle birlikte</h2>
+<div class="grid" id="light">
+
+<!-- ============ 1 ANA SAYFA ============ -->
+<div class="blk">
+<div class="phone">
+  <div class="status"><span>09:41</span><span>5G ▮▮▮</span></div>
+  <div class="scr home">
+    <div class="topbar">
+      <span class="chip">Kasım 2026 ▾</span>
+      <div style="display:flex"><div class="ibtn" title="Tutarları gizle">👁️</div><div class="ibtn" title="Ayarlar">⚙️</div></div>
+    </div>
+    <div class="hero">
+      <div class="lbl">Bu ay harcadığın</div>
+      <div class="total">15.300,00 ₺</div>
+      <span class="badge up">▲ 300 ₺ (%2) Ekim’e göre</span>
+      <div class="bud"><i></i></div>
+      <div class="mini"><span>Bütçe 18.000 ₺ · %85 kullanıldı</span><span>2.700 ₺ kaldı</span></div>
+    </div>
+    <div class="h">En çok değişenler<a href="#">Analiz ›</a></div>
+    <div class="card" style="padding:4px 14px">
+      <div class="row"><div class="ico" style="background:#E69F0026">🍽️</div><div><div class="n">Yeme-İçme</div><div class="s">3.260 ₺</div></div><div class="a"><span class="badge up">▲ 810 ₺ · %33</span></div></div>
+      <div class="row"><div class="ico" style="background:#CC79A726">🛍️</div><div><div class="n">Alışveriş</div><div class="s">1.980 ₺</div></div><div class="a"><span class="badge dn">▼ 660 ₺ · %25</span></div></div>
+      <div class="row"><div class="ico" style="background:#56B4E926">🚌</div><div><div class="n">Ulaşım</div><div class="s">1.540 ₺</div></div><div class="a"><span class="badge dn">▼ 360 ₺ · %19</span></div></div>
+    </div>
+    <div class="h">Son harcamalar<a href="#">Tümü ›</a></div>
+    <div class="row"><div class="ico" style="background:#009E7326">🛒</div><div><div class="n">Migros</div><div class="s">Market · Bugün</div></div><div class="a">642,50 ₺</div></div>
+  </div>
+  <div class="efab">📷 Fiş tara</div>
+  <div class="nav"><div class="on"><span>🏠</span>Ana sayfa</div><div><span>🧾</span>Harcamalar</div><div><span>📊</span>Analiz</div><div><span>✨</span>Asistan</div></div>
+</div>
+<div class="notes">
+  <h3>1 · Ana sayfa</h3>
+  <div class="goal">Soru: "Bu ay ne durumdayım?" 3 saniyede cevaplanmalı.</div>
+  <ol>
+    <li><span class="tag">Görsel hiyerarşi · Nielsen #8</span><br>En büyük yazı bu ayın toplamı. Ekranda sadece 4 blok var: toplam, değişenler, son harcama, eylem.</li>
+    <li><span class="tag">Renk tek başına yetmez · WCAG</span><br>Artış ▲ + kırmızı + "810 ₺ · %33" yazısı birlikte. Renk körü kullanıcı da anlar.</li>
+    <li><span class="tag">Miller · Hick</span><br>8 kategori yerine sadece "en çok değişen 3" gösteriliyor; gerisi Analiz'de.</li>
+    <li><span class="tag">Fitts · başparmak bölgesi</span><br>Ana eylem "Fiş tara" sağ altta, 56dp yüksek ve etiketli (Norman: işaretçi/signifier).</li>
+    <li><span class="tag">Jakob · Material gezinme</span><br>4 sekme, her biri ikon + etiket. Ayarlar üst çubukta (seyrek kullanılır).</li>
+    <li><span class="tag">Gizlilik</span><br>👁️ ile tutarlar tek dokunuşla gizlenir (toplu taşımada telefona bakan biri için).</li>
+    <li><span class="tag">Dokunma alanı 48dp</span><br>Üstteki ikonlar ve "Analiz ›" bağlantıları en az 48×48dp.</li>
+  </ol>
+</div>
+</div>
+
+<!-- ============ 2 KAMERA İZNİ ============ -->
+<div class="blk">
+<div class="phone">
+  <div class="status"><span>09:41</span><span>5G ▮▮▮</span></div>
+  <div class="scr full" style="padding:4px 22px">
+    <div class="topbar"><div class="ibtn" style="margin-left:-12px">✕</div><span></span></div>
+    <div style="width:96px;height:96px;border-radius:50%;background:var(--pc);display:flex;align-items:center;justify-content:center;font-size:44px;margin:18px auto 20px">📷</div>
+    <div style="font-size:22px;font-weight:700;text-align:center;line-height:1.3">Fişini okuyabilmemiz için kameraya ihtiyacımız var</div>
+    <div style="margin:22px 0;display:flex;flex-direction:column;gap:14px;font-size:14px">
+      <div style="display:flex;gap:12px"><span>✅</span><span>Tutar, tarih ve mağaza <b>kendiliğinden dolar</b>, yazmana gerek kalmaz.</span></div>
+      <div style="display:flex;gap:12px"><span>🔒</span><span>Fotoğraf <b>yalnızca fişi okumak için</b> kullanılır, başka bir yerde paylaşılmaz.</span></div>
+      <div style="display:flex;gap:12px"><span>↩️</span><span>İzni istediğin zaman <b>Ayarlar’dan kaldırabilirsin</b>.</span></div>
+    </div>
+    <div class="btn f">Kameraya izin ver</div>
+    <div class="btn o" style="margin-top:10px">Şimdi değil</div>
+    <div style="text-align:center;margin-top:20px;font-size:13px" class="muted">Kamerasız da devam edebilirsin</div>
+    <div style="display:flex;gap:10px;margin-top:6px">
+      <div class="btn t" style="flex:1">🖼️ Galeriden seç</div>
+      <div class="btn t" style="flex:1">✍️ Elle gir</div>
+    </div>
+  </div>
+</div>
+<div class="notes">
+  <h3>2 · Kamera izni (izinden önce açıklama)</h3>
+  <div class="goal">Ne zaman: kullanıcı "Fiş tara"ya ilk bastığında. İlk açılışta değil.</div>
+  <ol>
+    <li><span class="tag">Android izin rehberi</span><br>İzin, özellik kullanıldığı anda istenir; önce neden gerektiği anlatılır.</li>
+    <li><span class="tag">NN/g izin istekleri</span><br>Açıklama özelliğin adını değil, kullanıcıya faydasını söyler ("yazmana gerek kalmaz").</li>
+    <li><span class="tag">Karanlık desen yok · etik</span><br>"İzin ver" ve "Şimdi değil" aynı boyutta. Reddetmek suçlanmıyor ("Hayır, zaman kaybetmek istiyorum" gibi yazılar yok).</li>
+    <li><span class="tag">Hata önleme · alternatif yol</span><br>İzin verilmezse galeri ve elle giriş her zaman açık; kullanıcı çıkmaza girmez.</li>
+    <li><span class="tag">Güven · şeffaflık</span><br>Fotoğrafın ne için kullanıldığı ve iznin geri alınabildiği açıkça yazıyor.</li>
+    <li><span class="tag">Kullanıcı kontrolü · Nielsen #3</span><br>Sol üstte ✕ ile her an çıkılır.</li>
+  </ol>
+</div>
+</div>
+
+<!-- ============ 3 FİŞ KONTROL ============ -->
+<div class="blk">
+<div class="phone">
+  <div class="status"><span>09:42</span><span>5G ▮▮▮</span></div>
+  <div class="scr full">
+    <div class="topbar"><div style="display:flex;align-items:center"><div class="ibtn" style="margin-left:-12px">←</div><span style="font-size:18px;font-weight:700">Fişi kontrol et</span></div></div>
+    <div class="aibar"><div class="thumb">MIGROS<br>25.1?.2026<br>SÜT 42,50<br>EKMEK 15,00<br>...<br>TOP 642,50</div><div>✨ <b>Yapay zekâ fişi okudu.</b><br>Kaydetmeden önce sarı alanlara bak.</div></div>
+    <div class="fld big"><div class="lbl">Tutar</div><div class="v">642,50 ₺ <span class="st ok">✓ Emin</span></div></div>
+    <div class="fld"><div class="lbl">Mağaza</div><div class="v">Migros <span class="st ok">✓ Emin</span></div></div>
+    <div class="fld warn"><div class="lbl" style="color:var(--wr)">Tarih</div><div class="v">25 Kasım 2026 <span class="st w">⚠ Kontrol et</span></div><div style="font-size:11.5px;color:var(--wr)">Fişteki tarih bulanık, ayı tahmin ettim.</div></div>
+    <div class="lbl" style="margin:4px 0 6px">Kategori · <span style="color:var(--ai)">✨ önerilen</span></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <span class="chip on">🛒 Market ✓</span><span class="chip">🍽️ Yeme-İçme</span><span class="chip">🚌 Ulaşım</span><span class="chip">Diğer ▾</span>
+    </div>
+  </div>
+  <div class="sticky">
+    <div style="font-size:11.5px;text-align:center;margin-bottom:8px" class="muted">Yapay zekâ hata yapabilir. Her alana dokunup düzeltebilirsin.</div>
+    <div style="display:flex;gap:10px"><div class="btn o" style="flex:.6">Vazgeç</div><div class="btn f" style="flex:1">✓ Kaydet</div></div>
+  </div>
+</div>
+<div class="notes">
+  <h3>3 · Fişi kontrol et</h3>
+  <div class="goal">Yapay zekâya güven, ama kör güven değil.</div>
+  <ol>
+    <li><span class="tag">Google PAIR · Microsoft HAX</span><br>Yapay zekânın sonucu kaydetmeden önce gösterilir; her alan düzenlenebilir.</li>
+    <li><span class="tag">Güveni gösterme</span><br>Yüzde ("%73 emin") yerine iki seviye: "✓ Emin" ve "⚠ Kontrol et". Sarı alan nedenini de söylüyor.</li>
+    <li><span class="tag">Tesler yasası</span><br>Karmaşık iş (fişi okumak) yapay zekâya taşındı; kullanıcıya sadece kontrol etmek kaldı.</li>
+    <li><span class="tag">Tanıma > hatırlama · Nielsen #6</span><br>Kategori yazılmaz, seçilir. Önerilen ve son kullanılanlar önde.</li>
+    <li><span class="tag">Fitts · başparmak bölgesi</span><br>"Kaydet" altta sabit, geniş ve 52dp. "Vazgeç" ayrı ve daha sönük.</li>
+    <li><span class="tag">Shneiderman: kapanış</span><br>Akış net bir sonla biter: Çek → Kontrol et → Kaydet → "Kaydedildi".</li>
+    <li><span class="tag">Dürüstlük</span><br>"Yapay zekâ hata yapabilir" uyarısı kısa ve rahatsız etmeyen bir dille.</li>
+  </ol>
+</div>
+</div>
+
+<!-- ============ 4 HARCAMALAR + GERİ AL ============ -->
+<div class="blk">
+<div class="phone">
+  <div class="status"><span>09:42</span><span>5G ▮▮▮</span></div>
+  <div class="scr">
+    <div class="topbar"><span class="t">Harcamalar</span><div class="ibtn bg">🔍</div></div>
+    <div style="display:flex;gap:8px;overflow:hidden;margin-bottom:4px"><span class="chip on">Tümü</span><span class="chip">🛒 Market</span><span class="chip">🍽️ Yeme-İçme</span><span class="chip">🚌 Ulaşım</span></div>
+    <div class="day">BUGÜN · 25 KASIM</div>
+    <div class="row new"><div class="ico" style="background:#009E7326">🛒</div><div><div class="n">Migros</div><div class="s">Market · ✨ fişten</div></div><div class="a">642,50 ₺</div><div class="ibtn" style="margin-right:-12px">⋮</div></div>
+    <div class="row"><div class="ico" style="background:#E69F0026">☕</div><div><div class="n">Kahveci</div><div class="s">Yeme-İçme</div></div><div class="a">85,00 ₺</div><div class="ibtn" style="margin-right:-12px">⋮</div></div>
+    <div class="day">DÜN · 24 KASIM</div>
+    <div class="row"><div class="ico" style="background:#56B4E926">🚌</div><div><div class="n">İstanbulkart</div><div class="s">Ulaşım</div></div><div class="a">150,00 ₺</div><div class="ibtn" style="margin-right:-12px">⋮</div></div>
+    <div class="row"><div class="ico" style="background:#009E7326">🛒</div><div><div class="n">A101</div><div class="s">Market</div></div><div class="a">238,40 ₺</div><div class="ibtn" style="margin-right:-12px">⋮</div></div>
+    <div class="day">23 KASIM</div>
+    <div class="row"><div class="ico" style="background:#E69F0026">🍽️</div><div><div class="n">Ocakbaşı Restoran</div><div class="s">Yeme-İçme</div></div><div class="a">940,00 ₺</div><div class="ibtn" style="margin-right:-12px">⋮</div></div>
+  </div>
+  <div class="efab" style="bottom:156px">📷 Fiş tara</div>
+  <div class="snack">✓ Migros harcaması kaydedildi<b>GERİ AL</b></div>
+  <div class="nav"><div><span>🏠</span>Ana sayfa</div><div class="on"><span>🧾</span>Harcamalar</div><div><span>📊</span>Analiz</div><div><span>✨</span>Asistan</div></div>
+</div>
+<div class="notes">
+  <h3>4 · Harcamalar (kaydettikten sonra)</h3>
+  <div class="goal">Kullanıcı ne olduğunu görsün, hatasını geri alabilsin.</div>
+  <ol>
+    <li><span class="tag">Sistem durumu · Nielsen #1</span><br>Snackbar: "Migros harcaması kaydedildi". Yeni satır açık renkle vurgulu.</li>
+    <li><span class="tag">Kolay geri alma · Shneiderman</span><br>"Emin misin?" penceresi yerine "GERİ AL". Kullanıcıyı durdurmadan hatayı düzeltir.</li>
+    <li><span class="tag">Gizli jest yok</span><br>Kaydırarak silme olsa bile her satırda görünür ⋮ menüsü var (düzenle, sil).</li>
+    <li><span class="tag">Gestalt: yakınlık · Miller</span><br>Harcamalar güne göre gruplu; gruplar arası boşluk satır arası boşluktan büyük.</li>
+    <li><span class="tag">Tutarlılık</span><br>Tutarlar sağa hizalı, eşit genişlikli rakamlar (tabular), hep "1.234,56 ₺" biçiminde.</li>
+    <li><span class="tag">Material</span><br>Snackbar görünürken FAB yukarı kayar, üst üste binmez.</li>
+  </ol>
+</div>
+</div>
+
+<!-- ============ 5 ANALİZ ============ -->
+<div class="blk">
+<div class="phone">
+  <div class="status"><span>09:43</span><span>5G ▮▮▮</span></div>
+  <div class="scr">
+    <div class="topbar"><span class="t">Analiz</span><div style="display:flex;align-items:center"><div class="ibtn">◀</div><b style="font-size:14px">Kasım</b><div class="ibtn">▶</div></div></div>
+    <div class="card" style="padding:12px 14px;font-size:13.5px;line-height:1.45">
+      Kasım’da <b>15.300 ₺</b> harcadın, Ekim’den <b class="up">▲ 300 ₺ (%2)</b> fazla. <b>4 kategori arttı, 4 kategori azaldı.</b> En büyük artış Yeme-İçme’de.
+    </div>
+    <div class="h" style="margin-top:12px">En çok değişen 4 kategori</div>
+    <div style="display:flex;gap:14px;font-size:11.5px;margin-bottom:2px" class="muted"><span style="display:flex;align-items:center;gap:5px"><i style="width:16px;height:9px;border-radius:2px;background:var(--p);display:inline-block"></i>Kasım</span><span style="display:flex;align-items:center;gap:5px"><i class="hatchk" style="width:16px;height:9px;border-radius:2px;display:inline-block;background:repeating-linear-gradient(135deg,var(--tx2) 0 2px,transparent 2px 5px);border:1px solid var(--tx2)"></i>Ekim (taralı)</span></div>
+    <div class="card" style="padding:0 14px">
+      <div class="cmp"><div class="top"><span>🍽️</span><b>Yeme-İçme</b><span class="badge up">▲ 810 ₺ · %33</span></div><div class="bars"><span>Kasım</span><i style="width:79.1%;background:#E69F00"></i><span class="num">3.260 ₺</span><span>Ekim</span><i class="hatch" style="width:59.5%"></i><span class="num">2.450 ₺</span></div></div>
+      <div class="cmp"><div class="top"><span>🛍️</span><b>Alışveriş</b><span class="badge dn">▼ 660 ₺ · %25</span></div><div class="bars"><span>Kasım</span><i style="width:48.1%;background:#CC79A7"></i><span class="num">1.980 ₺</span><span>Ekim</span><i class="hatch" style="width:64.1%"></i><span class="num">2.640 ₺</span></div></div>
+      <div class="cmp"><div class="top"><span>🚌</span><b>Ulaşım</b><span class="badge dn">▼ 360 ₺ · %19</span></div><div class="bars"><span>Kasım</span><i style="width:37.4%;background:#56B4E9"></i><span class="num">1.540 ₺</span><span>Ekim</span><i class="hatch" style="width:46.1%"></i><span class="num">1.900 ₺</span></div></div>
+      <div class="cmp"><div class="top"><span>🛒</span><b>Market</b><span class="badge up">▲ 340 ₺ · %9</span></div><div class="bars"><span>Kasım</span><i style="width:100%;background:#009E73"></i><span class="num">4.120 ₺</span><span>Ekim</span><i class="hatch" style="width:91.7%"></i><span class="num">3.780 ₺</span></div></div>
+    </div>
+    <div style="text-align:center;margin-top:2px"><span class="btn t" style="display:inline-flex;height:48px">Tüm kategoriler (8) ›</span></div>
+  </div>
+  <div class="nav"><div><span>🏠</span>Ana sayfa</div><div><span>🧾</span>Harcamalar</div><div class="on"><span>📊</span>Analiz</div><div><span>✨</span>Asistan</div></div>
+</div>
+<div class="notes">
+  <h3>5 · Analiz: geçen aya göre</h3>
+  <div class="goal">"Hangi kategoride ne kadar fazla ya da az harcadım?"</div>
+  <ol>
+    <li><span class="tag">Önce metin özeti</span><br>Grafiğin üstünde tek paragraf sonuç var. Grafik bakmadan da anlaşılır; TalkBack bunu okur.</li>
+    <li><span class="tag">Doğru grafik türü · ONS, Atlassian</span><br>Pasta yok. Karşılaştırma için yatay çubuk: küçük farklar çubukta açıdan daha kolay görülür.</li>
+    <li><span class="tag">Renk + desen</span><br>Kasım dolu, Ekim taralı çubuk. Renkleri ayırt edemeyen biri de iki ayı ayırır.</li>
+    <li><span class="tag">Doğrudan etiket</span><br>Her çubuğun yanında tutar yazıyor; dokunup bekleme (tooltip) gerekmiyor. Eksen 0'dan başlıyor.</li>
+    <li><span class="tag">Sıralama · Miller</span><br>En çok değişen 4 kategori, büyükten küçüğe. Kalanlar "Tüm kategoriler" altında.</li>
+    <li><span class="tag">Renk körü dostu palet</span><br>Kategori renkleri Okabe–Ito paletinden (kaynak: kendi bilgim); her kategoride ikon da var.</li>
+  </ol>
+</div>
+</div>
+
+<!-- ============ 6 ASİSTAN ============ -->
+<div class="blk">
+<div class="phone">
+  <div class="status"><span>09:44</span><span>5G ▮▮▮</span></div>
+  <div class="scr">
+    <div class="topbar"><div><div class="t" style="line-height:1.1">Asistan</div><div class="muted" style="font-size:12px">Rakamları kayıtlarından hesaplarım</div></div><div class="ibtn bg">🕘</div></div>
+    <div class="msg me" style="margin-top:6px">Bu ay markete ne kadar harcadım?</div>
+    <div class="msg bot">
+      Kasım’da markete <b>4.120 ₺</b> harcadın. Bu, Ekim’den <b class="up">▲ 340 ₺ (%9) fazla</b>.
+      <div class="bars" style="grid-template-columns:40px 1fr 54px;margin-top:8px"><span>Kasım</span><i style="width:100%;background:#009E73"></i><span class="num">4.120 ₺</span><span>Ekim</span><i class="hatch" style="width:91.7%"></i><span class="num">3.780 ₺</span></div>
+      <div class="src"><span>📄 Dayandığı harcamalar (11)</span><span>›</span></div>
+      <div class="fb"><span>👍</span><span>👎</span><span style="color:var(--p);font-weight:600">Yanlış mı? Düzelt</span></div>
+    </div>
+    <div class="lbl" style="margin:6px 0 6px">Sonraki soru</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <span class="chip">Bu nasıl hesaplandı?</span><span class="chip">Yeme-İçme neden arttı?</span><span class="chip">En pahalı fiş?</span>
+    </div>
+  </div>
+  <div class="input">Sorunu yaz…<span style="margin-left:auto" class="ibtn">🎤</span><span class="send">➤</span></div>
+  <div class="nav"><div><span>🏠</span>Ana sayfa</div><div><span>🧾</span>Harcamalar</div><div><span>📊</span>Analiz</div><div class="on"><span>✨</span>Asistan</div></div>
+</div>
+<div class="notes">
+  <h3>6 · Asistan (doğal dilde soru)</h3>
+  <div class="goal">Cevap doğru olsun ve kullanıcı bunu kontrol edebilsin.</div>
+  <ol>
+    <li><span class="tag">Uydurma (halüsinasyon) önleme</span><br>Rakamlar telefondaki veritabanından (Room) hesaplanır; yapay zekâ sadece sonucu cümleye döker.</li>
+    <li><span class="tag">Şeffaflık · PAIR</span><br>"Dayandığı harcamalar (11)": dokununca cevabın hangi kayıtlardan çıktığı görünür.</li>
+    <li><span class="tag">NN/g: hazır soru önerileri</span><br>Cevaptan sonra tıklanabilir yeni sorular. Biri "Bu nasıl hesaplandı?": kullanıcıyı kontrol etmeye teşvik eder.</li>
+    <li><span class="tag">HAX: hata olunca düzeltme</span><br>👍 👎 ve "Yanlış mı? Düzelt" her cevabın altında.</li>
+    <li><span class="tag">Fitts · çakışma yok</span><br>Yazma kutusu ve gönder düğmesi (48dp) altta; bu ekranda FAB yok, hiçbir şey kutunun üstüne binmiyor.</li>
+    <li><span class="tag">Beklentiyi doğru kurmak · HAX #1</span><br>Başlık altında ne yapabildiği yazıyor: "Rakamları kayıtlarından hesaplarım".</li>
+  </ol>
+</div>
+</div>
+
+<!-- ============ 7 BOŞ DURUM ============ -->
+<div class="blk">
+<div class="phone">
+  <div class="status"><span>09:40</span><span>5G ▮▮▮</span></div>
+  <div class="scr">
+    <div class="topbar"><span class="chip">Kasım 2026 ▾</span><div class="ibtn">⚙️</div></div>
+    <div style="text-align:center;padding:40px 10px 0">
+      <div style="width:120px;height:120px;border-radius:50%;background:var(--pc);margin:0 auto 22px;display:flex;align-items:center;justify-content:center;font-size:56px">🧾</div>
+      <div style="font-size:22px;font-weight:700">Bu ay henüz harcama yok</div>
+      <div class="muted" style="font-size:14px;line-height:1.5;margin:10px 6px 26px">İlk fişini tara; tutarı, tarihi ve mağazayı senin için okuyalım.</div>
+      <div class="btn f">📷 İlk fişini tara</div>
+      <div class="btn o" style="margin-top:10px">✍️ Elle ekle</div>
+      <div style="font-size:12.5px;margin-top:22px" class="muted">🔒 Fiş fotoğrafı yalnızca okumak için gönderilir. <span style="color:var(--p);font-weight:600">Nasıl çalışır?</span></div>
+    </div>
+  </div>
+  <div class="nav"><div class="on"><span>🏠</span>Ana sayfa</div><div><span>🧾</span>Harcamalar</div><div><span>📊</span>Analiz</div><div><span>✨</span>Asistan</div></div>
+</div>
+<div class="notes">
+  <h3>7 · Boş durum (ilk kullanım)</h3>
+  <div class="goal">Yeni kullanıcı boş bir ekranda kaybolmasın.</div>
+  <ol>
+    <li><span class="tag">NN/g · Smashing: boş durum</span><br>"Veri yok" yazmak yerine ne yapacağını söylüyor ve doğrudan o eyleme götürüyor.</li>
+    <li><span class="tag">Yürütme boşluğu (Norman)</span><br>"Şimdi ne yapmalıyım?" sorusunun cevabı ekranın ortasında, büyük bir düğmede.</li>
+    <li><span class="tag">Tek birincil eylem</span><br>Dolu düğme "İlk fişini tara", çerçeveli düğme "Elle ekle". Hangisinin ana yol olduğu belli.</li>
+    <li><span class="tag">Zorla onboarding yok</span><br>Uzun tanıtım ekranları ve kayıt zorunluluğu yok; kullanıcı hemen başlıyor.</li>
+    <li><span class="tag">Güven</span><br>Fotoğrafın nereye gittiği ilk ekranda kısaca söyleniyor; ayrıntısı bağlantıda.</li>
+    <li><span class="tag">Ton · UX yazımı</span><br>Samimi ve tek bir hitap ("sen"), suçlamayan, kısa cümleler.</li>
+  </ol>
+</div>
+</div>
+
+<!-- ============ 8 HATA DURUMU ============ -->
+<div class="blk">
+<div class="phone">
+  <div class="cam"></div>
+  <div class="status" style="position:relative;color:#fff"><span>09:42</span><span>5G ▮▮▮</span></div>
+  <div style="position:absolute;top:96px;left:100px;width:160px;height:200px;background:#4A4740;border-radius:4px;transform:rotate(-4deg);opacity:.8"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div style="display:flex;gap:12px;align-items:flex-start">
+      <div class="ico" style="background:var(--wrc);color:var(--wr)">⚠️</div>
+      <div><div style="font-size:18px;font-weight:700">Fiş okunamadı</div><div class="muted" style="font-size:13.5px;margin-top:2px">Fotoğraf çok karanlık görünüyor.</div></div>
+    </div>
+    <div class="card" style="margin:16px 0;padding:10px 14px;font-size:13px;line-height:1.7">
+      💡 Işığı artır ya da flaşı aç<br>💡 Fişi düz bir zemine koy<br>💡 Fişin tamamı çerçevede olsun
+    </div>
+    <div class="btn f">📷 Tekrar çek</div>
+    <div style="display:flex;gap:10px;margin-top:10px">
+      <div class="btn o" style="flex:1">✍️ Elle gir</div>
+      <div class="btn o" style="flex:1">🕘 Sonra oku</div>
+    </div>
+  </div>
+</div>
+<div class="notes">
+  <h3>8 · Hata durumu</h3>
+  <div class="goal">Hata olur; önemli olan kullanıcının yolda kalmaması.</div>
+  <ol>
+    <li><span class="tag">Nielsen #9: hatayı tanı, teşhis et, düzelt</span><br>Mesaj üç parça: ne oldu ("okunamadı") + neden ("karanlık") + ne yapabilirsin (ipuçları).</li>
+    <li><span class="tag">Teknik dil yok · Nielsen #2</span><br>"Error 422 / parse failed" gibi bir ifade kullanıcıya hiç gösterilmez.</li>
+    <li><span class="tag">Çıkış yolları</span><br>Tekrar çek (ana yol), Elle gir, Sonra oku. İnternet yoksa fotoğraf sıraya alınır, bağlantı gelince okunur.</li>
+    <li><span class="tag">Suçlamayan ton</span><br>"Hatalı fotoğraf çektiniz" değil; sorun nesnel olarak anlatılıyor.</li>
+    <li><span class="tag">Renk + ikon</span><br>Uyarı sarı + ⚠️ ikon + başlık; tek başına renge dayanmıyor.</li>
+  </ol>
+</div>
+</div>
+
+</div>
+
+<h2 class="sec">Karanlık tema (#121212 zemin, doygunluğu azaltılmış renkler)</h2>
+<div class="grid" id="dark" style="gap:22px"></div>
+
+<script>
+var d=document.getElementById('dark');
+document.querySelectorAll('#light .phone').forEach(function(p){var c=p.cloneNode(true);c.classList.add('dark');d.appendChild(c);});
+</script>
+</body>
+</html>

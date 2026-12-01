@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmartExpense Mockup</title>
+<style>
+:root{--p:#5B4BDB;--pc:#E6E2FF;--s:#00B894;--bg:#F7F6FB;--sf:#fff;--sv:#EEEBF7;--tx:#1C1B29;--tx2:#6B6880;--up:#E5484D;--dn:#12A150;--ol:#D9D5E8}
+*{box-sizing:border-box;margin:0;font-family:Inter,Segoe UI,Roboto,Arial,sans-serif}
+body{background:#d9d6ea;padding:24px;color:var(--tx)}
+h1{text-align:center;font-size:20px;margin-bottom:6px}
+.sub{text-align:center;color:#555;font-size:13px;margin-bottom:20px}
+.row{display:flex;gap:24px;justify-content:center;flex-wrap:wrap}
+.lbl{text-align:center;font-size:13px;font-weight:600;margin-bottom:8px}
+.phone{width:360px;height:780px;background:var(--bg);color:var(--tx);border-radius:36px;border:8px solid #111;position:relative;overflow:hidden;box-shadow:0 20px 50px #0004}
+.dark .phone,.phone.dark{--p:#A79CFF;--pc:#3A2FA0;--s:#3DDBB5;--bg:#0F0E17;--sf:#1A1926;--sv:#26243A;--tx:#EDEBF8;--tx2:#A5A2BD;--up:#FF7A7E;--dn:#4ADE80;--ol:#38364E}
+.status{height:28px;display:flex;justify-content:space-between;padding:8px 22px 0;font-size:12px;font-weight:600;color:var(--tx)}
+.scr{padding:8px 16px 90px;height:calc(100% - 28px);overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;margin:6px 0 12px}
+.top small{color:var(--tx2);font-size:12px}.top b{font-size:18px;display:block}
+.chip{background:var(--sv);border-radius:12px;padding:6px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip.on{background:var(--pc);color:var(--p)}
+.hero{background:linear-gradient(135deg,#5B4BDB,#8E6BFF);color:#fff;border-radius:24px;padding:18px;margin-bottom:12px}
+.hero small{opacity:.85;font-size:12px}.hero .big{font-size:36px;font-weight:800;margin:2px 0 8px;letter-spacing:-1px}
+.badge{display:inline-block;background:#ffffff30;border-radius:10px;padding:4px 10px;font-size:12px;font-weight:600}
+.bar{height:8px;background:#ffffff35;border-radius:4px;margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;width:74%;background:#fff;border-radius:4px}
+.hint{font-size:11px;opacity:.85;margin-top:4px}
+.qa{display:flex;gap:8px;margin-bottom:12px}
+.qa div{flex:1;border-radius:16px;padding:12px;font-size:13px;font-weight:700;display:flex;gap:8px;align-items:center}
+.qa .a{background:var(--s);color:#04372c}.qa .b{background:var(--sv)}
+h3{font-size:14px;margin:8px 0}
+.li{display:flex;align-items:center;gap:12px;background:var(--sf);border-radius:18px;padding:10px 12px;margin-bottom:8px}
+.ic{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;font-size:19px}
+.li .m{flex:1}.li b{font-size:14px;display:block}.li small{color:var(--tx2);font-size:11px}.li .amt{font-weight:700;font-size:14px}
+.nav{position:absolute;bottom:0;left:0;right:0;height:72px;background:var(--sf);display:flex;justify-content:space-around;align-items:center;padding:0 6px;border-top:1px solid var(--ol)}
+.nav div{text-align:center;font-size:10px;color:var(--tx2);width:62px}.nav div span{display:block;font-size:20px;border-radius:14px;padding:2px 0;margin-bottom:2px}
+.nav .on{color:var(--p);font-weight:700}.nav .on span{background:var(--pc)}
+.fab{position:absolute;bottom:50px;left:50%;transform:translateX(-50%);width:62px;height:62px;border-radius:22px;background:var(--p);color:#fff;font-size:34px;display:grid;place-items:center;box-shadow:0 8px 20px #5B4BDB66;border:4px solid var(--bg)}
+.dim{position:absolute;inset:0;background:#0007}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--sf);border-radius:28px 28px 0 0;padding:12px 16px 16px}
+.grab{width:36px;height:4px;background:var(--ol);border-radius:2px;margin:0 auto 12px}
+.two{display:flex;gap:10px;margin-bottom:12px}
+.two div{flex:1;border-radius:18px;padding:14px 8px;text-align:center;font-size:13px;font-weight:700}
+.two div span{display:block;font-size:26px}
+.sc{background:var(--s);color:#04372c}.gl{background:var(--sv)}
+.amtin{border:2px solid var(--p);border-radius:16px;padding:8px 14px;margin-bottom:10px}
+.amtin small{color:var(--tx2);font-size:11px}.amtin b{font-size:34px;display:block}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.cats .chip{padding:7px 10px}
+.field{background:var(--sv);border-radius:14px;padding:10px 12px;font-size:13px;margin-bottom:8px;display:flex;justify-content:space-between}
+.field em{font-style:normal;color:var(--s);font-size:11px;font-weight:700}
+.btn{background:var(--p);color:#fff;text-align:center;border-radius:18px;padding:14px;font-weight:700;margin-top:6px}
+.dark .btn,.phone.dark .btn{color:#1B1245}
+.seg{display:flex;background:var(--sv);border-radius:14px;padding:3px;margin-bottom:12px}
+.seg div{flex:1;text-align:center;padding:7px;border-radius:11px;font-size:12px;font-weight:600;color:var(--tx2)}
+.seg .on{background:var(--sf);color:var(--p)}
+.donut{width:150px;height:150px;border-radius:50%;margin:4px auto 10px;display:grid;place-items:center;background:conic-gradient(#22C55E 0 28%,#F97316 0 50%,#3B82F6 0 65%,#EAB308 0 78%,#EC4899 0 89%,#8B5CF6 0 96%,#94A3B8 0 100%)}
+.donut div{width:98px;height:98px;border-radius:50%;background:var(--bg);text-align:center;padding-top:26px;font-size:11px;color:var(--tx2)}.donut b{display:block;font-size:17px;color:var(--tx)}
+.insight{background:var(--pc);color:var(--p);border-radius:14px;padding:10px 12px;font-size:12px;font-weight:600;margin-bottom:10px}
+.cmp{background:var(--sf);border-radius:18px;padding:10px 12px;margin-bottom:8px}
+.cmp .h{display:flex;align-items:center;gap:10px;font-size:13px}.cmp .h b{flex:1}
+.d{font-size:11px;font-weight:700;border-radius:8px;padding:3px 7px}
+.d.u{color:var(--up);background:#E5484D1f}.d.dd{color:var(--dn);background:#12A1501f}
+.bars{margin-top:8px}.bars i{display:block;height:6px;border-radius:3px;margin-bottom:3px}
+.bars .o{opacity:.3}
+.msg{max-width:82%;padding:10px 12px;border-radius:18px;font-size:13px;margin-bottom:10px;line-height:1.4}
+.me{background:var(--p);color:#fff;margin-left:auto;border-bottom-right-radius:6px}
+.dark .me{color:#1B1245}
+.ai{background:var(--sv);border-bottom-left-radius:6px}
+.res{background:var(--sf);border-radius:12px;padding:8px;margin-top:8px}.res b{font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.input{position:absolute;bottom:80px;left:12px;right:12px;display:flex;gap:8px}
+.input div:first-child{flex:1;background:var(--sv);border-radius:24px;padding:12px 16px;font-size:13px;color:var(--tx2)}
+.send{width:46px;height:46px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center}
+.toggle{text-align:center;margin-bottom:14px}
+.toggle button{padding:8px 16px;border-radius:12px;border:0;background:#5B4BDB;color:#fff;font-weight:600;cursor:pointer}
+.dn2{display:flex;align-items:center;gap:14px;background:var(--sf);border-radius:20px;padding:12px;margin-bottom:10px}
+.ring{width:96px;height:96px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(#22C55E 0 27.8%,#F97316 0 49.8%,#EAB308 0 66.9%,#3B82F6 0 82.1%,#EC4899 0 92.4%,#8B5CF6 0 100%)}
+.ring div{width:62px;height:62px;border-radius:50%;background:var(--sf);display:grid;place-items:center;text-align:center;font-size:9.5px;color:var(--tx2);line-height:1.2}.ring b{display:block;font-size:13px;color:var(--tx)}
+.lg{flex:1;font-size:11.5px}.lg div{display:flex;align-items:center;gap:6px;margin:3px 0}.lg i{width:8px;height:8px;border-radius:50%;flex:none}.lg b{margin-left:auto}
+.ais{background:var(--sf);border-left:4px solid #F7B267;border-radius:16px;padding:10px 12px;font-size:12px;line-height:1.4;margin-bottom:6px}.ais b.t{color:#E08A2E;display:block;font-size:12px;margin-bottom:2px}
+.ov{position:relative;height:14px;margin-top:8px}.ov .l{position:absolute;left:0;top:0;height:14px;border:2px solid;border-radius:7px;opacity:.55}.ov .t{position:absolute;left:3px;top:3px;height:8px;border-radius:4px}
+.key{display:flex;gap:14px;font-size:11px;color:var(--tx2);margin:0 2px 8px}.key span{display:flex;align-items:center;gap:5px}
+.key .f{width:16px;height:7px;border-radius:4px;background:var(--tx2)}.key .o2{width:16px;height:9px;border-radius:5px;border:2px solid var(--tx2)}
+.lbl2{font-size:11px;color:var(--tx2);margin-top:3px}
+</style></head><body>
+<h1>SmartExpense – Sonnet + Haiku Karışımı</h1>
+<div class="sub">Sonnet’in yapısı + Haiku’nun kategori halkası, AI özet kartı ve dolu/çerçeve karşılaştırma çubukları</div>
+
+<div class="row" id="light">
+<!-- 1 HOME -->
+<div><div class="lbl">1 · Ana Sayfa</div><div class="phone"><div class="status"><span>9:41</span><span>5G ▮▮▮</span></div><div class="scr">
+<div class="top"><div><small>Günaydın, Eren</small><b>Harcamalarım</b></div><div class="chip">Kasım 2026 ▾</div></div>
+<div class="hero"><small>Bu ay harcama</small><div class="big">18.420 ₺</div><span class="badge">↓ 330 ₺ · %2 geçen aya göre</span>
+<div class="bar"><i></i></div><div class="hint">Bütçe: 18.420 / 25.000 ₺ (%74)</div></div>
+<div class="qa"><div class="a">📷 Fiş Tara</div><div class="b">✏️ Elle Ekle</div></div>
+<div class="dn2"><div class="ring"><div><span><b>6</b>kategori</span></div></div><div class="lg">
+<div><i style="background:#22C55E"></i>Market<b>5.120 ₺</b></div><div><i style="background:#F97316"></i>Yeme-İçme<b>4.050 ₺</b></div><div><i style="background:#EAB308"></i>Faturalar<b>3.150 ₺</b></div><div><i style="background:#3B82F6"></i>Ulaşım<b>2.800 ₺</b></div><div><i style="background:#EC4899"></i>Diğer 2 kategori<b>3.300 ₺</b></div></div></div>
+<div class="ais"><b class="t">✨ AI özeti</b>Yeme-İçme geçen aya göre <b>%24 arttı</b> (+780 ₺). Market’te ise 340 ₺ tasarruf ettin. 👏</div>
+<h3>Son harcamalar</h3>
+<div class="li"><div class="ic" style="background:#22C55E26">🛒</div><div class="m"><b>Migros</b><small>Market · Bugün ✨</small></div><div class="amt">-642,50 ₺</div></div>
+<div class="li"><div class="ic" style="background:#F9731626">🍽️</div><div class="m"><b>Starbucks</b><small>Yeme-İçme · Bugün</small></div><div class="amt">-185,00 ₺</div></div>
+</div>
+<div class="nav"><div class="on"><span>🏠</span>Ana Sayfa</div><div><span>📊</span>Analiz</div><div style="visibility:hidden"></div><div><span>✨</span>Asistan</div><div><span>⚙️</span>Ayarlar</div></div><div class="fab">+</div></div></div>
+
+<!-- 2 ADD -->
+<div><div class="lbl">2 · Gider Ekle</div><div class="phone"><div class="status"><span>9:41</span><span>5G ▮▮▮</span></div><div class="scr" style="opacity:.5"><div class="hero"><small>Bu ay harcama</small><div class="big">18.420 ₺</div></div></div><div class="dim"></div>
+<div class="sheet"><div class="grab"></div>
+<div class="two"><div class="sc"><span>📷</span>Fiş Tara</div><div class="gl"><span>🖼️</span>Galeriden</div></div>
+<div class="amtin"><small>Tutar · AI okudu ✨</small><b>642,50 ₺</b></div>
+<div class="field"><span>🏪 Migros Jet</span><em>✨ AI</em></div>
+<div class="field"><span>📅 25 Kasım 2026</span><span>Bugün</span></div>
+<div class="cats"><span class="chip on">🛒 Market</span><span class="chip">🍽️ Yeme</span><span class="chip">🚌 Ulaşım</span><span class="chip">🧾 Fatura</span><span class="chip">🛍️ Alışveriş</span><span class="chip">❤️ Sağlık</span><span class="chip">🎬 Eğlence</span><span class="chip">⋯ Diğer</span></div>
+<div class="btn">Kaydet</div></div></div></div>
+
+<!-- 3 ANALYSIS -->
+<div><div class="lbl">3 · Aylık Analiz</div><div class="phone"><div class="status"><span>9:41</span><span>5G ▮▮▮</span></div><div class="scr">
+<div class="top"><div><b>Analiz</b></div><div class="chip">◀ Kasım 2026 ▶</div></div>
+<div class="seg"><div>Kategori</div><div class="on">Geçen aya göre</div></div>
+<div class="insight">✨ Geçen aya göre 3 kategori arttı, 3 kategori azaldı. En çok artış Yeme-İçme’de (+%24).</div>
+<div class="key"><span><i class="f"></i>Bu ay</span><span><i class="o2"></i>Geçen ay</span></div>
+<div class="cmp" style="padding:8px 12px;margin-bottom:6px"><div class="h"><span>🍽️</span><b>Yeme-İçme</b><span>4.050 ₺</span><span class="d u">↑ +780 ₺ · %24</span></div><div class="ov"><i class="l" style="width:59.9%;border-color:#F97316"></i><i class="t" style="width:calc(74.2% - 6px);background:#F97316"></i></div><div class="lbl2">Geçen ay 3.270 ₺</div></div>
+<div class="cmp" style="padding:8px 12px;margin-bottom:6px"><div class="h"><span>🛒</span><b>Market</b><span>5.120 ₺</span><span class="d dd">↓ −340 ₺ · %6</span></div><div class="ov"><i class="l" style="width:100%;border-color:#22C55E"></i><i class="t" style="width:calc(93.8% - 6px);background:#22C55E"></i></div><div class="lbl2">Geçen ay 5.460 ₺</div></div>
+<div class="cmp" style="padding:8px 12px;margin-bottom:6px"><div class="h"><span>🧾</span><b>Faturalar</b><span>3.150 ₺</span><span class="d dd">↓ −120 ₺ · %4</span></div><div class="ov"><i class="l" style="width:59.9%;border-color:#EAB308"></i><i class="t" style="width:calc(57.7% - 6px);background:#EAB308"></i></div><div class="lbl2">Geçen ay 3.270 ₺</div></div>
+<div class="cmp" style="padding:8px 12px;margin-bottom:6px"><div class="h"><span>🚌</span><b>Ulaşım</b><span>2.800 ₺</span><span class="d u">↑ +210 ₺ · %8</span></div><div class="ov"><i class="l" style="width:47.4%;border-color:#3B82F6"></i><i class="t" style="width:calc(51.3% - 6px);background:#3B82F6"></i></div><div class="lbl2">Geçen ay 2.590 ₺</div></div>
+<div class="cmp" style="padding:8px 12px;margin-bottom:6px"><div class="h"><span>🛍️</span><b>Alışveriş</b><span>1.900 ₺</span><span class="d dd">↓ −950 ₺ · %33</span></div><div class="ov"><i class="l" style="width:52.2%;border-color:#EC4899"></i><i class="t" style="width:calc(34.8% - 6px);background:#EC4899"></i></div><div class="lbl2">Geçen ay 2.850 ₺</div></div>
+<div class="cmp" style="padding:8px 12px;margin-bottom:6px"><div class="h"><span>🎬</span><b>Eğlence</b><span>1.400 ₺</span><span class="d u">↑ +90 ₺ · %7</span></div><div class="ov"><i class="l" style="width:24.0%;border-color:#8B5CF6"></i><i class="t" style="width:calc(25.6% - 6px);background:#8B5CF6"></i></div><div class="lbl2">Geçen ay 1.310 ₺</div></div>
+</div>
+<div class="nav"><div><span>🏠</span>Ana Sayfa</div><div class="on"><span>📊</span>Analiz</div><div style="visibility:hidden"></div><div><span>✨</span>Asistan</div><div><span>⚙️</span>Ayarlar</div></div><div class="fab">+</div></div></div>
+
+<!-- 4 CHAT -->
+<div><div class="lbl">4 · AI Asistan</div><div class="phone"><div class="status"><span>9:41</span><span>5G ▮▮▮</span></div><div class="scr">
+<div class="top"><div><b>Asistan ✨</b><small>Harcamalarını sor, anında yanıtlayayım</small></div></div>
+<div class="msg me">Bu ay markete ne kadar harcadım?</div>
+<div class="msg ai">Kasım ayında markete <b>5.120 ₺</b> harcadın. Geçen aya göre 340 ₺ daha az. 👏
+<div class="res"><small>Market · 14 fiş</small><br><b>5.120 ₺</b><div class="bars"><i style="width:100%;background:#22C55E"></i><i class="o" style="width:107%;max-width:100%;background:#22C55E"></i></div></div></div>
+<div class="msg me">En çok nerede harcadım?</div>
+<div class="msg ai">En çok <b>Migros</b>'ta: 2.310 ₺ (7 alışveriş). Ardından BİM 1.640 ₺.</div>
+<div class="chips"><span class="chip on">Geçen aya göre neyi azalttım?</span><span class="chip on">Yeme-İçme toplamı?</span><span class="chip on">En pahalı fiş?</span></div>
+</div>
+<div class="input"><div>Bir soru yaz…</div><div class="send">➤</div></div>
+<div class="nav"><div><span>🏠</span>Ana Sayfa</div><div><span>📊</span>Analiz</div><div class="on"><span>✨</span>Asistan</div><div><span>⚙️</span>Ayarlar</div></div></div></div>
+</div>
+
+<h1 style="margin-top:36px">Karanlık tema</h1><div class="sub">Aynı ekranlar koyu paletle</div>
+<div class="row" id="dk"></div>
+<script>
+// Açık satırı klonlayıp koyu temaya çevirir
+var d=document.getElementById('dk'),l=document.getElementById('light');
+d.innerHTML=l.innerHTML;d.querySelectorAll('.phone').forEach(function(p){p.classList.add('dark')});
+</script>
+</body></html>
