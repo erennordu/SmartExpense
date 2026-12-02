@@ -7,17 +7,15 @@
  *   yani uygulamayı hangi gün açarsan aç liste güncel görünür.
  *
  * Ne işe yarar:
- *   Henüz veritabanı (Room) ve fiş okuma (Claude API) yok. Ekranları
- *   tasarlarken ve Preview'da bakarken gösterecek bir şeye ihtiyacımız
- *   var, o yüzden geçici olarak bu sahte verileri kullanıyoruz.
- *   Room gelince bu dosyanın yerini gerçek veriler alacak.
+ *   Uygulamanın kendisi artık gerçek verileri veritabanından (Room) alıyor.
+ *   Bu sahte veriler sadece Android Studio'daki Preview (önizleme) için duruyor:
+ *   Preview telefonda çalışmadığı için veritabanına ulaşamaz, gösterecek bir listeye ihtiyacı var.
  *
  * Kullandığı dosyalar:
  *   - data/model/Expense.kt  -> her harcama bir Expense
  *   - data/model/Category.kt -> harcamaların kategorileri
  *
  * Bu dosyayı kullananlar:
- *   - ui/home/HomeViewModel.kt -> listeyi başlangıç değeri olarak alır
  *   - ui/home/HomeScreen.kt    -> sadece Preview (önizleme) için
  */
 package com.eren.smartexpense.data

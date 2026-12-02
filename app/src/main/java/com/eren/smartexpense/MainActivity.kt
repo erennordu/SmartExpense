@@ -15,7 +15,7 @@
  *   - ui/theme/Theme.kt                   -> SmartExpenseTheme (renkler, yazı tipleri)
  *   - ui/home/HomeScreen.kt               -> "home" adresindeki ekran (ana sayfa)
  *   - ui/addexpense/AddExpenseScreen.kt   -> "add_expense" adresindeki ekran (form)
- *   - ui/home/HomeViewModel.kt            -> viewModel() ile istenir. uiState ana sayfaya gidiyor,
+ *   - ui/home/HomeViewModel.kt            -> viewModel(factory = HomeViewModel.Factory) ile istenir. uiState ana sayfaya gidiyor,
  *                                            formdan gelen harcama addExpense() ile ekleniyor
  *   - navigation-compose kütüphanesi (app/build.gradle.kts'te ekli) -> NavHost, composable, rememberNavController
  *   - material-icons-core kütüphanesi -> "+" butonundaki ikon (Icons.Default.Add)
@@ -24,10 +24,11 @@
  * Bu dosyayı kullanan:
  *   - AndroidManifest.xml    -> MainActivity'yi "uygulama açılınca bu çalışsın" diye tanıtıyor
  *
- * Veri yolu: SampleData -> HomeViewModel -> (uiState) -> MainActivity -> HomeScreen
+ * Veri yolu: Room (ExpenseDao.getAll) -> ExpenseRepository -> HomeViewModel -> (uiState) -> MainActivity -> HomeScreen
  * Gezinme:   "+" -> navigate("add_expense") -> form açılır
  * Olay yolu: form "Kaydet" -> onSave(expense) -> homeViewModel.addExpense() -> popBackStack() -> ana sayfa
- *            (uiState değiştiği için ana sayfa yeni harcamayla çizilir)
+ *            addExpense -> ExpenseRepository.addExpense -> ExpenseDao.insert (veritabanına yazılır)
+ *            -> Room getAll() akışından yeni listeyi gönderir -> uiState değişir -> ana sayfa yeniden çizilir
  */
 package com.eren.smartexpense // Bu projenin adresidir.
 
@@ -80,7 +81,9 @@ class MainActivity : ComponentActivity() {
         setContent { //Bu Activity’nin ekranında Compose ile şunları çiz” demek.
             // ViewModel NavHost'un DIŞINDA isteniyor: böylece iki ekran da aynı ViewModel'i görüyor.
             // Form "Kaydet" deyince ana sayfanın listesine eklenebilmesi bu sayede.
-            val homeViewModel: HomeViewModel = viewModel()
+            // factory: HomeViewModel bir Repository istiyor, viewModel() onu kendisi bulamaz.
+            // HomeViewModel.Factory tarifi veriyor: "Repository'yi SmartExpenseApplication'daki AppContainer'dan al".
+            val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
             val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
 
             // Ekran geçmişini (back stack) tutan nesne: şu an hangi ekrandayız, geri tuşunda nereye dönülecek.
@@ -138,7 +141,7 @@ class MainActivity : ComponentActivity() {
                                     // Sadece hâlâ formdaysak kaydet. "Kaydet"e çok hızlı iki kez basılırsa
                                     // aynı harcama iki kez eklenmesin, geri dönüş de iki kez yapılmasın.
                                     if (navController.currentDestination?.route == Routes.ADD_EXPENSE) {
-                                        homeViewModel.addExpense(expense) // listeye ekle (id'yi ViewModel veriyor)
+                                        homeViewModel.addExpense(expense) // veritabanına kaydet (id'yi Room veriyor)
                                         navController.popBackStack()      // formu kapat, ana sayfaya dön
                                     }
                                 },

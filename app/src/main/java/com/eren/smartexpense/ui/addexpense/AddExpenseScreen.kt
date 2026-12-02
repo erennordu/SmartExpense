@@ -24,7 +24,7 @@
  *
  * Bu dosyayı kullanan:
  *   - MainActivity.kt -> NavHost'taki "add_expense" adresinde çiziyor. onSave'e verdiği kod
- *                        harcamayı HomeViewModel'e ekleyip ana sayfaya geri dönüyor.
+ *                        harcamayı HomeViewModel'e verip (o da veritabanına kaydettiriyor) ana sayfaya geri dönüyor.
  */
 package com.eren.smartexpense.ui.addexpense
 
@@ -163,7 +163,7 @@ fun AddExpenseScreen(
                 if (amountInKurus != null) {
                     onSave(
                         Expense(
-                            id = 0, // önemsiz, HomeViewModel yeni bir id veriyor
+                            id = 0, // yeni harcama: 0 bırakıyoruz, veritabanına kaydedilirken Room sıradaki numarayı veriyor (autoGenerate)
                             storeName = storeName.trim(), // baştaki/sondaki boşluklar kaydedilmesin
                             amountInKurus = amountInKurus,
                             date = LocalDate.now(), // şimdilik hep bugün

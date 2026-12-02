@@ -36,6 +36,7 @@
     <string name="home_subtitle">Harcamalarını takip etmeye hazır mısın?</string>
     <string name="home_recent_expenses">Son harcamalar</string>
     <string name="home_total_label">Toplam Harcama</string>
+    <string name="home_empty_list">Henüz harcama yok. Eklemek için sağ alttaki + butonuna dokun.</string>
     <!-- Ekranda görünmez. Ekran okuyucu (TalkBack) "+" butonunu bu sözle okur. -->
     <string name="home_add_expense_description">Harcama ekle</string>
 

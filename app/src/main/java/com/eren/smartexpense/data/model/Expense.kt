@@ -17,9 +17,13 @@
  *   - Room kütüphanesi        -> @Entity, @PrimaryKey: bu sınıf veritabanında "expenses" tablosu olarak saklanıyor
  *
  * Bu dosyayı kullananlar:
- *   - data/SampleData.kt      -> örnek harcamaları bu kalıpla oluşturur
- *   - ui/home/HomeScreen.kt   -> listeyi ve kartları çizerken okur
- *   - ui/home/HomeViewModel.kt -> harcama listesini tutar
+ *   - data/local/ExpenseDatabase.kt -> entities = [Expense::class] ile tabloyu tanıtır
+ *   - data/local/ExpenseDao.kt      -> tabloya ekler, tablodan okur
+ *   - data/ExpenseRepository.kt     -> harcamaları ViewModel'e taşır
+ *   - data/SampleData.kt            -> önizleme için örnek harcamalar
+ *   - ui/home/HomeViewModel.kt      -> listeyi ve toplamı ekrana hazırlar
+ *   - ui/home/HomeScreen.kt         -> listeyi ve kartları çizerken okur
+ *   - ui/addexpense/AddExpenseScreen.kt -> formdan yeni Expense oluşturur
  */
 package com.eren.smartexpense.data.model
 

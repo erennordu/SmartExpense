@@ -14,7 +14,7 @@
  *   - HomeScreen         -> sayfanın tamamı (dışarıdan çağrılan bu)
  *   - HomeHeader         -> listenin en üstündeki başlık bölümü (sadece bu dosyada kullanılıyor)
  *   - ExpenseItem        -> tek bir harcama kartı
- *   - HomeScreenPreview  -> Android Studio'daki önizleme, uygulamada görünmez
+ *   - HomeScreenPreview / HomeScreenEmptyPreview -> Android Studio'daki önizlemeler (dolu ve boş liste), uygulamada görünmez
  *
  * Kullandığı dosyalar:
  *   - data/model/Expense.kt   -> listedeki her eleman bir Expense
@@ -26,7 +26,7 @@
  * Bu dosyayı kullanan:
  *   - MainActivity.kt -> NavHost'taki "home" adresinde HomeScreen'i ekrana koyuyor
  *
- * Not: Bu dosya hiçbir hesap yapmaz. Liste ve toplam, HomeViewModel'de hazırlanıp
+ * Not: Bu dosya hiçbir hesap yapmaz. Liste veritabanından (Room) gelir; liste ve toplam HomeViewModel'de hazırlanıp
  * HomeUiState paketi (uiState) içinde MainActivity üzerinden buraya gelir.
  */
 package com.eren.smartexpense.ui.home
@@ -81,6 +81,18 @@ fun HomeScreen(
         // item { }: Listeye TEK bir eleman ekler (burada başlık).
         item {
             HomeHeader(totalInKurus = uiState.totalInKurus)
+        }
+
+        // Veritabanı boşsa (uygulama ilk kez açıldı) liste yerine bir yönlendirme yazısı göster.
+        // Böylece kullanıcı boş bir ekranla karşılaşıp "bozuk mu?" diye düşünmez.
+        if (uiState.expenses.isEmpty()) {
+            item {
+                Text(
+                    text = stringResource(R.string.home_empty_list), // "Henüz harcama yok..."
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
         // items(liste) { }: Listedeki HER eleman için bir satır çizer.
@@ -172,5 +184,14 @@ private fun HomeScreenPreview() {
                 totalInKurus = 228_665,
             )
         )
+    }
+}
+
+// İkinci önizleme: veritabanı boşken ekran nasıl görünüyor?
+@Preview(showBackground = true)
+@Composable
+private fun HomeScreenEmptyPreview() {
+    SmartExpenseTheme {
+        HomeScreen(uiState = HomeUiState()) // boş paket: liste yok, toplam 0
     }
 }

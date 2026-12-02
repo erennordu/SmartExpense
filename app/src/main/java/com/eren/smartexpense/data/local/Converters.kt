@@ -18,7 +18,7 @@
  *   - java.time.LocalDate   -> tarih tipi
  *
  * Bu dosyayı kullanan:
- *   - (6d'de) data/local/ExpenseDatabase.kt -> @TypeConverters(Converters::class) ile Room'a tanıtılacak
+ *   - data/local/ExpenseDatabase.kt -> @TypeConverters(Converters::class) ile Room'a tanıtıyor
  *   - test/.../data/local/ConvertersTest.kt  -> birim testleri
  *
  * Neden yazı ("2026-12-02") olarak saklıyoruz?
