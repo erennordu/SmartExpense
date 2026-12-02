@@ -6,6 +6,7 @@
  *     getAll()  -> bütün harcamaları en yeni üstte olacak şekilde getirir (canlı akış: Flow)
  *     insert()  -> yeni bir harcama ekler
  *     delete()  -> bir harcamayı siler (id'sine bakarak)
+ *     update()  -> bir harcamanın kayıtlı halini yeni değerlerle değiştirir (id'sine bakarak)
  *
  * Ne işe yarar:
  *   DAO = Data Access Object (veriye erişim nesnesi). Veritabanıyla konuşan tek yer burası.
@@ -14,7 +15,7 @@
  *
  * Kullandığı dosyalar:
  *   - data/model/Expense.kt -> tablonun satırları Expense nesnesi
- *   - Room kütüphanesi      -> @Dao, @Query, @Insert, @Delete
+ *   - Room kütüphanesi      -> @Dao, @Query, @Insert, @Delete, @Update
  *
  * Bu dosyayı kullananlar:
  *   - data/local/ExpenseDatabase.kt  -> expenseDao() fonksiyonuyla bu DAO'yu veriyor
@@ -27,6 +28,7 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import com.eren.smartexpense.data.model.Expense
 import kotlinx.coroutines.flow.Flow
 
@@ -61,4 +63,12 @@ interface ExpenseDao {
     // Silme bitince Room "expenses tablosu değişti" der, getAll() akışı yeni listeyi gönderir.
     @Delete
     suspend fun delete(expense: Expense)
+
+    // @Update: "bu harcamanın kayıtlı halini verdiğim yeni değerlerle değiştir". SQL'ini Room yazar.
+    // delete gibi satırı PRIMARY KEY'e (id) bakarak bulur, diğer bütün sütunları yeni değerlerle yazar:
+    //   UPDATE expenses SET storeName = ?, amountInKurus = ?, date = ?, category = ?, note = ? WHERE id = ?
+    // Bu yüzden verilen Expense'in id'si eskisiyle AYNI olmalı (id = 0 verilirse hiçbir satır bulunmaz).
+    // Güncelleme bitince Room "tablo değişti" der, getAll() akışı yeni listeyi gönderir.
+    @Update
+    suspend fun update(expense: Expense)
 }

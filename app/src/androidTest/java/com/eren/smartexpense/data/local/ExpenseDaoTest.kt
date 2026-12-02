@@ -123,4 +123,21 @@ class ExpenseDaoTest {
         val names = dao.getAll().first().map { it.storeName }
         assertEquals(listOf("Otobus"), names) // sadece Otobus kaldı
     }
+
+    @Test
+    fun guncellenen_harcamanin_yeni_degerleri_okunur() = runBlocking {
+        val kahveId = dao.insert(Expense(storeName = "Kahve", amountInKurus = 7_550, date = LocalDate.of(2026, 12, 2), category = Category.FOOD))
+
+        // copy: data class'ın hazır fonksiyonu. Aynı nesnenin kopyasını, sadece verdiğimiz alanları
+        // değiştirerek üretir. id aynı kaldığı için Room hangi satırı güncelleyeceğini bilir.
+        val kahve = dao.getAll().first().first { it.id == kahveId }
+        dao.update(kahve.copy(storeName = "Starbucks", amountInKurus = 9_000))
+
+        val list = dao.getAll().first()
+        assertEquals(1, list.size) // yeni satır EKLENMEDİ, var olan değişti
+        assertEquals("Starbucks", list[0].storeName)
+        assertEquals(9_000L, list[0].amountInKurus)
+        assertEquals(kahveId, list[0].id) // id değişmedi
+        assertEquals(Category.FOOD, list[0].category) // değiştirmediğimiz alan aynı kaldı
+    }
 }

@@ -6,6 +6,7 @@
  *     expenses     -> bütün harcamaların canlı akışı (Flow)
  *     addExpense() -> yeni harcamayı kaydeder
  *     deleteExpense() -> harcamayı siler
+ *     updateExpense() -> harcamanın kayıtlı halini yeni değerlerle değiştirir
  *   Şimdilik işi DAO'ya (veritabanına) iletmekten ibaret.
  *
  * Ne işe yarar:
@@ -45,5 +46,11 @@ class ExpenseRepository(private val dao: ExpenseDao) {
     // suspend: içinde suspend olan dao.delete'i çağırdığı için kendisi de suspend olmak zorunda.
     suspend fun deleteExpense(expense: Expense) {
         dao.delete(expense)
+    }
+
+    // Harcamayı günceller (düzenleme formundan gelen yeni değerlerle). İşi DAO'ya iletiyor.
+    // Verilen expense'in id'si eskisiyle aynı olmalı; Room satırı id'ye bakarak bulur.
+    suspend fun updateExpense(expense: Expense) {
+        dao.update(expense)
     }
 }

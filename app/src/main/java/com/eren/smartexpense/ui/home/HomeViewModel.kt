@@ -6,7 +6,7 @@
  *   gelen canlı harcama listesini dinler, toplamı hesaplar ve ikisini tek pakette
  *   (HomeUiState) ekrana "sadece okunabilir" şekilde açar (uiState).
  *   addExpense ile yeni harcamayı Repository'ye (veritabanına) kaydettirir,
- *   deleteExpense ile bir harcamayı sildirir.
+ *   deleteExpense ile bir harcamayı sildirir, updateExpense ile düzenlenmiş halini kaydettirir.
  *
  * Ne işe yarar:
  *   Ekranın arkasındaki mantık katmanı. HomeScreen sadece çizer,
@@ -25,7 +25,8 @@
  * Bu dosyayı kullanan:
  *   - MainActivity.kt -> viewModel(factory = HomeViewModel.Factory) ile bu sınıfı istiyor,
  *                        uiState'i dinleyip HomeScreen'e veriyor,
- *                        formdan (AddExpenseScreen) gelen harcamayı addExpense() ile kaydediyor
+ *                        formdan (AddExpenseScreen) gelen harcamayı addExpense() ile kaydediyor,
+ *                        düzenleme modundaki formdan geleni updateExpense() ile güncelliyor
  */
 package com.eren.smartexpense.ui.home
 
@@ -93,6 +94,14 @@ class HomeViewModel(private val repository: ExpenseRepository) : ViewModel() {
     fun deleteExpense(expense: Expense) {
         viewModelScope.launch {
             repository.deleteExpense(expense)
+        }
+    }
+
+    // Düzenlenen harcamayı kaydeder. Yine aynı kalıp: coroutine başlat, Repository'ye ilet.
+    // Room satırı güncelleyince getAll() akışı yeni listeyi gönderir, kart yeni değerlerle çizilir.
+    fun updateExpense(expense: Expense) {
+        viewModelScope.launch {
+            repository.updateExpense(expense)
         }
     }
 
