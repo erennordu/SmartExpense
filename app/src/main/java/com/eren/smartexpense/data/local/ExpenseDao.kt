@@ -5,6 +5,7 @@
  *   "expenses" tablosuna yapılabilecek işlemlerin listesi:
  *     getAll()  -> bütün harcamaları en yeni üstte olacak şekilde getirir (canlı akış: Flow)
  *     insert()  -> yeni bir harcama ekler
+ *     delete()  -> bir harcamayı siler (id'sine bakarak)
  *
  * Ne işe yarar:
  *   DAO = Data Access Object (veriye erişim nesnesi). Veritabanıyla konuşan tek yer burası.
@@ -13,7 +14,7 @@
  *
  * Kullandığı dosyalar:
  *   - data/model/Expense.kt -> tablonun satırları Expense nesnesi
- *   - Room kütüphanesi      -> @Dao, @Query, @Insert
+ *   - Room kütüphanesi      -> @Dao, @Query, @Insert, @Delete
  *
  * Bu dosyayı kullananlar:
  *   - data/local/ExpenseDatabase.kt  -> expenseDao() fonksiyonuyla bu DAO'yu veriyor
@@ -23,6 +24,7 @@
 package com.eren.smartexpense.data.local
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import com.eren.smartexpense.data.model.Expense
@@ -51,4 +53,12 @@ interface ExpenseDao {
     // Long dönüş: Room'un yeni satıra verdiği id (autoGenerate). Şimdilik sadece testte kullanıyoruz.
     @Insert
     suspend fun insert(expense: Expense): Long
+
+    // @Delete: "bu harcamayı tablodan sil". SQL'ini Room kendisi yazar.
+    // Room satırı PRIMARY KEY'e (id) bakarak bulur: DELETE FROM expenses WHERE id = ?
+    // Yani verdiğimiz Expense'in sadece id'si önemli; diğer alanlara bakılmaz.
+    // suspend: insert gibi, diske yazdığı için ekranı dondurmadan arka planda çalışır.
+    // Silme bitince Room "expenses tablosu değişti" der, getAll() akışı yeni listeyi gönderir.
+    @Delete
+    suspend fun delete(expense: Expense)
 }

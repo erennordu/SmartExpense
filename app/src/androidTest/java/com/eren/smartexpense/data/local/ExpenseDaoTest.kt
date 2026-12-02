@@ -6,6 +6,7 @@
  *     - eklenen harcama geri okununca aynı mı? (tarih çevirici dahil)
  *     - Room her harcamaya farklı id veriyor mu? (autoGenerate)
  *     - liste en yeni tarih üstte olacak şekilde mi geliyor? (ORDER BY)
+ *     - silinen harcama listeden kalkıyor mu? (@Delete)
  *
  * Ne işe yarar:
  *   Room Android'in SQLite'ını kullandığı için bu test bilgisayarda değil, emülatörde/telefonda
@@ -107,5 +108,19 @@ class ExpenseDaoTest {
         val names = dao.getAll().first().map { it.storeName }
 
         assertEquals(listOf("Yeni", "Orta", "Eski"), names)
+    }
+
+    @Test
+    fun silinen_harcama_listeden_kalkar() = runBlocking {
+        val kahveId = dao.insert(Expense(storeName = "Kahve", amountInKurus = 7_550, date = LocalDate.of(2026, 12, 2), category = Category.FOOD))
+        dao.insert(Expense(storeName = "Otobus", amountInKurus = 2_000, date = LocalDate.of(2026, 12, 2), category = Category.TRANSPORT))
+
+        // Silmek için Room'a id'si doğru olan bir Expense vermek yeterli.
+        // Uygulamada listeden gelen Expense'i vereceğiz; onun id'si zaten dolu.
+        val kahve = dao.getAll().first().first { it.id == kahveId }
+        dao.delete(kahve)
+
+        val names = dao.getAll().first().map { it.storeName }
+        assertEquals(listOf("Otobus"), names) // sadece Otobus kaldı
     }
 }
