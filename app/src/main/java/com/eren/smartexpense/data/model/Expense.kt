@@ -14,6 +14,7 @@
  * Kullandığı dosyalar:
  *   - data/model/Category.kt  -> harcamanın kategorisi (Category tipi)
  *   - java.time.LocalDate     -> tarih tipi (Java'nın hazır sınıfı)
+ *   - Room kütüphanesi        -> @Entity, @PrimaryKey: bu sınıf veritabanında "expenses" tablosu olarak saklanıyor
  *
  * Bu dosyayı kullananlar:
  *   - data/SampleData.kt      -> örnek harcamaları bu kalıpla oluşturur
@@ -22,6 +23,8 @@
  */
 package com.eren.smartexpense.data.model
 
+import androidx.room.Entity
+import androidx.room.PrimaryKey
 import java.time.LocalDate
 
 /**
@@ -32,10 +35,17 @@ import java.time.LocalDate
  * Bir harcamanın sahip olduğu bilgileri tanımladık. Her bilginin bir adı ve bir türü var:
  * val a bir kez deger verilir bir daha degistirilemez.
  */
+// @Entity: Room'a "bu sınıf veritabanında bir tablo" der. Her alan bir sütun, her Expense bir satır olur.
+// tableName: tablonun adı. Bir tabloda birçok harcama olduğu için çoğul.
+@Entity(tableName = "expenses")
 data class Expense(
     // Her harcamanın kendine ait numarası. İki harcamanın id'si aynı olmamalı,
     // çünkü HomeScreen'deki liste satırları birbirinden bu numarayla ayırt ediyor.
-    val id: Long,
+    // @PrimaryKey: tablodaki her satırın eşi olmayan kimliği ("3 numaralı harcamayı sil" diyebilmek için).
+    // autoGenerate = true: id'yi Room verir. Yeni harcama id = 0 ile gelir, Room sıradaki numarayı koyar.
+    // = 0: varsayılan değer, yeni harcama oluştururken id yazmak zorunda değiliz.
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
 
     // Mağaza ya da yerin adı: "Migros", "Starbucks" gibi.
     val storeName: String,
@@ -43,6 +53,7 @@ data class Expense(
     val amountInKurus: Long, // 125,50 TL -> 12550. Para için ondalıklı sayı (Double) kullanmıyoruz.
 
     // Harcamanın yapıldığı gün. Saat bilgisi yok, sadece yıl-ay-gün.
+    // Room LocalDate'i kendiliğinden saklayamaz; data/local/Converters.kt onu "2026-12-02" yazısına çeviriyor.
     val date: LocalDate,
 
     // Market mi, ulaşım mı, fatura mı... Seçenekler Category.kt'de sabit.
