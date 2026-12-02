@@ -21,6 +21,7 @@
 plugins {
     alias(libs.plugins.android.application) // "bu bir Android uygulaması"
     alias(libs.plugins.kotlin.compose)      // Compose kodunu derleyebilmek için
+    alias(libs.plugins.ksp)                 // Room'un @Entity/@Dao etiketlerinden kod üretmek için
 }
 
 android {
@@ -78,6 +79,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose) // ViewModel (HomeViewModel için)
     implementation(libs.androidx.lifecycle.runtime.compose)   // collectAsStateWithLifecycle (StateFlow'u ekranda dinlemek için)
     implementation(libs.androidx.navigation.compose)          // NavHost, NavController (ana sayfa <-> form geçişi için)
+    implementation(libs.androidx.room.runtime)                // Room: telefondaki veritabanı
+    implementation(libs.androidx.room.ktx)                    // Room ile Flow ve suspend kullanmak için
+    ksp(libs.androidx.room.compiler)                          // implementation değil ksp: sadece derlemede kod üretir, telefona gitmez
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
