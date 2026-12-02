@@ -21,7 +21,10 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- application: uygulamanın geneline ait ayarlar -->
+    <!-- android:name: uygulama başlarken Android'in oluşturacağı sınıf (SmartExpenseApplication.kt).
+         Veritabanı ve Repository'yi tutan AppContainer orada kuruluyor. -->
     <application
+        android:name=".SmartExpenseApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
