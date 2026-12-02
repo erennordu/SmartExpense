@@ -5,7 +5,8 @@
  *   Ana sayfanın ihtiyaç duyduğu her şeyi hazırlar: Repository'den (yani veritabanından)
  *   gelen canlı harcama listesini dinler, toplamı hesaplar ve ikisini tek pakette
  *   (HomeUiState) ekrana "sadece okunabilir" şekilde açar (uiState).
- *   addExpense ile yeni harcamayı Repository'ye (veritabanına) kaydettirir.
+ *   addExpense ile yeni harcamayı Repository'ye (veritabanına) kaydettirir,
+ *   deleteExpense ile bir harcamayı sildirir.
  *
  * Ne işe yarar:
  *   Ekranın arkasındaki mantık katmanı. HomeScreen sadece çizer,
@@ -83,6 +84,15 @@ class HomeViewModel(private val repository: ExpenseRepository) : ViewModel() {
         // yukarıdaki uiState kendiliğinden güncellenir. Burada listeyle hiç uğraşmıyoruz.
         viewModelScope.launch {
             repository.addExpense(expense)
+        }
+    }
+
+    // Harcamayı siler. addExpense ile aynı kalıp: coroutine başlat, Repository'ye ilet.
+    // Listeden çıkarma işini biz yapmıyoruz: Room silince getAll() akışı yeni listeyi gönderir,
+    // uiState kendiliğinden güncellenir, kart ekrandan kalkar ve toplam düşer.
+    fun deleteExpense(expense: Expense) {
+        viewModelScope.launch {
+            repository.deleteExpense(expense)
         }
     }
 

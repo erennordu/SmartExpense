@@ -5,6 +5,7 @@
  *   Harcama verilerinin uygulamanın geri kalanına açılan TEK kapısı:
  *     expenses     -> bütün harcamaların canlı akışı (Flow)
  *     addExpense() -> yeni harcamayı kaydeder
+ *     deleteExpense() -> harcamayı siler
  *   Şimdilik işi DAO'ya (veritabanına) iletmekten ibaret.
  *
  * Ne işe yarar:
@@ -38,5 +39,11 @@ class ExpenseRepository(private val dao: ExpenseDao) {
     // suspend: içinde suspend olan dao.insert'i çağırdığı için kendisi de suspend olmak zorunda.
     suspend fun addExpense(expense: Expense) {
         dao.insert(expense)
+    }
+
+    // Harcamayı siler. addExpense'in ikizi: işi DAO'ya iletiyor.
+    // suspend: içinde suspend olan dao.delete'i çağırdığı için kendisi de suspend olmak zorunda.
+    suspend fun deleteExpense(expense: Expense) {
+        dao.delete(expense)
     }
 }
