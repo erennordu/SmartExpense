@@ -1,6 +1,6 @@
 # SmartExpense — Mimari Notları
 
-> Son güncelleme: 2 Aralık 2026 (Room + harcama silme)
+> Son güncelleme: 3 Aralık 2026 (Room + harcama silme + düzenleme)
 > Bu dosya projenin **şu anki** halini anlatır. Kod değiştikçe burası da güncellenmeli.
 
 ---
@@ -18,8 +18,9 @@ Kotlin + Jetpack Compose + Material 3 ile yazılıyor ve **MVVM** mimarisini kul
 - **Harcamalar telefondaki veritabanında (Room, `smart_expense.db`) saklanır**: uygulama kapatılıp açılınca geri gelir
 - Liste boşken "Henüz harcama yok..." yazısı
 - Harcama silme: kartın sağındaki çöp kutusu → "Harcama silinsin mi?" onay penceresi → Sil
+- Harcama düzenleme: karta dokun → form dolu açılır ("Harcamayı Düzenle") → Kaydet
 
-Henüz olmayanlar: düzenleme, fiş okuma (Claude API), grafikler, aylık karşılaştırma.
+Henüz olmayanlar: fiş okuma (Claude API), grafikler, aylık karşılaştırma.
 
 Room'un bütün detayları: **[ROOM-GUIDE.md](ROOM-GUIDE.md)**
 
@@ -124,7 +125,7 @@ SmartExpense/
 | `AndroidManifest.xml` | Uygulamayı Android'e tanıtır: adı, simgesi, Application sınıfı (`android:name`), açılınca hangi Activity çalışacak | `strings.xml` (app_name), `SmartExpenseApplication`, `MainActivity` | Android sistemi |
 | `SmartExpenseApplication.kt` | Uygulama başlarken (her ekrandan önce) oluşur, `onCreate`'te `AppContainer`'ı kurar | `AppContainer` | `AndroidManifest.xml`, `HomeViewModel.Factory` |
 | `AppContainer.kt` | Veritabanını ve `ExpenseRepository`'yi `by lazy` ile bir kez oluşturup saklar | `ExpenseDatabase`, `ExpenseRepository` | `SmartExpenseApplication` |
-| `MainActivity.kt` | Temayı kurar, ViewModel'i `HomeViewModel.Factory` ile ister, `NavHost` ile iki ekranı bağlar. "+" → forma git, "Kaydet" → ViewModel'e ekle + geri dön | `HomeViewModel`, `HomeScreen`, `AddExpenseScreen`, `SmartExpenseTheme`, `strings.xml`, navigation + icons kütüphaneleri | `AndroidManifest.xml` |
+| `MainActivity.kt` | Temayı kurar, ViewModel'i `HomeViewModel.Factory` ile ister, `NavHost` ile üç adresi bağlar ("home", "add_expense", "edit_expense/{expenseId}"). "+" → boş forma git, karta dokun → dolu forma git, "Kaydet" → ViewModel'e ekle/güncelle + geri dön | `HomeViewModel`, `HomeScreen`, `AddExpenseScreen`, `SmartExpenseTheme`, `strings.xml`, navigation + icons kütüphaneleri | `AndroidManifest.xml` |
 
 ### Model (verinin şekli)
 
@@ -137,10 +138,10 @@ SmartExpense/
 
 | Dosya | Ne yapar | Kullandığı | Kullanan |
 |---|---|---|---|
-| `data/local/ExpenseDao.kt` | `@Dao` arayüzü: `getAll(): Flow<List<Expense>>` (en yeni üstte), `suspend insert(expense): Long`, `suspend delete(expense)` (id'ye göre). Gövdeyi KSP üretir | `Expense` | `ExpenseDatabase`, `ExpenseRepository`, `ExpenseDaoTest` |
+| `data/local/ExpenseDao.kt` | `@Dao` arayüzü: `getAll(): Flow<List<Expense>>` (en yeni üstte), `suspend insert(expense): Long`, `suspend delete(expense)`, `suspend update(expense)` (ikisi de id'ye göre). Gövdeyi KSP üretir | `Expense` | `ExpenseDatabase`, `ExpenseRepository`, `ExpenseDaoTest` |
 | `data/local/ExpenseDatabase.kt` | `@Database(entities=[Expense], version=1)` + `@TypeConverters(Converters)`. `getDatabase(context)` tek kopyayı açar | `Expense`, `ExpenseDao`, `Converters` | `AppContainer`, `ExpenseDaoTest` |
 | `data/local/Converters.kt` | `LocalDate` ↔ `"2026-12-02"` yazısı. Room kendisi çağırır | — | `ExpenseDatabase`, `ConvertersTest` |
-| `data/ExpenseRepository.kt` | `expenses: Flow<List<Expense>>`, `suspend addExpense()`, `suspend deleteExpense()`. ViewModel'in tek veri kapısı | `ExpenseDao` | `AppContainer`, `HomeViewModel` |
+| `data/ExpenseRepository.kt` | `expenses: Flow<List<Expense>>`, `suspend addExpense()`, `suspend deleteExpense()`, `suspend updateExpense()`. ViewModel'in tek veri kapısı | `ExpenseDao` | `AppContainer`, `HomeViewModel` |
 | `data/SampleData.kt` | 6 sahte harcama (`object`). **Sadece Preview için** | `Expense`, `Category` | `HomeScreen` (Preview) |
 
 ### ViewModel
@@ -148,20 +149,20 @@ SmartExpense/
 | Dosya | Ne yapar | Kullandığı | Kullanan |
 |---|---|---|---|
 | `ui/home/HomeUiState.kt` | Ana sayfanın "tepsisi": `expenses` + `totalInKurus`. Sadece veri taşır (`data class`) | `Expense` | `HomeViewModel`, `HomeScreen`, `MainActivity` |
-| `ui/home/HomeViewModel.kt` | `repository.expenses.map { HomeUiState(...) }.stateIn(...)` ile `uiState` üretir (toplam burada hesaplanır). `addExpense()` / `deleteExpense()` → `viewModelScope.launch { repository.... }`. `Factory` Repository'yi Application'dan alır | `ExpenseRepository`, `HomeUiState`, `Expense`, `SmartExpenseApplication` | `MainActivity` (`viewModel(factory = HomeViewModel.Factory)`) |
+| `ui/home/HomeViewModel.kt` | `repository.expenses.map { HomeUiState(...) }.stateIn(...)` ile `uiState` üretir (toplam burada hesaplanır). `addExpense()` / `deleteExpense()` / `updateExpense()` → `viewModelScope.launch { repository.... }`. `Factory` Repository'yi Application'dan alır | `ExpenseRepository`, `HomeUiState`, `Expense`, `SmartExpenseApplication` | `MainActivity` (`viewModel(factory = HomeViewModel.Factory)`) |
 
 ### Ekranlar (UI)
 
 | Dosya | Ne yapar | Kullandığı | Kullanan |
 |---|---|---|---|
-| `ui/home/HomeScreen.kt` | Ana sayfayı çizer: `HomeHeader` (selam + toplam), liste boşsa yönlendirme yazısı, her harcama için `ExpenseItem` kartı (çöp kutusu ikonlu), `DeleteExpenseDialog` onay penceresi. Silmeyi kendisi yapmaz, `onDeleteExpense(expense)` ile haber verir. **Hesap yapmaz** | `HomeUiState`, `Expense`, `Formatters`, `strings.xml` | `MainActivity` ("home" adresi) |
-| `ui/addexpense/AddExpenseScreen.kt` | Formu çizer: mağaza, tutar, kategori çipleri, "Kaydet". Yazılanları `rememberSaveable` ile tutar. Kaydet'te `onSave(Expense)` ile dışarı haber verir. İçerik sığmazsa (yatay ekran) kaydırılabilir. **Harcamanın nereye gittiğini bilmez** | `Expense`, `Category`, `Formatters` (`parseAmountToKurus`), `strings.xml` | `MainActivity` ("add_expense" adresi) |
+| `ui/home/HomeScreen.kt` | Ana sayfayı çizer: `HomeHeader` (selam + toplam), liste boşsa yönlendirme yazısı, her harcama için `ExpenseItem` kartı (çöp kutusu ikonlu), `DeleteExpenseDialog` onay penceresi. Silmeyi kendisi yapmaz, `onDeleteExpense(expense)` ile haber verir; karta dokununca `onExpenseClick(expense)` ile haber verir. **Hesap yapmaz** | `HomeUiState`, `Expense`, `Formatters`, `strings.xml` | `MainActivity` ("home" adresi) |
+| `ui/addexpense/AddExpenseScreen.kt` | Formu çizer: mağaza, tutar, kategori çipleri, "Kaydet". Yazılanları `rememberSaveable` ile tutar. Kaydet'te `onSave(Expense)` ile dışarı haber verir. İçerik sığmazsa (yatay ekran) kaydırılabilir. `expenseToEdit` doluysa düzenleme modu: kutular dolu açılır, Kaydet'te `copy` ile aynı id'li (ve aynı tarihli) kopya üretilir. **Harcamanın nereye gittiğini bilmez** | `Expense`, `Category`, `Formatters` (`parseAmountToKurus`, `formatAmountForInput`), `strings.xml` | `MainActivity` ("add_expense" ve "edit_expense/{expenseId}" adresleri) |
 
 ### Yardımcılar ve tema
 
 | Dosya | Ne yapar | Kullanan |
 |---|---|---|
-| `ui/util/Formatters.kt` | `formatAmount(84750)` → `"₺847,50"` · `formatDayMonth(tarih)` → `"21 Kasım"` · `parseAmountToKurus("50,25")` → `5025` (geçersizse `null`). Projedeki başka dosyaya bağlı değil | `HomeScreen`, `AddExpenseScreen`, `FormattersTest` |
+| `ui/util/Formatters.kt` | `formatAmount(84750)` → `"₺847,50"` · `formatDayMonth(tarih)` → `"21 Kasım"` · `parseAmountToKurus("50,25")` → `5025` (geçersizse `null`) · `formatAmountForInput(4590)` → `"45,90"` (form kutusu için). Projedeki başka dosyaya bağlı değil | `HomeScreen`, `AddExpenseScreen`, `FormattersTest` |
 | `ui/theme/Theme.kt` | `SmartExpenseTheme`: açık/koyu tema, Android 12+ için duvar kâğıdından renk | `MainActivity`, Preview'lar |
 | `ui/theme/Color.kt`, `Type.kt` | Renkler ve yazı tipleri | `Theme.kt` |
 | `res/values/strings.xml` | Ekrandaki **bütün** metinler (`home_...`, `add_expense_...`, `category_...`) | Ekranlar, `Category`, `Manifest` |
@@ -216,6 +217,19 @@ Telefonun **geri tuşu** 8. adımı kaydetmeden yapar (back stack'ten formu kald
 5. HomeViewModel     viewModelScope.launch { repository.deleteExpense(expense) }
 6. ExpenseRepository dao.delete(expense) → DELETE FROM expenses WHERE id = ?
 7. Room              tablo değişti → getAll() yeni listeyi gönderir → uiState → kart kalkar, toplam düşer
+```
+
+### 5.2c Harcama düzenleme
+```
+1. HomeScreen        karta dokun → onExpenseClick(expense)
+2. MainActivity      navController.navigate("edit_expense/5")   (Routes.editExpense(id))
+3. NavHost           "edit_expense/{expenseId}" adresi eşleşir, {expenseId} = 5 (NavType.LongType)
+4. MainActivity      uiState.expenses.find { it.id == 5 } → harcama bulunur
+5. AddExpenseScreen  expenseToEdit = harcama → kutular dolu açılır, başlık "Harcamayı Düzenle"
+6. AddExpenseScreen  "Kaydet" → expenseToEdit.copy(storeName, amountInKurus, category) → onSave(kopya)
+7. MainActivity      homeViewModel.updateExpense(kopya) → popBackStack()
+8. ExpenseRepository dao.update(kopya) → UPDATE expenses SET ... WHERE id = 5
+9. Room              tablo değişti → getAll() yeni listeyi gönderir → kart yeni değerlerle çizilir
 ```
 
 ### 5.3 Ekran döndürülünce
@@ -286,10 +300,10 @@ Uygulama ayarları (`app/build.gradle.kts`): paket `com.eren.smartexpense`, **mi
 
 | Dosya | Ne test ediyor |
 |---|---|
-| `test/.../ui/util/FormattersTest.kt` | `parseAmountToKurus`: tam sayı, virgül, nokta, harf, sıfır/eksi, yuvarlama, 0 kuruşa yuvarlanan, çok büyük, bilimsel yazım, boşluk (10 test) |
+| `test/.../ui/util/FormattersTest.kt` | `parseAmountToKurus`: tam sayı, virgül, nokta, harf, sıfır/eksi, yuvarlama, 0 kuruşa yuvarlanan, çok büyük, bilimsel yazım, boşluk; `formatAmountForInput` ve gidiş-dönüş (12 test) |
 | `test/.../data/local/ConvertersTest.kt` | Tarih ↔ yazı çevirisi, artık yıl (3 test) |
 | `test/.../ExampleUnitTest.kt` | Hazır gelen örnek (2 + 2 = 4) |
-| `androidTest/.../data/local/ExpenseDaoTest.kt` | Bellekte (RAM) açılan gerçek Room ile: ekle-oku, farklı id, tarih sırası, silme (4 test, emülatör ister) |
+| `androidTest/.../data/local/ExpenseDaoTest.kt` | Bellekte (RAM) açılan gerçek Room ile: ekle-oku, farklı id, tarih sırası, silme, güncelleme (5 test, emülatör ister) |
 | `androidTest/.../ExampleInstrumentedTest.kt` | Hazır gelen örnek (paket adı kontrolü, emülatör ister) |
 
 Çalıştırma: birim testleri `./gradlew test`; cihaz testleri emülatör açıkken `./gradlew connectedDebugAndroidTest`; ya da sınıfın yanındaki yeşil ▶.
@@ -313,7 +327,7 @@ Uygulama ayarları (`app/build.gradle.kts`): paket `com.eren.smartexpense`, **mi
 |---|---|---|
 | ✅ 1 | **Room + Repository** | Tamamlandı (2 Aralık 2026). Ayrıntılar: [ROOM-GUIDE.md](ROOM-GUIDE.md) |
 | ✅ 2a | Harcama silme | Tamamlandı (2 Aralık 2026): `@Delete` → Repository → ViewModel → çöp kutusu + onay penceresi |
-| 2b | Harcama düzenleme | DAO'ya `@Update`, karta dokununca formu dolu açmak (navigation'a id parametresi) |
+| ✅ 2b | Harcama düzenleme | Tamamlandı (3 Aralık 2026): `@Update` → Repository → ViewModel → karta dokun → `edit_expense/{id}` → aynı form dolu açılır |
 | 3 | Fişten okuma (Claude API) | Kamera/galeri, ağ isteği, anahtar `local.properties`'te |
 | 4 | Aylık özet, grafikler, geçen ayla kategori karşılaştırması | Yeni ekran(lar) ve ViewModel(ler) |
 | 5 | Doğal dilde soru ("Bu ay markete ne kadar harcadım?") | Claude API + veritabanı sorguları |

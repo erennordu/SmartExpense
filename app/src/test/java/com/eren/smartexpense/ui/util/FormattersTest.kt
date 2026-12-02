@@ -87,4 +87,19 @@ class FormattersTest {
     fun `baştaki ve sondaki boşluk atılır`() {
         assertEquals(5000L, parseAmountToKurus(" 50 "))
     }
+
+    @Test
+    fun `kuruş form kutusu için yazıya çevrilir`() {
+        assertEquals("45,90", formatAmountForInput(4_590))
+        assertEquals("1250,50", formatAmountForInput(125_050)) // binlik noktası yok
+        assertEquals("0,05", formatAmountForInput(5))
+    }
+
+    @Test
+    fun `forma yazılan tutar geri okununca aynı kuruş çıkar`() {
+        // Düzenleme formu: kuruş -> yazı -> (kullanıcı dokunmadan Kaydet) -> kuruş. Tutar değişmemeli.
+        for (kurus in listOf(1L, 99L, 4_590L, 125_050L, 99_999_999_999L)) {
+            assertEquals(kurus, parseAmountToKurus(formatAmountForInput(kurus)))
+        }
+    }
 }

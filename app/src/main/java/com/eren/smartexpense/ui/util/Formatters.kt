@@ -7,6 +7,7 @@
  *     formatAmount       -> 84750 (kuruş)      =>  "₺847,50"
  *     formatDayMonth     -> 2026-11-21 (tarih) =>  "21 Kasım"
  *     parseAmountToKurus -> "847,50" (yazı)    =>  84750 (geçersizse null)
+ *     formatAmountForInput -> 84750 (kuruş)  =>  "847,50" (düzenleme formundaki tutar kutusu için)
  *
  * Ne işe yarar:
  *   Para ve tarih yazımı her ekranda aynı görünsün diye tek bir yerde duruyor.
@@ -19,8 +20,9 @@
  *
  * Bu dosyayı kullanan:
  *   - ui/home/HomeScreen.kt -> toplamı ve her kartın tutarını/tarihini yazarken
- *   - ui/addexpense/AddExpenseScreen.kt -> parseAmountToKurus, tutar kutusundaki yazıyı kuruşa çevirirken
- *   - test/.../ui/util/FormattersTest.kt -> parseAmountToKurus'un birim testleri
+ *   - ui/addexpense/AddExpenseScreen.kt -> parseAmountToKurus, tutar kutusundaki yazıyı kuruşa çevirirken;
+ *                                         formatAmountForInput, düzenlemede kutuyu eski tutarla doldururken
+ *   - test/.../ui/util/FormattersTest.kt -> parseAmountToKurus ve formatAmountForInput'un birim testleri
  *
  * Not: Bu dosyada sınıf yok. Fonksiyonlar dosyanın en üst seviyesinde duruyor,
  * o yüzden başka dosyalardan doğrudan formatAmount(...) diye çağrılabiliyor.
@@ -80,3 +82,13 @@ fun parseAmountToKurus(text: String): Long? {
     // Sıfırı yuvarlamadan SONRA kontrol ediyoruz: "0,001" kalıba uyar ama 0 kuruşa yuvarlanır.
     return if (kurus > 0) kurus else null
 }
+
+// parseAmountToKurus'un tersi: düzenleme formunda tutar kutusunu doldurmak için.
+// formatAmount'tan farkı: "₺" işareti ve binlik noktası YOK ("₺1.250,50" değil "1250,50").
+// Çünkü kutudaki yazı tekrar parseAmountToKurus'tan geçecek ve o bu işaretleri kabul etmiyor.
+/** 125050 kuruş -> "1250,50" */
+fun formatAmountForInput(amountInKurus: Long): String =
+    // toBigDecimal: kesin ondalıklı sayı (Double'ın yuvarlama hatası olmasın diye).
+    // movePointLeft(2): virgülü 2 basamak sola kaydırır, yani 100'e böler (125050 -> 1250.50).
+    // toPlainString: "1250.50" yazısı (bilimsel yazım olmadan). replace: Türkçe virgül.
+    amountInKurus.toBigDecimal().movePointLeft(2).toPlainString().replace('.', ',')

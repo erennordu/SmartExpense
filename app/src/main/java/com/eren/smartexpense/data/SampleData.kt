@@ -17,6 +17,7 @@
  *
  * Bu dosyayı kullananlar:
  *   - ui/home/HomeScreen.kt    -> sadece Preview (önizleme) için
+ *   - ui/addexpense/AddExpenseScreen.kt -> sadece düzenleme modunun Preview'ı için
  */
 package com.eren.smartexpense.data
 

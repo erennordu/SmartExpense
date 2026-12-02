@@ -3,8 +3,8 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Uygulama simgesine dokunulduğunda Android'in ilk başlattığı yer burası.
- *   onCreate içinde temayı kuruyor ve iki ekranı (ana sayfa + harcama ekleme formu)
- *   NavHost ile birbirine bağlıyor. Hangi ekranın görüneceğine NavHost karar veriyor.
+ *   onCreate içinde temayı kuruyor ve üç adresi (ana sayfa, harcama ekleme formu,
+ *   harcama düzenleme formu) NavHost ile birbirine bağlıyor. Hangi ekranın görüneceğine NavHost karar veriyor.
  *
  * Ne işe yarar:
  *   Uygulamanın giriş kapısı ve ekranların "trafik polisi". Kendisi bir şey hesaplamıyor,
@@ -14,9 +14,10 @@
  * Kullandığı dosyalar:
  *   - ui/theme/Theme.kt                   -> SmartExpenseTheme (renkler, yazı tipleri)
  *   - ui/home/HomeScreen.kt               -> "home" adresindeki ekran (ana sayfa)
- *   - ui/addexpense/AddExpenseScreen.kt   -> "add_expense" adresindeki ekran (form)
+ *   - ui/addexpense/AddExpenseScreen.kt   -> "add_expense" (boş form) ve "edit_expense/{expenseId}" (dolu form) adreslerindeki ekran
  *   - ui/home/HomeViewModel.kt            -> viewModel(factory = HomeViewModel.Factory) ile istenir. uiState ana sayfaya gidiyor,
- *                                            formdan gelen harcama addExpense() ile ekleniyor
+ *                                            formdan gelen harcama addExpense() ile ekleniyor,
+ *                                            düzenleme formundan gelen updateExpense() ile güncelleniyor
  *   - navigation-compose kütüphanesi (app/build.gradle.kts'te ekli) -> NavHost, composable, rememberNavController
  *   - material-icons-core kütüphanesi -> "+" butonundaki ikon (Icons.Default.Add)
  *   - res/values/strings.xml -> home_add_expense_description ("+" butonunun ekran okuyucudaki adı)
@@ -29,6 +30,9 @@
  * Olay yolu: form "Kaydet" -> onSave(expense) -> homeViewModel.addExpense() -> popBackStack() -> ana sayfa
  *            addExpense -> ExpenseRepository.addExpense -> ExpenseDao.insert (veritabanına yazılır)
  *            -> Room getAll() akışından yeni listeyi gönderir -> uiState değişir -> ana sayfa yeniden çizilir
+ * Düzenleme: karta dokun -> navigate("edit_expense/5") -> NavHost id'yi (5) adresten okur -> uiState'teki
+ *            listeden o harcamayı bulur -> AddExpenseScreen(expenseToEdit = harcama) dolu açılır
+ *            -> "Kaydet" -> homeViewModel.updateExpense() -> Repository -> ExpenseDao.update -> popBackStack()
  * Silme:     kart çöp kutusu -> onay penceresi "Sil" -> onDeleteExpense(expense) -> homeViewModel.deleteExpense()
  *            -> Repository -> ExpenseDao.delete -> Room yeni listeyi gönderir -> kart ekrandan kalkar
  */
@@ -52,9 +56,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.eren.smartexpense.ui.addexpense.AddExpenseScreen
 import com.eren.smartexpense.ui.home.HomeScreen
 import com.eren.smartexpense.ui.home.HomeViewModel
@@ -66,8 +72,18 @@ import com.eren.smartexpense.ui.theme.SmartExpenseTheme  // Baska bir yerde yazi
 // object: tek kopyası olan sınıf (SampleData gibi). const val: derleme anında belli olan, değişmeyen değer.
 // private: sadece bu dosyada kullanılıyor.
 private object Routes {
-    const val HOME = "home"
-    const val ADD_EXPENSE = "add_expense"
+    const val HOME = "home" //  uygulamanın ana sayfası
+    const val ADD_EXPENSE = "add_expense" // uygulamanın harcama eklme sayfasu
+
+    // Düzenleme adresi bir PARAMETRE taşıyor: hangi harcamanın düzenleneceği (id'si).
+    // Web adreslerine benziyor: "edit_expense/5" -> 5 numaralı harcamayı düzenle.
+    // {expenseId}: süslü parantez "buraya bir değer gelecek, adı expenseId" demek (yer tutucu).
+    const val EXPENSE_ID = "expenseId"
+    const val EDIT_EXPENSE = "edit_expense/{$EXPENSE_ID}" // sonuç: "edit_expense/{expenseId}"
+
+    // Gidilecek gerçek adresi üretir: editExpense(5) -> "edit_expense/5".
+    // Adresi elle birleştirmek yerine bu fonksiyonu kullanınca yazım hatası yapamayız.
+    fun editExpense(id: Long) = "edit_expense/$id"
 }
 
 // ": ComponentActivity()" -> MainActivity bir ComponentActivity'dir (kalıtım).
@@ -129,6 +145,13 @@ class MainActivity : ComponentActivity() {
                             // Modifier: Compose da bir bilesenin boyutunu, boslugunu, rengini, tiklama davranisini belirleyen bir aractir.
                             HomeScreen(
                                 uiState = uiState, // Tepsinin tamamını ekrana veriyoruz.
+                                // Bir karta dokunulunca o harcamanın id'siyle düzenleme adresine git.
+                                // "+" butonundaki gibi: sadece hâlâ ana sayfadaysak (çift dokunmada form iki kez açılmasın).
+                                onExpenseClick = { expense ->
+                                    if (navController.currentDestination?.route == Routes.HOME) {
+                                        navController.navigate(Routes.editExpense(expense.id))
+                                    }
+                                },
                                 // Onay penceresinde "Sil" denince HomeScreen bu fonksiyonu harcamayla çağırır,
                                 // biz de ViewModel'e iletiyoruz. (Form'daki onSave -> addExpense ile aynı fikir.)
                                 onDeleteExpense = { expense -> homeViewModel.deleteExpense(expense) },
@@ -152,6 +175,41 @@ class MainActivity : ComponentActivity() {
                                 },
                                 modifier = Modifier.padding(innerPadding),
                             )
+                        }
+                    }
+
+                    // ---------- Adres 3: harcama düzenleme formu ----------
+                    composable(
+                        route = Routes.EDIT_EXPENSE,
+                        // arguments: adresteki {expenseId} parçasının TİPİ. Adres aslında bir yazı ("edit_expense/5");
+                        // NavType.LongType diyerek "o parça bir Long sayıya çevrilsin" diyoruz (Expense.id Long).
+                        arguments = listOf(navArgument(Routes.EXPENSE_ID) { type = NavType.LongType }),
+                    ) { backStackEntry ->
+                        // backStackEntry: ekran geçmişindeki bu adresin kaydı. Adresle gelen değerler arguments içinde.
+                        // getLong: "expenseId" adındaki değeri Long olarak oku (5).
+                        val expenseId = backStackEntry.arguments?.getLong(Routes.EXPENSE_ID)
+
+                        // Harcamanın kendisini veritabanına tekrar sormuyoruz: ana sayfanın listesi (uiState)
+                        // zaten elimizde, oradan id'ye göre buluyoruz. Silme penceresindeki find ile aynı fikir.
+                        val expense = uiState.expenses.find { it.id == expenseId }
+
+                        Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                            // Liste henüz gelmediyse (uygulama yeni açıldıysa bir an boş olabilir) formu çizme.
+                            // Çizseydik form boş kutularla açılır, liste gelince de dolmazdı: rememberSaveable
+                            // başlangıç değerini sadece ilk çizimde okur. Liste gelince form doğru değerlerle açılır.
+                            if (expense != null) {
+                                AddExpenseScreen(
+                                    expenseToEdit = expense, // formu bu harcamanın değerleriyle doldur
+                                    onSave = { editedExpense ->
+                                        // Çift dokunma koruması (ekleme formundaki gibi).
+                                        if (navController.currentDestination?.route == Routes.EDIT_EXPENSE) {
+                                            homeViewModel.updateExpense(editedExpense) // aynı id -> var olan satır güncellenir
+                                            navController.popBackStack()                // ana sayfaya dön
+                                        }
+                                    },
+                                    modifier = Modifier.padding(innerPadding),
+                                )
+                            }
                         }
                     }
                 }

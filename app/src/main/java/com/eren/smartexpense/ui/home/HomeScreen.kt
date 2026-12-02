@@ -6,6 +6,7 @@
  *   altında her harcama için bir kart (mağaza, kategori · tarih, tutar, çöp kutusu).
  *   Çöp kutusuna basılınca "Harcama silinsin mi?" onay penceresini açar; "Sil" denirse
  *   onDeleteExpense ile dışarıya haber verir (silmeyi kendisi yapmaz).
+ *   Kartın kendisine dokunulunca onExpenseClick ile haber verir (düzenleme formu açılsın diye).
  *
  * Ne işe yarar:
  *   Kullanıcının uygulamayı açınca gördüğü ilk ekran. Bu dosya sadece çizer:
@@ -15,7 +16,7 @@
  * İçindeki parçalar:
  *   - HomeScreen         -> sayfanın tamamı (dışarıdan çağrılan bu)
  *   - HomeHeader         -> listenin en üstündeki başlık bölümü (sadece bu dosyada kullanılıyor)
- *   - ExpenseItem        -> tek bir harcama kartı (çöp kutusu ikonuyla)
+ *   - ExpenseItem        -> tek bir harcama kartı (dokunulabilir, çöp kutusu ikonuyla)
  *   - DeleteExpenseDialog -> silme onay penceresi (sadece bu dosyada kullanılıyor)
  *   - HomeScreenPreview / HomeScreenEmptyPreview -> Android Studio'daki önizlemeler (dolu ve boş liste), uygulamada görünmez
  *
@@ -29,7 +30,8 @@
  *
  * Bu dosyayı kullanan:
  *   - MainActivity.kt -> NavHost'taki "home" adresinde HomeScreen'i ekrana koyuyor,
- *                        onDeleteExpense'e homeViewModel.deleteExpense'i bağlıyor
+ *                        onDeleteExpense'e homeViewModel.deleteExpense'i bağlıyor,
+ *                        onExpenseClick'te düzenleme formunu ("edit_expense/{id}") açıyor
  *
  * Not: Bu dosya hiçbir hesap yapmaz. Liste veritabanından (Room) gelir; liste ve toplam HomeViewModel'de hazırlanıp
  * HomeUiState paketi (uiState) içinde MainActivity üzerinden buraya gelir.
@@ -84,6 +86,9 @@ fun HomeScreen(
     // Kullanıcı onay penceresinde "Sil"e basınca çağrılır. Ekran harcamayı kendisi silmez,
     // "bunu sil" diye dışarıya (MainActivity'ye) haber verir. AddExpenseScreen'deki onSave ile aynı fikir.
     onDeleteExpense: (Expense) -> Unit,
+    // Kullanıcı bir harcama kartına dokununca çağrılır (düzenlemek için). Ekran formu kendisi açmaz,
+    // "bu karta dokunuldu" diye haber verir; formu açma işi MainActivity'deki navigasyonda.
+    onExpenseClick: (Expense) -> Unit,
     modifier: Modifier = Modifier,       // Çağıran yer dışarıdan boşluk/boyut verebilsin diye. Verilmezse boş Modifier.
 ) {
     // Burada artık hesap yok. Toplamı HomeViewModel hesaplayıp uiState.totalInKurus içinde hazır gönderiyor.
@@ -132,6 +137,8 @@ fun HomeScreen(
                 expense = expense,
                 // Çöp kutusuna basılınca hemen silmiyoruz, sadece onay penceresini bu harcama için açıyoruz.
                 onDeleteClick = { expenseIdToDelete = expense.id },
+                // Kartın geri kalanına dokunulunca: dışarıya "bu harcamayı düzenlemek istiyor" de.
+                onClick = { onExpenseClick(expense) },
             )
         }
     }
@@ -221,15 +228,19 @@ private fun HomeHeader(totalInKurus: Long) {
     }
 }
 
-/** Tek bir harcama satırı: solda mağaza + kategori/tarih, sağda tutar ve çöp kutusu. */
+/** Tek bir harcama satırı: solda mağaza + kategori/tarih, sağda tutar ve çöp kutusu. Karta dokunmak = düzenle. */
 @Composable
 fun ExpenseItem(
     expense: Expense,
     onDeleteClick: () -> Unit, // çöp kutusuna basılınca. Kart neyin olacağını bilmez, sadece haber verir.
+    onClick: () -> Unit,       // kartın kendisine dokunulunca (düzenleme için). Yine sadece haber verir.
     modifier: Modifier = Modifier,
 ) {
     // Card: hafif gölgeli, köşeleri yuvarlak bir kutu.
-    Card(modifier = modifier.fillMaxWidth()) {
+    // onClick verilince Card dokunulabilir olur: basınca dalga efekti (ripple) çıkar.
+    // Çöp kutusu kartın İÇİNDE ama kendi onClick'i var. Ona basınca sadece çöp kutusu çalışır,
+    // kartın onClick'i çalışmaz: dokunmayı en üstteki (en içteki) dokunulabilir öğe yakalar.
+    Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         // Row: içindekileri yan yana dizer. Solda bilgiler, sağda tutar.
         Row(
             modifier = Modifier.padding(16.dp),
@@ -278,6 +289,7 @@ private fun HomeScreenPreview() {
                 totalInKurus = 228_665,
             ),
             onDeleteExpense = {}, // önizlemede silme yok: boş fonksiyon
+            onExpenseClick = {},  // önizlemede düzenleme yok
         )
     }
 }
@@ -287,6 +299,6 @@ private fun HomeScreenPreview() {
 @Composable
 private fun HomeScreenEmptyPreview() {
     SmartExpenseTheme {
-        HomeScreen(uiState = HomeUiState(), onDeleteExpense = {}) // boş paket: liste yok, toplam 0
+        HomeScreen(uiState = HomeUiState(), onDeleteExpense = {}, onExpenseClick = {}) // boş paket: liste yok, toplam 0
     }
 }

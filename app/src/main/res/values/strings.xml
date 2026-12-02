@@ -13,7 +13,7 @@
     Bu dosyayı kullananlar:
       - data/model/Category.kt -> category_... (kategori adları)
       - ui/home/HomeScreen.kt  -> home_... (ana sayfa yazıları), delete_dialog_... (silme onay penceresi)
-      - ui/addexpense/AddExpenseScreen.kt -> add_expense_... (harcama ekleme formu)
+      - ui/addexpense/AddExpenseScreen.kt -> add_expense_... (harcama ekleme formu), edit_expense_title
       - AndroidManifest.xml    -> app_name (uygulamanın telefondaki adı)
 
     Kural: Aynı name iki kez kullanılamaz, yoksa "Duplicate resources" hatası çıkar.
@@ -47,6 +47,8 @@
     <string name="add_expense_amount_error">Geçerli bir tutar gir (ör. 125,50)</string>
     <string name="add_expense_category_label">Kategori</string>
     <string name="add_expense_save">Kaydet</string>
+    <!-- Aynı form düzenleme modunda açılınca başlık bu olur (AddExpenseScreen, expenseToEdit dolu) -->
+    <string name="edit_expense_title">Harcamayı Düzenle</string>
 
     <!-- Harcama silme (HomeScreen: çöp kutusu ikonu ve onay penceresi) -->
     <string name="home_delete_expense_description">Harcamayı sil</string>

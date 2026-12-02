@@ -9,22 +9,31 @@
  *   "Kaydet"e basılınca bunlardan bir Expense yapıp onSave ile dışarıya verir.
  *   Mağaza boşsa ya da tutar geçersizse "Kaydet" basılamaz.
  *   Tutar kutusuna geçersiz bir şey yazılırsa kutu kırmızı olur ve altında açıklama çıkar.
+ *   İki modu var:
+ *     - Yeni harcama (expenseToEdit = null): kutular boş açılır, başlık "Harcama Ekle".
+ *     - Düzenleme (expenseToEdit dolu): kutular o harcamanın değerleriyle dolu açılır,
+ *       başlık "Harcamayı Düzenle". Kaydet'te aynı id'li bir kopya (copy) üretilir.
  *
  * Ne işe yarar:
  *   Kullanıcının harcamayı elle girebileceği ekran.
  *   Harcamayı kendisi kaydetmez, nereye gideceğini bilmez. Sadece onSave ile haber verir.
- *   Ana sayfadaki "+" butonu bu ekranı açar, "Kaydet" ya da geri tuşu kapatır.
+ *   Ana sayfadaki "+" butonu bu ekranı boş açar, bir harcama kartına dokunmak dolu açar.
+ *   "Kaydet" ya da geri tuşu kapatır. Aynı formu iki iş için kullanıyoruz; iki ayrı ekran yazsaydık
+ *   kutuların, çiplerin ve doğrulamanın hepsi iki kez yazılırdı.
  *
  * Kullandığı dosyalar:
  *   - data/model/Expense.kt  -> Kaydet'te oluşturulan harcama
  *   - data/model/Category.kt -> kategori listesi (entries) ve her birinin adı (labelRes)
- *   - ui/util/Formatters.kt  -> parseAmountToKurus ("50,25" -> 5025)
- *   - res/values/strings.xml -> add_expense_... metinleri (kategori adları Category.kt üzerinden buradan)
+ *   - ui/util/Formatters.kt  -> parseAmountToKurus ("50,25" -> 5025), formatAmountForInput (4590 -> "45,90")
+ *   - res/values/strings.xml -> add_expense_..., edit_expense_title metinleri (kategori adları Category.kt üzerinden buradan)
  *   - ui/theme/Theme.kt      -> SmartExpenseTheme (sadece önizlemede)
+ *   - data/SampleData.kt     -> düzenleme önizlemesindeki örnek harcama (sadece önizlemede)
  *
  * Bu dosyayı kullanan:
  *   - MainActivity.kt -> NavHost'taki "add_expense" adresinde çiziyor. onSave'e verdiği kod
  *                        harcamayı HomeViewModel'e verip (o da veritabanına kaydettiriyor) ana sayfaya geri dönüyor.
+ *                     -> "edit_expense/{expenseId}" adresinde expenseToEdit ile dolu çiziyor; onSave'de
+ *                        HomeViewModel.updateExpense çağrılıyor.
  */
 package com.eren.smartexpense.ui.addexpense
 
@@ -53,9 +62,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.eren.smartexpense.R
+import com.eren.smartexpense.data.SampleData
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
+import com.eren.smartexpense.ui.util.formatAmountForInput
 import com.eren.smartexpense.ui.util.parseAmountToKurus
 import java.time.LocalDate
 
@@ -67,6 +78,11 @@ fun AddExpenseScreen(
     // (uygulamada ViewModel'e ekler, Preview'da hiçbir şey yapmaz).
     onSave: (Expense) -> Unit,
     modifier: Modifier = Modifier,
+    // Düzenlenecek harcama. null ise form "yeni harcama" modunda (boş açılır),
+    // doluysa "düzenleme" modunda (kutular bu harcamanın değerleriyle dolu açılır).
+    // = null: varsayılan değer. "+" ile açarken bu parametreyi hiç yazmamıza gerek yok.
+    // Expense?: soru işareti "null olabilir" demek.
+    expenseToEdit: Expense? = null,
 ) {
     // Ekranın kendi hafızası. Kullanıcı her harf yazdığında bu değişkenler güncelleniyor.
     // mutableStateOf(""): değişince Compose'a haber veren bir kutu, başta boş yazı.
@@ -78,11 +94,21 @@ fun AddExpenseScreen(
     //   Kasaya sadece basit şeyler girer: String, sayı, Boolean, enum (Category gibi)...
     // by: .value yazmadan kullanmak için (getValue ve setValue import'ları bunun için).
     // var: değeri değişecek, o yüzden val değil.
-    var storeName by rememberSaveable { mutableStateOf("") }
+    //
+    // Başlangıç değerleri: düzenlemedeysek eski harcamanın değerleri, değilsek boş.
+    // ?.  -> "expenseToEdit null değilse alanına bak, null ise sonuç da null olsun" (güvenli çağrı)
+    // ?:  -> "soldaki null ise sağdakini kullan" (Elvis operatörü)
+    // Bu değerler SADECE ilk çizimde kullanılır. Sonra kullanıcı yazdıkça kutu kendi değerini tutar,
+    // rememberSaveable baştaki değeri bir daha hesaplamaz. (Yoksa her harfte eski değere geri dönerdi.)
+    var storeName by rememberSaveable { mutableStateOf(expenseToEdit?.storeName ?: "") }
     // Tutar kutuda yazı olarak duruyor ("50,25" gibi), çünkü yazılırken yarım haldedir ("50," gibi).
-    var amountText by rememberSaveable { mutableStateOf("") }
-    // Seçili kategori. Başta "Diğer" seçili, kullanıcı hiç seçmezse harcama boşta kalmasın diye.
-    var selectedCategory by rememberSaveable { mutableStateOf(Category.OTHER) }
+    // Düzenlemede kuruşu kutuya yazılacak hale çeviriyoruz: 4590 -> "45,90" (Formatters.kt).
+    // let: "null değilse süslü parantezdekini bununla çalıştır".
+    var amountText by rememberSaveable {
+        mutableStateOf(expenseToEdit?.let { formatAmountForInput(it.amountInKurus) } ?: "")
+    }
+    // Seçili kategori. Yeni harcamada "Diğer" seçili, kullanıcı hiç seçmezse harcama boşta kalmasın diye.
+    var selectedCategory by rememberSaveable { mutableStateOf(expenseToEdit?.category ?: Category.OTHER) }
 
     // Yazıyı kuruşa çeviriyoruz (Formatters.kt). Geçersizse null.
     // Her harf yazıldığında Compose bu fonksiyonu yeniden çalıştırdığı için bu değer de hep güncel.
@@ -103,7 +129,10 @@ fun AddExpenseScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp), // kutular arasında 16dp boşluk
     ) {
         Text(
-            text = stringResource(R.string.add_expense_title), // "Harcama Ekle"
+            // if bir değer üretebilir: düzenlemedeysek "Harcamayı Düzenle", değilsek "Harcama Ekle".
+            text = stringResource(
+                if (expenseToEdit != null) R.string.edit_expense_title else R.string.add_expense_title,
+            ),
             style = MaterialTheme.typography.headlineMedium,
         )
 
@@ -167,15 +196,23 @@ fun AddExpenseScreen(
                 // amountInKurus'un tipi Long? ama Expense düz Long istiyor.
                 // if içinde Kotlin "burada null olamaz" diye anlıyor ve Long kabul ediyor (smart cast).
                 if (amountInKurus != null) {
-                    onSave(
-                        Expense(
-                            id = 0, // yeni harcama: 0 bırakıyoruz, veritabanına kaydedilirken Room sıradaki numarayı veriyor (autoGenerate)
-                            storeName = storeName.trim(), // baştaki/sondaki boşluklar kaydedilmesin
-                            amountInKurus = amountInKurus,
-                            date = LocalDate.now(), // şimdilik hep bugün
-                            category = selectedCategory,
-                        )
+                    // İki durum var:
+                    //  - Düzenleme: eski harcamanın KOPYASINI (copy) sadece formdaki 3 alanı değiştirerek yapıyoruz.
+                    //    id, tarih ve not eskisinden aynen geliyor. id aynı olduğu için Room hangi satırı
+                    //    güncelleyeceğini biliyor (@Update). Tarih de değişmiyor: dünkü harcama düne ait kalıyor.
+                    //  - Yeni: sıfırdan bir Expense oluşturuyoruz.
+                    val expense = expenseToEdit?.copy(
+                        storeName = storeName.trim(),
+                        amountInKurus = amountInKurus,
+                        category = selectedCategory,
+                    ) ?: Expense(
+                        id = 0, // yeni harcama: 0 bırakıyoruz, veritabanına kaydedilirken Room sıradaki numarayı veriyor (autoGenerate)
+                        storeName = storeName.trim(), // baştaki/sondaki boşluklar kaydedilmesin
+                        amountInKurus = amountInKurus,
+                        date = LocalDate.now(), // şimdilik hep bugün
+                        category = selectedCategory,
                     )
+                    onSave(expense)
                 }
             },
             // enabled = false iken buton soluk görünür ve basılamaz.
@@ -195,5 +232,14 @@ fun AddExpenseScreen(
 private fun AddExpenseScreenPreview() {
     SmartExpenseTheme {
         AddExpenseScreen(onSave = { }) // Önizlemede Kaydet'e basılınca hiçbir şey olmasın
+    }
+}
+
+// Düzenleme modunun önizlemesi: kutular SampleData'daki ilk harcamayla dolu görünür.
+@Preview(showBackground = true)
+@Composable
+private fun EditExpenseScreenPreview() {
+    SmartExpenseTheme {
+        AddExpenseScreen(onSave = { }, expenseToEdit = SampleData.expenses.first())
     }
 }
