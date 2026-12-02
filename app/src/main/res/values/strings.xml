@@ -12,7 +12,7 @@
 
     Bu dosyayı kullananlar:
       - data/model/Category.kt -> category_... (kategori adları)
-      - ui/home/HomeScreen.kt  -> home_... (ana sayfa yazıları)
+      - ui/home/HomeScreen.kt  -> home_... (ana sayfa yazıları), delete_dialog_... (silme onay penceresi)
       - ui/addexpense/AddExpenseScreen.kt -> add_expense_... (harcama ekleme formu)
       - AndroidManifest.xml    -> app_name (uygulamanın telefondaki adı)
 
@@ -47,4 +47,13 @@
     <string name="add_expense_amount_error">Geçerli bir tutar gir (ör. 125,50)</string>
     <string name="add_expense_category_label">Kategori</string>
     <string name="add_expense_save">Kaydet</string>
+
+    <!-- Harcama silme (HomeScreen: çöp kutusu ikonu ve onay penceresi) -->
+    <string name="home_delete_expense_description">Harcamayı sil</string>
+    <string name="delete_dialog_title">Harcama silinsin mi?</string>
+    <!-- %1$s ve %2$s yer tutucu: kodda stringResource(R.string.delete_dialog_message, mağaza, tutar) ile doldurulur.
+         Sonuç örneği: "Kahve (₺75,50) kalıcı olarak silinecek." -->
+    <string name="delete_dialog_message">%1$s (%2$s) kalıcı olarak silinecek.</string>
+    <string name="delete_dialog_confirm">Sil</string>
+    <string name="delete_dialog_cancel">Vazgeç</string>
 </resources>

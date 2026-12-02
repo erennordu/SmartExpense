@@ -1,6 +1,6 @@
 # SmartExpense — Mimari Notları
 
-> Son güncelleme: 2 Aralık 2026 (Room eklendi)
+> Son güncelleme: 2 Aralık 2026 (Room + harcama silme)
 > Bu dosya projenin **şu anki** halini anlatır. Kod değiştikçe burası da güncellenmeli.
 
 ---
@@ -17,8 +17,9 @@ Kotlin + Jetpack Compose + Material 3 ile yazılıyor ve **MVVM** mimarisini kul
 - Ekran döndürülünce ne liste ne de yarım doldurulmuş form kaybolur
 - **Harcamalar telefondaki veritabanında (Room, `smart_expense.db`) saklanır**: uygulama kapatılıp açılınca geri gelir
 - Liste boşken "Henüz harcama yok..." yazısı
+- Harcama silme: kartın sağındaki çöp kutusu → "Harcama silinsin mi?" onay penceresi → Sil
 
-Henüz olmayanlar: silme/düzenleme, fiş okuma (Claude API), grafikler, aylık karşılaştırma.
+Henüz olmayanlar: düzenleme, fiş okuma (Claude API), grafikler, aylık karşılaştırma.
 
 Room'un bütün detayları: **[ROOM-GUIDE.md](ROOM-GUIDE.md)**
 
@@ -136,10 +137,10 @@ SmartExpense/
 
 | Dosya | Ne yapar | Kullandığı | Kullanan |
 |---|---|---|---|
-| `data/local/ExpenseDao.kt` | `@Dao` arayüzü: `getAll(): Flow<List<Expense>>` (en yeni üstte), `suspend insert(expense): Long`. Gövdeyi KSP üretir | `Expense` | `ExpenseDatabase`, `ExpenseRepository`, `ExpenseDaoTest` |
+| `data/local/ExpenseDao.kt` | `@Dao` arayüzü: `getAll(): Flow<List<Expense>>` (en yeni üstte), `suspend insert(expense): Long`, `suspend delete(expense)` (id'ye göre). Gövdeyi KSP üretir | `Expense` | `ExpenseDatabase`, `ExpenseRepository`, `ExpenseDaoTest` |
 | `data/local/ExpenseDatabase.kt` | `@Database(entities=[Expense], version=1)` + `@TypeConverters(Converters)`. `getDatabase(context)` tek kopyayı açar | `Expense`, `ExpenseDao`, `Converters` | `AppContainer`, `ExpenseDaoTest` |
 | `data/local/Converters.kt` | `LocalDate` ↔ `"2026-12-02"` yazısı. Room kendisi çağırır | — | `ExpenseDatabase`, `ConvertersTest` |
-| `data/ExpenseRepository.kt` | `expenses: Flow<List<Expense>>` ve `suspend addExpense()`. ViewModel'in tek veri kapısı | `ExpenseDao` | `AppContainer`, `HomeViewModel` |
+| `data/ExpenseRepository.kt` | `expenses: Flow<List<Expense>>`, `suspend addExpense()`, `suspend deleteExpense()`. ViewModel'in tek veri kapısı | `ExpenseDao` | `AppContainer`, `HomeViewModel` |
 | `data/SampleData.kt` | 6 sahte harcama (`object`). **Sadece Preview için** | `Expense`, `Category` | `HomeScreen` (Preview) |
 
 ### ViewModel
@@ -147,13 +148,13 @@ SmartExpense/
 | Dosya | Ne yapar | Kullandığı | Kullanan |
 |---|---|---|---|
 | `ui/home/HomeUiState.kt` | Ana sayfanın "tepsisi": `expenses` + `totalInKurus`. Sadece veri taşır (`data class`) | `Expense` | `HomeViewModel`, `HomeScreen`, `MainActivity` |
-| `ui/home/HomeViewModel.kt` | `repository.expenses.map { HomeUiState(...) }.stateIn(...)` ile `uiState` üretir (toplam burada hesaplanır). `addExpense()` → `viewModelScope.launch { repository.addExpense() }`. `Factory` Repository'yi Application'dan alır | `ExpenseRepository`, `HomeUiState`, `Expense`, `SmartExpenseApplication` | `MainActivity` (`viewModel(factory = HomeViewModel.Factory)`) |
+| `ui/home/HomeViewModel.kt` | `repository.expenses.map { HomeUiState(...) }.stateIn(...)` ile `uiState` üretir (toplam burada hesaplanır). `addExpense()` / `deleteExpense()` → `viewModelScope.launch { repository.... }`. `Factory` Repository'yi Application'dan alır | `ExpenseRepository`, `HomeUiState`, `Expense`, `SmartExpenseApplication` | `MainActivity` (`viewModel(factory = HomeViewModel.Factory)`) |
 
 ### Ekranlar (UI)
 
 | Dosya | Ne yapar | Kullandığı | Kullanan |
 |---|---|---|---|
-| `ui/home/HomeScreen.kt` | Ana sayfayı çizer: `HomeHeader` (selam + toplam), liste boşsa yönlendirme yazısı, her harcama için `ExpenseItem` kartı. **Hesap yapmaz** | `HomeUiState`, `Expense`, `Formatters`, `strings.xml` | `MainActivity` ("home" adresi) |
+| `ui/home/HomeScreen.kt` | Ana sayfayı çizer: `HomeHeader` (selam + toplam), liste boşsa yönlendirme yazısı, her harcama için `ExpenseItem` kartı (çöp kutusu ikonlu), `DeleteExpenseDialog` onay penceresi. Silmeyi kendisi yapmaz, `onDeleteExpense(expense)` ile haber verir. **Hesap yapmaz** | `HomeUiState`, `Expense`, `Formatters`, `strings.xml` | `MainActivity` ("home" adresi) |
 | `ui/addexpense/AddExpenseScreen.kt` | Formu çizer: mağaza, tutar, kategori çipleri, "Kaydet". Yazılanları `rememberSaveable` ile tutar. Kaydet'te `onSave(Expense)` ile dışarı haber verir. **Harcamanın nereye gittiğini bilmez** | `Expense`, `Category`, `Formatters` (`parseAmountToKurus`), `strings.xml` | `MainActivity` ("add_expense" adresi) |
 
 ### Yardımcılar ve tema
@@ -205,6 +206,18 @@ Android → AndroidManifest.xml
 ```
 Telefonun **geri tuşu** 8. adımı kaydetmeden yapar (back stack'ten formu kaldırır).
 
+### 5.2b Harcama silme
+```
+1. HomeScreen        ExpenseItem çöp kutusu → expenseIdToDelete = expense.id (rememberSaveable)
+2. HomeScreen        DeleteExpenseDialog açılır: "Kahve (₺75,50) kalıcı olarak silinecek."
+                     "Vazgeç" / dışına dokunma → expenseIdToDelete = null (hiçbir şey silinmez)
+3. HomeScreen        "Sil" → onDeleteExpense(expense) → pencere kapanır
+4. MainActivity      onDeleteExpense lambdası → homeViewModel.deleteExpense(expense)
+5. HomeViewModel     viewModelScope.launch { repository.deleteExpense(expense) }
+6. ExpenseRepository dao.delete(expense) → DELETE FROM expenses WHERE id = ?
+7. Room              tablo değişti → getAll() yeni listeyi gönderir → uiState → kart kalkar, toplam düşer
+```
+
 ### 5.3 Ekran döndürülünce
 ```
 Activity yıkılır ve baştan kurulur
@@ -227,6 +240,7 @@ Tekrar açılınca 5.1'deki yol çalışır ve liste veritabanından gelir.
 | Harcamalar (asıl kaynak) | Room veritabanı (`smart_expense.db`, `expenses` tablosu) | Uygulama kapanınca da kalmalı |
 | Ekrana hazır liste + toplam | `HomeViewModel.uiState` (`stateIn` ile StateFlow) | Veritabanının ekrana hazırlanmış hali; döndürmede kalır |
 | Formdaki mağaza / tutar / kategori | `AddExpenseScreen` içinde `rememberSaveable` | Sadece formu ilgilendiren geçici durum; döndürmede kalmalı |
+| Silme penceresi hangi harcama için açık | `HomeScreen` içinde `rememberSaveable` (`expenseIdToDelete: Long?`) | Ekranın geçici durumu; Bundle Expense saklayamadığı için id tutuluyor |
 | Hangi ekrandayız | `NavController` (back stack) | Navigation kütüphanesinin işi |
 | Tutar geçerli mi, hata var mı, buton açık mı | **Saklanmıyor**, her çizimde `amountText`'ten yeniden hesaplanıyor | Tek doğruluk kaynağı: `parseAmountToKurus`. Saklasaydık birbiriyle çelişebilirdi |
 
@@ -275,7 +289,7 @@ Uygulama ayarları (`app/build.gradle.kts`): paket `com.eren.smartexpense`, **mi
 | `test/.../ui/util/FormattersTest.kt` | `parseAmountToKurus`: tam sayı, virgül, nokta, harf, sıfır/eksi, yuvarlama (6 test) |
 | `test/.../data/local/ConvertersTest.kt` | Tarih ↔ yazı çevirisi, artık yıl (3 test) |
 | `test/.../ExampleUnitTest.kt` | Hazır gelen örnek (2 + 2 = 4) |
-| `androidTest/.../data/local/ExpenseDaoTest.kt` | Bellekte (RAM) açılan gerçek Room ile: ekle-oku, farklı id, tarih sırası (3 test, emülatör ister) |
+| `androidTest/.../data/local/ExpenseDaoTest.kt` | Bellekte (RAM) açılan gerçek Room ile: ekle-oku, farklı id, tarih sırası, silme (4 test, emülatör ister) |
 | `androidTest/.../ExampleInstrumentedTest.kt` | Hazır gelen örnek (paket adı kontrolü, emülatör ister) |
 
 Çalıştırma: birim testleri `./gradlew test`; cihaz testleri emülatör açıkken `./gradlew connectedDebugAndroidTest`; ya da sınıfın yanındaki yeşil ▶.
@@ -298,7 +312,8 @@ Uygulama ayarları (`app/build.gradle.kts`): paket `com.eren.smartexpense`, **mi
 | Sıra | Konu | Mimaride ne değişecek |
 |---|---|---|
 | ✅ 1 | **Room + Repository** | Tamamlandı (2 Aralık 2026). Ayrıntılar: [ROOM-GUIDE.md](ROOM-GUIDE.md) |
-| 2 | Harcama silme / düzenleme | DAO'ya `@Delete` / `@Update`, Repository + ViewModel fonksiyonları, kartlara tıklama |
+| ✅ 2a | Harcama silme | Tamamlandı (2 Aralık 2026): `@Delete` → Repository → ViewModel → çöp kutusu + onay penceresi |
+| 2b | Harcama düzenleme | DAO'ya `@Update`, karta dokununca formu dolu açmak (navigation'a id parametresi) |
 | 3 | Fişten okuma (Claude API) | Kamera/galeri, ağ isteği, anahtar `local.properties`'te |
 | 4 | Aylık özet, grafikler, geçen ayla kategori karşılaştırması | Yeni ekran(lar) ve ViewModel(ler) |
 | 5 | Doğal dilde soru ("Bu ay markete ne kadar harcadım?") | Claude API + veritabanı sorguları |

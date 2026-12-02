@@ -29,6 +29,8 @@
  * Olay yolu: form "Kaydet" -> onSave(expense) -> homeViewModel.addExpense() -> popBackStack() -> ana sayfa
  *            addExpense -> ExpenseRepository.addExpense -> ExpenseDao.insert (veritabanına yazılır)
  *            -> Room getAll() akışından yeni listeyi gönderir -> uiState değişir -> ana sayfa yeniden çizilir
+ * Silme:     kart çöp kutusu -> onay penceresi "Sil" -> onDeleteExpense(expense) -> homeViewModel.deleteExpense()
+ *            -> Repository -> ExpenseDao.delete -> Room yeni listeyi gönderir -> kart ekrandan kalkar
  */
 package com.eren.smartexpense // Bu projenin adresidir.
 
@@ -127,6 +129,9 @@ class MainActivity : ComponentActivity() {
                             // Modifier: Compose da bir bilesenin boyutunu, boslugunu, rengini, tiklama davranisini belirleyen bir aractir.
                             HomeScreen(
                                 uiState = uiState, // Tepsinin tamamını ekrana veriyoruz.
+                                // Onay penceresinde "Sil" denince HomeScreen bu fonksiyonu harcamayla çağırır,
+                                // biz de ViewModel'e iletiyoruz. (Form'daki onSave -> addExpense ile aynı fikir.)
+                                onDeleteExpense = { expense -> homeViewModel.deleteExpense(expense) },
                                 modifier = Modifier.padding(innerPadding), // Durum Cubugunun altinda kalmamasi gerek bosluk.
                             )
                         }
