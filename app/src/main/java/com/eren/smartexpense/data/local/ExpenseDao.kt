@@ -1,0 +1,54 @@
+/*
+ * ExpenseDao.kt
+ * ------------------------------------------------------------
+ * Ne yapar:
+ *   "expenses" tablosuna yapılabilecek işlemlerin listesi:
+ *     getAll()  -> bütün harcamaları en yeni üstte olacak şekilde getirir (canlı akış: Flow)
+ *     insert()  -> yeni bir harcama ekler
+ *
+ * Ne işe yarar:
+ *   DAO = Data Access Object (veriye erişim nesnesi). Veritabanıyla konuşan tek yer burası.
+ *   Biz sadece fonksiyonların ADINI ve ETİKETİNİ yazıyoruz; içlerini (SQLite ile konuşan
+ *   asıl kodu) derleme sırasında KSP üretiyor. Üretilen dosyanın adı ExpenseDao_Impl.
+ *
+ * Kullandığı dosyalar:
+ *   - data/model/Expense.kt -> tablonun satırları Expense nesnesi
+ *   - Room kütüphanesi      -> @Dao, @Query, @Insert
+ *
+ * Bu dosyayı kullananlar:
+ *   - data/local/ExpenseDatabase.kt  -> expenseDao() fonksiyonuyla bu DAO'yu veriyor
+ *   - data/ExpenseRepository.kt      -> bütün okuma/yazma işleri bu DAO üzerinden
+ *   - androidTest/.../ExpenseDaoTest.kt -> emülatörde çalışan testler
+ */
+package com.eren.smartexpense.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import com.eren.smartexpense.data.model.Expense
+import kotlinx.coroutines.flow.Flow
+
+// @Dao: Room'a "bu bir DAO, içini sen yaz" der.
+// interface: sadece fonksiyonların imzası var, gövdesi yok. Gövdeyi KSP üretiyor.
+@Dao
+interface ExpenseDao {
+
+    // @Query: bu fonksiyon çağrılınca çalışacak SQL komutu.
+    //   SELECT * FROM expenses    -> expenses tablosundaki bütün satırları, bütün sütunlarıyla getir
+    //   ORDER BY date DESC, id DESC -> en yeni tarih üstte; aynı gün içinde en son eklenen üstte
+    // Room bu SQL'i DERLERKEN kontrol eder: tablo ya da sütun adını yanlış yazarsak derleme hata verir.
+    //
+    // Flow<List<Expense>>: tek seferlik bir liste değil, CANLI bir akış.
+    //   Tabloya bir harcama eklenince Room bu sorguyu kendiliğinden yeniden çalıştırır
+    //   ve yeni listeyi akıştan gönderir. Bu yüzden suspend değil: hemen bir Flow döner,
+    //   veriler zamanla akar.
+    @Query("SELECT * FROM expenses ORDER BY date DESC, id DESC")
+    fun getAll(): Flow<List<Expense>>
+
+    // @Insert: "bu nesneyi tabloya ekle". SQL'ini Room kendisi yazar.
+    // suspend: veritabanına yazmak zaman alabilir. suspend fonksiyon ekranı dondurmadan
+    //   beklemeyi sağlar ve sadece bir coroutine içinden çağrılabilir (ViewModel'de viewModelScope.launch).
+    // Long dönüş: Room'un yeni satıra verdiği id (autoGenerate). Şimdilik sadece testte kullanıyoruz.
+    @Insert
+    suspend fun insert(expense: Expense): Long
+}
