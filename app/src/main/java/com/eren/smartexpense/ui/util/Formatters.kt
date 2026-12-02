@@ -27,7 +27,6 @@
  */
 package com.eren.smartexpense.ui.util
 
-import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -51,22 +50,33 @@ fun formatAmount(amountInKurus: Long): String = currencyFormat.format(amountInKu
 /** 2026-11-21 -> "21 Kasım" */
 fun formatDayMonth(date: LocalDate): String = date.format(dayMonthFormatter)
 
+// Geçerli tutarın kalıbı (Regex = düzenli ifade, metnin "şekli" için bir kural):
+//   \d{1,9}      -> 1 ile 9 arası rakam (TL kısmı; en fazla 999.999.999 TL, Long'a rahatça sığar)
+//   ([.,]\d+)?   -> isteğe bağlı: bir virgül ya da nokta, ardından en az bir rakam (kuruş kısmı)
+// Bu kalıba uymayanlar baştan reddedilir: "abc", "-10", "+5", "1e5", "1.250,50", 10+ basamaklı sayılar.
+private val amountPattern = Regex("""\d{1,9}([.,]\d+)?""")
+
 // formatAmount'ın tersi: kullanıcının yazdığı tutarı kuruşa çevirir.
-// Long?: ya kuruş döner ya da null. null = "bu geçerli bir tutar değil" (boş, harf, 0 ya da eksi).
+// Long?: ya kuruş döner ya da null. null = "bu geçerli bir tutar değil" (boş, harf, 0, eksi, çok büyük).
 // Çağıran yer null gelirse kaydetmeye izin vermemeli.
 /** "50,25" -> 5025 kuruş. Geçerli bir tutar değilse null. */
 fun parseAmountToKurus(text: String): Long? {
     // trim: baştaki ve sondaki boşlukları atar (" 50 " -> "50").
+    val cleaned = text.trim()
+
+    // matches: metnin TAMAMI kalıba uyuyor mu? Uymuyorsa erken çıkış.
+    if (!amountPattern.matches(cleaned)) return null
+
     // replace: Türkçede ondalık virgül, BigDecimal ise nokta bekliyor ("50,25" -> "50.25").
-    // toBigDecimalOrNull: yazıyı kesin ondalıklı sayıya çevirir, sayı değilse çökmez, null verir.
-    // ?: return null: null geldiyse fonksiyon burada biter (erken çıkış).
-    val amount = text.trim().replace(',', '.').toBigDecimalOrNull() ?: return null
-
-    // Harcama 0 ya da eksi olamaz.
-    if (amount <= BigDecimal.ZERO) return null
-
+    // toBigDecimal: kalıp kontrolünden geçtiği için artık kesin sayı; OrNull'a gerek yok.
     // movePointRight(2): virgülü 2 basamak sağa kaydırır, yani 100 ile çarpar (50.25 -> 5025).
     // setScale(0, HALF_UP): kuruşun küsuratı olmaz, en yakın tam sayıya yuvarla (5025.5 -> 5026).
-    // toLong: Expense.amountInKurus Long olduğu için.
-    return amount.movePointRight(2).setScale(0, RoundingMode.HALF_UP).toLong()
+    // toLong: Expense.amountInKurus Long olduğu için. En fazla 9 basamak TL olduğundan taşma olmaz.
+    val kurus = cleaned.replace(',', '.').toBigDecimal()
+        .movePointRight(2)
+        .setScale(0, RoundingMode.HALF_UP)
+        .toLong()
+
+    // Sıfırı yuvarlamadan SONRA kontrol ediyoruz: "0,001" kalıba uyar ama 0 kuruşa yuvarlanır.
+    return if (kurus > 0) kurus else null
 }

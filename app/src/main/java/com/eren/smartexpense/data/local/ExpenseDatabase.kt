@@ -62,7 +62,9 @@ abstract class ExpenseDatabase : RoomDatabase() {
             // ?: -> instance null değilse onu döndür, null ise süslü parantezdekini çalıştır.
             // synchronized: iki yerden aynı anda çağrılırsa veritabanı iki kez açılmasın; sırayla girsinler.
             return instance ?: synchronized(this) {
-                Room.databaseBuilder(
+                // İçeride bir kez daha bakıyoruz: biz kapıda beklerken önceki giren veritabanını
+                // açmış olabilir. Açtıysa onu ver, ikinci bir tane açma.
+                instance ?: Room.databaseBuilder(
                     context.applicationContext,   // uygulamanın kendisi (tek bir ekran değil), uygulama yaşadıkça yaşar
                     ExpenseDatabase::class.java,  // hangi veritabanı sınıfı
                     "smart_expense.db",           // telefondaki dosyanın adı

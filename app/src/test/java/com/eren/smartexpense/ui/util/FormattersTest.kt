@@ -62,4 +62,29 @@ class FormattersTest {
         // 50,255 TL = 5025,5 kuruş. HALF_UP: yarım ve üstü yukarı -> 5026.
         assertEquals(5026L, parseAmountToKurus("50,255"))
     }
+
+    @Test
+    fun `yuvarlanınca sıfır kuruş olan tutar null döner`() {
+        // 0,001 TL = 0,1 kuruş -> yuvarlanınca 0 kuruş. ₺0,00'lık harcama kaydedilmemeli.
+        assertNull(parseAmountToKurus("0,001"))
+    }
+
+    @Test
+    fun `çok büyük tutar null döner`() {
+        // 10 basamaklı TL (1 milyar ve üstü) kabul edilmiyor. Eskiden Long taşıp saçma bir sayı çıkıyordu.
+        assertNull(parseAmountToKurus("99999999999999999999"))
+        assertNull(parseAmountToKurus("1000000000"))
+    }
+
+    @Test
+    fun `bilimsel yazım ve işaret kabul edilmez`() {
+        // "1e5" BigDecimal için 100000 demek; kullanıcı bunu tutar diye yazmaz.
+        assertNull(parseAmountToKurus("1e5"))
+        assertNull(parseAmountToKurus("+5"))
+    }
+
+    @Test
+    fun `baştaki ve sondaki boşluk atılır`() {
+        assertEquals(5000L, parseAmountToKurus(" 50 "))
+    }
 }
