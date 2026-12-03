@@ -2,18 +2,23 @@
  * ExampleInstrumentedTest.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Uygulamanın paket adının "com.eren.smartexpense" olduğunu kontrol eden
- *   örnek bir test. Projeyle birlikte Android Studio tarafından hazır geldi.
+ *   Uygulamanın paket adının "com.eren.smartexpense" olduğunu kontrol eden örnek test.
+ *   Android Studio projeyi oluştururken hazır koydu.
  *
  * Ne işe yarar:
- *   Telefonda ya da emülatörde çalışması gereken testlerin kalıbı.
- *   Ekrana dokunma, veritabanına yazma gibi gerçek Android'e ihtiyaç duyan
- *   şeyler bu klasörde (androidTest) test edilir. Birim testlerinden yavaştır.
+ *   Cihaz testlerinin çalıştığını gösteren basit bir kontrol olarak duruyor.
+ *   Enstrümantasyon testi (instrumented test): emülatörde ya da telefonda, gerçek Android üzerinde
+ *   çalışan test. Context, veritabanı (Room), ekran gibi Android'e ihtiyaç duyan şeyler burada
+ *   (androidTest/) test edilir. Uygulamayı cihaza yüklediği için birim testinden yavaştır.
+ *   Fark: test/ klasöründeki testler bilgisayarda, androidTest/ klasöründekiler cihazda çalışır.
+ *   Çalıştırmak için: emülatör açıkken ./gradlew connectedDebugAndroidTest
  *
  * Kullandığı dosyalar:
- *   - AndroidX Test kütüphaneleri (app/build.gradle.kts'te androidTestImplementation olarak ekli).
+ *   - AndroidX Test + JUnit kütüphaneleri (app/build.gradle.kts'te androidTestImplementation)
  *
- * Fark: test/ klasöründeki testler bilgisayarda, androidTest/ klasöründekiler cihazda çalışır.
+ * Bu dosyayı kullanan:
+ *   - Uygulama kullanmıyor; sadece cihaz testi komutu çalıştırıyor.
+ *     Kendi kodumuzu test eden cihaz testi: data/local/ExpenseDaoTest.kt
  */
 package com.eren.smartexpense
 
@@ -25,13 +30,13 @@ import org.junit.runner.RunWith
 
 import org.junit.Assert.*
 
-// @RunWith(AndroidJUnit4::class): bu testi Android cihazında çalıştır.
+// @RunWith(AndroidJUnit4::class): bu test sınıfını Android'in test çalıştırıcısıyla, cihazda çalıştır.
 @RunWith(AndroidJUnit4::class)
 class ExampleInstrumentedTest {
     @Test
     fun useAppContext() {
-        // Context of the app under test.
         // Context: uygulamanın kendisi hakkında bilgi (paket adı, kaynaklar...) veren nesne.
+        // targetContext: test edilen uygulamanın (SmartExpense) Context'i.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals("com.eren.smartexpense", appContext.packageName)
     }

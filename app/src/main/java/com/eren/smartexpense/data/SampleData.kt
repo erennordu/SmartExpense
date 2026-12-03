@@ -2,22 +2,21 @@
  * SampleData.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Elle yazılmış 6 tane örnek harcamayı bir listede tutar.
- *   Tarihler bugüne göre hesaplanır (bugün, dün, 2 gün önce...),
- *   yani uygulamayı hangi gün açarsan aç liste güncel görünür.
+ *   Elle yazılmış 6 tane örnek harcamayı bir listede tutar. Tarihler bugüne göre hesaplanır
+ *   (bugün, dün, 2 gün önce...), yani hangi gün bakarsan bak liste güncel görünür.
  *
  * Ne işe yarar:
- *   Uygulamanın kendisi artık gerçek verileri veritabanından (Room) alıyor.
- *   Bu sahte veriler sadece Android Studio'daki Preview (önizleme) için duruyor:
- *   Preview telefonda çalışmadığı için veritabanına ulaşamaz, gösterecek bir listeye ihtiyacı var.
+ *   Uygulama gerçek verileri veritabanından (Room) alır. Bu sahte veriler sadece Android
+ *   Studio'daki Preview (önizleme) için var: Preview telefonda çalışmadığı için veritabanına
+ *   ulaşamaz, gösterecek hazır bir listeye ihtiyacı var.
  *
  * Kullandığı dosyalar:
  *   - data/model/Expense.kt  -> her harcama bir Expense
  *   - data/model/Category.kt -> harcamaların kategorileri
  *
  * Bu dosyayı kullananlar:
- *   - ui/home/HomeScreen.kt    -> sadece Preview (önizleme) için
- *   - ui/addexpense/AddExpenseScreen.kt -> sadece düzenleme modunun Preview'ı için
+ *   - ui/home/HomeScreen.kt             -> sadece Preview için (liste)
+ *   - ui/addexpense/AddExpenseScreen.kt -> sadece düzenleme modunun Preview'ı için (ilk harcama)
  */
 package com.eren.smartexpense.data
 
@@ -26,20 +25,22 @@ import com.eren.smartexpense.data.model.Expense
 import java.time.LocalDate
 
 /**
- * Geçici örnek veriler.
- * Veritabanını (Room) kurana kadar ekranları bu verilerle tasarlayacağız.
+ * Preview için örnek harcamalar.
  *
- * object: Uygulamada tek bir kopyası olan sınıf. SampleData.expenses diye doğrudan kullanılır.
+ * object: uygulamada tek bir kopyası olan sınıf. Nesne oluşturmadan SampleData.expenses diye
+ * doğrudan kullanılır.
  */
 object SampleData {
 
-    // Uygulamanın açıldığı günün tarihi. Aşağıdaki tarihler buna göre hesaplanıyor.
+    // Bugünün tarihi. Aşağıdaki tarihler buna göre hesaplanıyor.
     // private: sadece bu dosyanın içinden kullanılabilir, dışarıya kapalı.
     private val today: LocalDate = LocalDate.now()
 
-    // Tutarlar kuruş cinsinden. 84_750 = 847,50 TL.
-    // Sayıdaki alt çizgi sadece okumayı kolaylaştırıyor, 84750 ile aynı sayı.
-    val expenses: List<Expense> = listOf( // listOd degisitirilemez bir liste olusturduk.
+    // listOf: değiştirilemez (eleman eklenip çıkarılamayan) bir liste oluşturur.
+    // Tutarlar kuruş cinsinden: 84_750 = 847,50 TL.
+    // Sayıdaki alt çizgi sadece okumayı kolaylaştırır; 84_750 ile 84750 aynı sayıdır.
+    // Gerçek uygulamada id'yi Room verir; burada veritabanı olmadığı için elle yazdık.
+    val expenses: List<Expense> = listOf(
         Expense(
             id = 1,
             storeName = "Migros",
@@ -52,7 +53,7 @@ object SampleData {
             id = 2,
             storeName = "Starbucks",
             amountInKurus = 18_500,
-            date = today.minusDays(1), // minusDays(1) = bugünden 1 gün önce, yani dün
+            date = today.minusDays(1), // minusDays(1): bugünden 1 gün önce, yani dün
             category = Category.FOOD,
             note = "Arkadaşlarla kahve",
         ),

@@ -2,26 +2,28 @@
  * HomeScreen.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Ana sayfanın görüntüsünü çizer. Üstte selam, alt yazı ve toplam harcama;
- *   altında her harcama için bir kart (mağaza, kategori · tarih, tutar, çöp kutusu).
- *   Çöp kutusuna basılınca "Harcama silinsin mi?" onay penceresini açar; "Sil" denirse
- *   onDeleteExpense ile dışarıya haber verir (silmeyi kendisi yapmaz).
- *   Kartın kendisine dokunulunca onExpenseClick ile haber verir (düzenleme formu açılsın diye).
+ *   Ana sayfayı çizer: üstte selam, alt yazı ve toplam harcama; altında her harcama için bir kart
+ *   (mağaza, kategori · tarih, tutar, çöp kutusu).
+ *   Çöp kutusu "Harcama silinsin mi?" onay penceresini açar; "Sil" denirse onDeleteExpense ile
+ *   dışarıya haber verir. Karta dokunulunca onExpenseClick ile haber verir (düzenleme formu için).
  *
  * Ne işe yarar:
- *   Kullanıcının uygulamayı açınca gördüğü ilk ekran. Bu dosya sadece çizer:
- *   verinin nereden geldiğini bilmez, kendisine verilen listeyi gösterir.
+ *   Kullanıcının uygulamayı açınca gördüğü ilk ekran (MVVM'deki "UI" katmanı). Sadece çizer:
+ *   hesap yapmaz, silmez, gezinmez, verinin nereden geldiğini bilmez. Liste ve toplam HomeViewModel'de
+ *   hazırlanıp HomeUiState paketi içinde MainActivity üzerinden gelir.
  *   Bu sayede aynı ekranı sahte veriyle (Preview) de gerçek veriyle de kullanabiliyoruz.
  *
  * İçindeki parçalar:
- *   - HomeScreen         -> sayfanın tamamı (dışarıdan çağrılan bu)
- *   - HomeHeader         -> listenin en üstündeki başlık bölümü (sadece bu dosyada kullanılıyor)
- *   - ExpenseItem        -> tek bir harcama kartı (dokunulabilir, çöp kutusu ikonuyla)
- *   - DeleteExpenseDialog -> silme onay penceresi (sadece bu dosyada kullanılıyor)
- *   - HomeScreenPreview / HomeScreenEmptyPreview -> Android Studio'daki önizlemeler (dolu ve boş liste), uygulamada görünmez
+ *   - HomeScreen          -> sayfanın tamamı (dışarıdan çağrılan bu)
+ *   - DeleteExpenseDialog -> silme onay penceresi
+ *   - HomeHeader          -> listenin en üstündeki başlık bölümü
+ *   - ExpenseItem         -> tek bir harcama kartı (dokunulabilir, çöp kutusu ikonuyla)
+ *   - HomeScreenPreview / HomeScreenEmptyPreview -> Android Studio önizlemeleri (dolu ve boş liste)
  *
  * Kullandığı dosyalar:
+ *   - ui/home/HomeUiState.kt  -> ekrana gelen paket (liste + toplam)
  *   - data/model/Expense.kt   -> listedeki her eleman bir Expense
+ *   - data/model/Category.kt  -> kartta kategori adı (expense.category.labelRes)
  *   - ui/util/Formatters.kt   -> formatAmount (para), formatDayMonth (tarih)
  *   - res/values/strings.xml  -> ekrandaki metinler (R.string.home_..., R.string.delete_dialog_...)
  *   - material-icons-core     -> çöp kutusu ikonu (Icons.Default.Delete)
@@ -29,12 +31,9 @@
  *   - data/SampleData.kt      -> örnek liste (sadece önizlemede)
  *
  * Bu dosyayı kullanan:
- *   - MainActivity.kt -> NavHost'taki "home" adresinde HomeScreen'i ekrana koyuyor,
+ *   - MainActivity.kt -> NavHost'taki "home" adresinde HomeScreen'i çiziyor,
  *                        onDeleteExpense'e homeViewModel.deleteExpense'i bağlıyor,
  *                        onExpenseClick'te düzenleme formunu ("edit_expense/{id}") açıyor
- *
- * Not: Bu dosya hiçbir hesap yapmaz. Liste veritabanından (Room) gelir; liste ve toplam HomeViewModel'de hazırlanıp
- * HomeUiState paketi (uiState) içinde MainActivity üzerinden buraya gelir.
  */
 package com.eren.smartexpense.ui.home
 
@@ -77,27 +76,22 @@ import com.eren.smartexpense.ui.util.formatDayMonth
 /**
  * Ana sayfa: başlık + harcama listesi.
  *
- * @Composable: Composable bir fonksiyon değer döndürmez. Ekranda ne görünmesi gerektiğini anlatır.
- * Veri değiştiğinde Compose bu fonksiyonu yeniden çalıştırır ve ekranı günceller.
+ * @Composable: ekrana bir parça çizen fonksiyon. Değer döndürmez, ekranda ne görünmesi gerektiğini
+ * anlatır. Veri değiştiğinde Compose bu fonksiyonu yeniden çalıştırır ve ekranı günceller.
  */
 @Composable
 fun HomeScreen(
-    uiState: HomeUiState,                // Ekranın göstereceği her şey: liste + hazır toplam (ViewModel'den).
-    // Kullanıcı onay penceresinde "Sil"e basınca çağrılır. Ekran harcamayı kendisi silmez,
-    // "bunu sil" diye dışarıya (MainActivity'ye) haber verir. AddExpenseScreen'deki onSave ile aynı fikir.
+    uiState: HomeUiState,                // ekranın göstereceği her şey: liste + hazır toplam
+    // Callback (geri çağırma): onay penceresinde "Sil"e basılınca çağrılır. Ekran harcamayı kendisi
+    // silmez, "bunu sil" diye MainActivity'ye haber verir. AddExpenseScreen'deki onSave ile aynı fikir.
     onDeleteExpense: (Expense) -> Unit,
-    // Kullanıcı bir harcama kartına dokununca çağrılır (düzenlemek için). Ekran formu kendisi açmaz,
-    // "bu karta dokunuldu" diye haber verir; formu açma işi MainActivity'deki navigasyonda.
+    // Bir karta dokunulunca çağrılır. Ekran formu kendisi açmaz; açma işi MainActivity'deki NavHost'ta.
     onExpenseClick: (Expense) -> Unit,
-    modifier: Modifier = Modifier,       // Çağıran yer dışarıdan boşluk/boyut verebilsin diye. Verilmezse boş Modifier.
+    modifier: Modifier = Modifier,       // çağıran yer boşluk/boyut verebilsin diye; verilmezse boş Modifier
 ) {
-    // Burada artık hesap yok. Toplamı HomeViewModel hesaplayıp uiState.totalInKurus içinde hazır gönderiyor.
-
-    // Onay penceresinin durumu: hangi harcama için "silinsin mi?" soruluyor?
-    //   null  -> pencere kapalı
-    //   bir id -> o id'li harcama için pencere açık
-    // Neden Expense değil de id (Long?) tutuyoruz? rememberSaveable değeri Bundle'a koyar (telefon yan çevrilince
-    // pencere kapanmasın diye). Bundle sayı ve yazı gibi basit tipleri saklayabilir, Expense'i saklayamaz.
+    // Onay penceresinin durumu: null -> pencere kapalı, bir id -> o harcama için pencere açık.
+    // Neden Expense değil de id (Long?) tutuyoruz? rememberSaveable değeri Bundle'a koyar (telefon yan
+    // çevrilince pencere kapanmasın diye). Bundle sayı ve yazı gibi basit tipleri saklayabilir, Expense'i saklayamaz.
     // Bu sadece ekranı ilgilendiren geçici bir durum, o yüzden ViewModel'de değil burada.
     var expenseIdToDelete by rememberSaveable { mutableStateOf<Long?>(null) }
 
@@ -105,7 +99,7 @@ fun HomeScreen(
     // (Harcama bu arada silinmişse null olur ve pencere kendiliğinden kapanır.)
     val expenseToDelete = uiState.expenses.find { it.id == expenseIdToDelete }
 
-    // LazyColumn: Kaydırılabilir liste. Sadece ekranda görünen satırları çizer.
+    // LazyColumn: kaydırılabilir liste. Sadece ekranda görünen satırları çizer.
     LazyColumn(
         // Küçük harfli modifier: MainActivity'den gelen padding'i kullanmak için.
         // Büyük harfli Modifier yazsaydık o boşluk kaybolur, yazılar saatin altına girerdi.
@@ -113,13 +107,12 @@ fun HomeScreen(
         contentPadding = PaddingValues(16.dp), // listenin tamamının kenarlardan boşluğu
         verticalArrangement = Arrangement.spacedBy(8.dp), // satırlar arasında 8dp boşluk
     ) {
-        // item { }: Listeye TEK bir eleman ekler (burada başlık).
+        // item { }: listeye TEK bir eleman ekler (burada başlık).
         item {
             HomeHeader(totalInKurus = uiState.totalInKurus)
         }
 
-        // Veritabanı boşsa (uygulama ilk kez açıldı) liste yerine bir yönlendirme yazısı göster.
-        // Böylece kullanıcı boş bir ekranla karşılaşıp "bozuk mu?" diye düşünmez.
+        // Hiç harcama yoksa bir yönlendirme yazısı göster; kullanıcı boş ekranı "bozuk mu?" sanmasın.
         if (uiState.expenses.isEmpty()) {
             item {
                 Text(
@@ -130,20 +123,20 @@ fun HomeScreen(
             }
         }
 
-        // items(liste) { }: Listedeki HER eleman için bir satır çizer.
+        // items(liste) { }: listedeki HER eleman için bir satır çizer.
         // key = { it.id }: her satırı id'siyle tanır. Liste değişince sadece değişen satır yeniden çizilir.
         items(uiState.expenses, key = { it.id }) { expense ->
             ExpenseItem(
                 expense = expense,
-                // Çöp kutusuna basılınca hemen silmiyoruz, sadece onay penceresini bu harcama için açıyoruz.
+                // Çöp kutusu hemen silmez, sadece onay penceresini bu harcama için açar.
                 onDeleteClick = { expenseIdToDelete = expense.id },
-                // Kartın geri kalanına dokunulunca: dışarıya "bu harcamayı düzenlemek istiyor" de.
+                // Kartın geri kalanına dokunulunca dışarıya "bu harcama düzenlensin" de.
                 onClick = { onExpenseClick(expense) },
             )
         }
     }
 
-    // Onay penceresi. if: sadece silinecek bir harcama seçildiyse çizilir.
+    // Onay penceresi: sadece silinecek bir harcama seçildiyse çizilir.
     // ?.let: expenseToDelete null değilse süslü parantezi çalıştırır, içeride ona "expense" diyoruz.
     expenseToDelete?.let { expense ->
         DeleteExpenseDialog(
@@ -157,7 +150,7 @@ fun HomeScreen(
     }
 }
 
-// "Harcama silinsin mi?" penceresi.
+// "Harcama silinsin mi?" penceresi. private: sadece bu dosyanın içinden kullanılabilir.
 // AlertDialog: Material 3'ün hazır onay penceresi. Ekranın üstünde açılır, arkası kararır.
 @Composable
 private fun DeleteExpenseDialog(
@@ -195,12 +188,11 @@ private fun DeleteExpenseDialog(
 }
 
 // Listenin en üstündeki bölüm: selam, alt yazı, "Toplam Harcama" ve tutarı, "Son harcamalar" başlığı.
-// private: sadece bu dosyanın içinden kullanılabilir.
 @Composable
 private fun HomeHeader(totalInKurus: Long) {
     // Column: içindekileri alt alta dizer.
     Column(modifier = Modifier.padding(bottom = 8.dp)) {
-        // Metinler koda yazılmıyor, strings.xml'den geliyor (stringResource).
+        // Metinler koda gömülmüyor, stringResource ile strings.xml'den okunuyor (çoklu dil için).
         Text(
             text = stringResource(R.string.home_greeting), // "Merhaba!"
             style = MaterialTheme.typography.headlineMedium, // büyük başlık boyutu (temadan)
@@ -217,7 +209,7 @@ private fun HomeHeader(totalInKurus: Long) {
             modifier = Modifier.padding(top = 16.dp), // alt yazıyla arasına boşluk
         )
         Text(
-            text = formatAmount(totalInKurus), // 228665 -> "₺2.286,65"
+            text = formatAmount(totalInKurus), // kuruş -> para yazısı: 228665 -> "₺2.286,65"
             style = MaterialTheme.typography.headlineSmall,
         )
         Text(
@@ -232,21 +224,22 @@ private fun HomeHeader(totalInKurus: Long) {
 @Composable
 fun ExpenseItem(
     expense: Expense,
-    onDeleteClick: () -> Unit, // çöp kutusuna basılınca. Kart neyin olacağını bilmez, sadece haber verir.
-    onClick: () -> Unit,       // kartın kendisine dokunulunca (düzenleme için). Yine sadece haber verir.
+    // İki callback de sadece haber verir; kart sonra ne olacağını bilmez.
+    onDeleteClick: () -> Unit, // çöp kutusuna basılınca
+    onClick: () -> Unit,       // kartın kendisine dokunulunca (düzenleme için)
     modifier: Modifier = Modifier,
 ) {
     // Card: hafif gölgeli, köşeleri yuvarlak bir kutu.
     // onClick verilince Card dokunulabilir olur: basınca dalga efekti (ripple) çıkar.
     // Çöp kutusu kartın İÇİNDE ama kendi onClick'i var. Ona basınca sadece çöp kutusu çalışır,
-    // kartın onClick'i çalışmaz: dokunmayı en üstteki (en içteki) dokunulabilir öğe yakalar.
+    // kartın onClick'i çalışmaz: dokunmayı en içteki dokunulabilir öğe yakalar.
     Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
-        // Row: içindekileri yan yana dizer. Solda bilgiler, sağda tutar.
+        // Row: içindekileri yan yana dizer. Solda bilgiler, sağda tutar ve çöp kutusu.
         Row(
             modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically, // tutarı dikeyde ortala
+            verticalAlignment = Alignment.CenterVertically, // hepsini dikeyde ortala
         ) {
-            // weight(1f): Row'daki boş alanın tamamını bu Column'a ver, tutarı sağa it.
+            // weight(1f): Row'daki boş alanın tamamını bu Column'a ver; tutar ve çöp kutusu sağa itilir.
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = expense.storeName,

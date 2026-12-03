@@ -2,26 +2,29 @@
     strings.xml
     ============================================================
     Ne yapar:
-      Kullanıcının ekranda gördüğü bütün metinleri tutar. Her metnin bir adı
-      (name) ve bir değeri var. Kodda bu metne R.string.ad diye ulaşılır.
+      Kullanıcının ekranda gördüğü bütün metinleri tutar. Her metnin bir adı (name)
+      ve bir değeri var. Kodda bu metne R.string.ad diye, Compose içinde
+      stringResource(R.string.ad) ile ulaşılır. XML dosyalarında ise @string/ad yazılır.
 
     Ne işe yarar:
       Metinler koda gömülmüyor, hepsi burada. Böylece:
-        - Uygulamayı başka dile çevirmek için values-en/strings.xml gibi bir dosya eklemek yeterli, kod değişmez.
+        - Uygulamayı başka dile çevirmek için values-en/strings.xml gibi bir dosya eklemek yeterli,
+          kod değişmez.
         - Bir yazıyı değiştirmek için kodu aramak gerekmiyor.
 
     Bu dosyayı kullananlar:
-      - data/model/Category.kt -> category_... (kategori adları)
-      - ui/home/HomeScreen.kt  -> home_... (ana sayfa yazıları), delete_dialog_... (silme onay penceresi)
-      - ui/addexpense/AddExpenseScreen.kt -> add_expense_... (harcama ekleme formu), edit_expense_title
-      - AndroidManifest.xml    -> app_name (uygulamanın telefondaki adı)
+      - AndroidManifest.xml               -> app_name (uygulamanın telefondaki adı)
+      - data/model/Category.kt            -> category_... (kategori adları)
+      - ui/home/HomeScreen.kt             -> home_... (ana sayfa yazıları), delete_dialog_... (silme onayı)
+      - MainActivity.kt                   -> home_add_expense_description ("+" butonu orada çiziliyor)
+      - ui/addexpense/AddExpenseScreen.kt -> add_expense_... (harcama formu), edit_expense_title
 
     Kural: Aynı name iki kez kullanılamaz, yoksa "Duplicate resources" hatası çıkar.
 -->
 <resources>
     <string name="app_name">SmartExpense</string>
 
-    <!-- Kategoriler -->
+    <!-- Kategoriler (Category.kt, her kategori kendi adını buradan alır) -->
     <string name="category_grocery">Market</string>
     <string name="category_food">Yeme-İçme</string>
     <string name="category_transport">Ulaşım</string>
@@ -31,16 +34,16 @@
     <string name="category_entertainment">Eğlence</string>
     <string name="category_other">Diğer</string>
 
-    <!-- Ana sayfa -->
+    <!-- Ana sayfa (HomeScreen) -->
     <string name="home_greeting">Merhaba!</string>
     <string name="home_subtitle">Harcamalarını takip etmeye hazır mısın?</string>
     <string name="home_recent_expenses">Son harcamalar</string>
     <string name="home_total_label">Toplam Harcama</string>
     <string name="home_empty_list">Henüz harcama yok. Eklemek için sağ alttaki + butonuna dokun.</string>
-    <!-- Ekranda görünmez. Ekran okuyucu (TalkBack) "+" butonunu bu sözle okur. -->
+    <!-- Ekranda görünmez. Ekran okuyucu (TalkBack) "+" butonunu bu sözle okur (MainActivity). -->
     <string name="home_add_expense_description">Harcama ekle</string>
 
-    <!-- Harcama ekleme formu -->
+    <!-- Harcama ekleme formu (AddExpenseScreen) -->
     <string name="add_expense_title">Harcama Ekle</string>
     <string name="add_expense_store_label">Mağaza</string>
     <string name="add_expense_amount_label">Tutar (₺)</string>
@@ -51,9 +54,12 @@
     <string name="edit_expense_title">Harcamayı Düzenle</string>
 
     <!-- Harcama silme (HomeScreen: çöp kutusu ikonu ve onay penceresi) -->
+    <!-- Ekranda görünmez; TalkBack çöp kutusu ikonunu bu sözle okur. -->
     <string name="home_delete_expense_description">Harcamayı sil</string>
     <string name="delete_dialog_title">Harcama silinsin mi?</string>
-    <!-- %1$s ve %2$s yer tutucu: kodda stringResource(R.string.delete_dialog_message, mağaza, tutar) ile doldurulur.
+    <!-- %1$s ve %2$s yer tutucudur: 1. ve 2. sıradaki değer, metin (s = string) olarak buraya konur.
+         Kodda stringResource(R.string.delete_dialog_message, mağaza, tutar) ile doldurulur.
+         Sıra numarası sayesinde başka bir dilde kelime sırası değişse bile doğru değer doğru yere gider.
          Sonuç örneği: "Kahve (₺75,50) kalıcı olarak silinecek." -->
     <string name="delete_dialog_message">%1$s (%2$s) kalıcı olarak silinecek.</string>
     <string name="delete_dialog_confirm">Sil</string>

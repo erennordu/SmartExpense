@@ -1,4 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    themes.xml
+    ============================================================
+    Ne yapar:
+      Theme.SmartExpense adında bir pencere teması (XML teması) tanımlar.
+
+    Ne işe yarar:
+      Android, uygulamanın penceresini Compose daha hiçbir şey çizmeden önce bu temayla açar
+      (ör. açılıştaki arka plan rengi). Ekranların asıl renkleri ve yazı stilleri buradan değil,
+      Compose'daki SmartExpenseTheme'den (ui/theme/Theme.kt) gelir.
+      parent: tema, Android'in hazır bir temasını temel alır.
+        Material.Light = açık renkli; NoActionBar = Android'in eski üst başlık çubuğu olmasın,
+        çünkü ekranın tamamını Compose çiziyor.
+
+    Bu dosyayı kullanan:
+      - AndroidManifest.xml -> application ve MainActivity'de @style/Theme.SmartExpense
+-->
 <resources>
 
     <style name="Theme.SmartExpense" parent="android:Theme.Material.Light.NoActionBar" />

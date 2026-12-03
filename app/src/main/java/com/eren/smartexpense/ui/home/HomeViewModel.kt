@@ -2,31 +2,31 @@
  * HomeViewModel.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Ana sayfanın ihtiyaç duyduğu her şeyi hazırlar: Repository'den (yani veritabanından)
- *   gelen canlı harcama listesini dinler, toplamı hesaplar ve ikisini tek pakette
- *   (HomeUiState) ekrana "sadece okunabilir" şekilde açar (uiState).
- *   addExpense ile yeni harcamayı Repository'ye (veritabanına) kaydettirir,
- *   deleteExpense ile bir harcamayı sildirir, updateExpense ile düzenlenmiş halini kaydettirir.
+ *   Repository'den (yani veritabanından) gelen canlı harcama listesini dinler, toplamı hesaplar
+ *   ve ikisini tek pakette (HomeUiState) ekrana sadece okunabilir şekilde açar (uiState).
+ *   addExpense / updateExpense / deleteExpense ile ekleme, güncelleme ve silme isteklerini
+ *   Repository'ye iletir.
  *
  * Ne işe yarar:
- *   Ekranın arkasındaki mantık katmanı. HomeScreen sadece çizer,
- *   veriyi hazırlamak ve hesaplamak buranın işi.
- *   Telefon yan çevrildiğinde ekran baştan kurulur ama ViewModel silinmez.
- *   Uygulama tamamen kapanınca ViewModel de silinir, ama veriler artık veritabanında
- *   olduğu için tekrar açınca geri gelir.
+ *   MVVM'deki "ViewModel" katmanı: ekranın arkasındaki mantık. HomeScreen ve AddExpenseScreen
+ *   sadece çizer; veriyi hazırlamak ve hesaplamak buranın işi.
+ *   Telefon yan çevrildiğinde ekran baştan kurulur ama ViewModel silinmez. Uygulama tamamen
+ *   kapanınca ViewModel de silinir; veriler veritabanında (Room) durduğu için tekrar açınca geri gelir.
  *
  * Kullandığı dosyalar:
  *   - data/ExpenseRepository.kt     -> verinin kaynağı (constructor'dan geliyor)
  *   - ui/home/HomeUiState.kt        -> ekrana gönderilen paket (liste + toplam)
- *   - data/model/Expense.kt         -> addExpense'e verilen harcamanın tipi
+ *   - data/model/Expense.kt         -> eklenen, güncellenen ve silinen harcamanın tipi
  *   - SmartExpenseApplication.kt    -> Factory, Repository'yi oradaki AppContainer'dan alıyor
  *   - lifecycle-viewmodel-compose kütüphanesi -> ViewModel, viewModelScope, viewModelFactory
+ *   - kotlinx-coroutines (lifecycle kütüphaneleriyle birlikte gelir) -> launch, map, stateIn
  *
  * Bu dosyayı kullanan:
  *   - MainActivity.kt -> viewModel(factory = HomeViewModel.Factory) ile bu sınıfı istiyor,
  *                        uiState'i dinleyip HomeScreen'e veriyor,
- *                        formdan (AddExpenseScreen) gelen harcamayı addExpense() ile kaydediyor,
- *                        düzenleme modundaki formdan geleni updateExpense() ile güncelliyor
+ *                        ekleme formundan gelen harcamayı addExpense() ile kaydediyor,
+ *                        düzenleme formundan geleni updateExpense() ile güncelliyor,
+ *                        ana sayfadaki silme onayında deleteExpense() çağırıyor
  */
 package com.eren.smartexpense.ui.home
 
@@ -50,18 +50,18 @@ import kotlinx.coroutines.launch
 class HomeViewModel(private val repository: ExpenseRepository) : ViewModel() {
 
     // Ekranın dinlediği paket. Adım adım:
-    //   repository.expenses  -> veritabanından gelen canlı liste akışı: Flow<List<Expense>>
+    //   repository.expenses  -> veritabanından gelen canlı liste akışı (Flow<List<Expense>>)
     //   .map { ... }          -> akıştan gelen HER yeni listeyi bir HomeUiState paketine çevir
-    //   .stateIn(...)         -> bu Flow'u StateFlow'a çevir (her zaman bir "şu anki değeri" olan akış),
+    //   .stateIn(...)         -> bu akışı StateFlow'a çevir (her zaman bir "şu anki değeri" olan akış),
     //                            böylece MainActivity collectAsStateWithLifecycle ile dinleyebiliyor
     //
-    // Artık MutableStateFlow ve update yok: listeyi biz elle değiştirmiyoruz.
+    // Listeyi biz elle değiştirmiyoruz (MutableStateFlow yok): tek doğru kaynak veritabanı.
     // Veritabanı değişince Room yeni listeyi gönderiyor, map yeni paketi yapıyor, ekran yeniden çiziliyor.
     val uiState: StateFlow<HomeUiState> = repository.expenses
         .map { expenses ->
             HomeUiState(
                 expenses = expenses,
-                // Toplam burada, ViewModel'de hesaplanıyor. Ekran sadece sonucu gösteriyor.
+                // Toplam burada hesaplanıyor; ekran sadece sonucu gösteriyor.
                 totalInKurus = expenses.sumOf { it.amountInKurus },
             )
         }
@@ -80,25 +80,23 @@ class HomeViewModel(private val repository: ExpenseRepository) : ViewModel() {
     fun addExpense(expense: Expense) {
         // launch: yeni bir coroutine başlat. repository.addExpense suspend olduğu için ancak bir coroutine
         // içinden çağrılabilir. Room yazma işini kendi arka plan iş parçacığında yapar, ekran donmaz.
-        // Id'yi artık Room veriyor (Expense'teki autoGenerate = true): harcama id = 0 ile gelir,
-        // Room sıradaki numarayı koyar. Kayıt bitince Room getAll() akışından yeni listeyi gönderir,
-        // yukarıdaki uiState kendiliğinden güncellenir. Burada listeyle hiç uğraşmıyoruz.
+        // Harcama id = 0 ile gelir; Room (Expense'teki autoGenerate = true) sıradaki numarayı koyar.
+        // Kayıt bitince Room getAll() akışından yeni listeyi gönderir, uiState kendiliğinden güncellenir.
         viewModelScope.launch {
             repository.addExpense(expense)
         }
     }
 
-    // Harcamayı siler. addExpense ile aynı kalıp: coroutine başlat, Repository'ye ilet.
-    // Listeden çıkarma işini biz yapmıyoruz: Room silince getAll() akışı yeni listeyi gönderir,
-    // uiState kendiliğinden güncellenir, kart ekrandan kalkar ve toplam düşer.
+    // Harcamayı siler. Aynı kalıp: coroutine başlat, Repository'ye ilet. Silinince getAll() akışı
+    // yeni listeyi gönderir; kart ekrandan kalkar, toplam düşer.
     fun deleteExpense(expense: Expense) {
         viewModelScope.launch {
             repository.deleteExpense(expense)
         }
     }
 
-    // Düzenlenen harcamayı kaydeder. Yine aynı kalıp: coroutine başlat, Repository'ye ilet.
-    // Room satırı güncelleyince getAll() akışı yeni listeyi gönderir, kart yeni değerlerle çizilir.
+    // Düzenlenen harcamayı kaydeder. Aynı kalıp. Room satırı id'sine göre bulup günceller,
+    // getAll() akışı yeni listeyi gönderir, kart yeni değerlerle çizilir.
     fun updateExpense(expense: Expense) {
         viewModelScope.launch {
             repository.updateExpense(expense)

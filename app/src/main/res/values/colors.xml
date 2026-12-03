@@ -1,4 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    colors.xml
+    ============================================================
+    Ne yapar:
+      XML tarafında kullanılabilecek renkleri adlarıyla tanımlar (kodda R.color.ad, XML'de @color/ad).
+
+    Dürüst not:
+      Bu renkler Android Studio'nun proje şablonundan geldi ve şu an hiçbir dosya kullanmıyor.
+      Lint (Android Studio'nun kod denetleyicisi) bu yüzden onları "UnusedResources" (kullanılmayan
+      kaynak) olarak işaretliyor. Uygulamanın gerçek renkleri Compose tarafında, ui/theme/Color.kt
+      ve ui/theme/Theme.kt dosyalarında. Bu dosya şimdilik bilerek silinmedi.
+
+    Bu dosyayı kullanan:
+      - Şu an yok.
+-->
 <resources>
     <color name="purple_200">#FFBB86FC</color>
     <color name="purple_500">#FF6200EE</color>

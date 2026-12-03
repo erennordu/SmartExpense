@@ -3,11 +3,12 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Uygulamanın kendi renklerini isimlendirip saklar (mor, gri-mor, pembe tonları).
- *   Bu dosya projeyle birlikte Android Studio tarafından hazır geldi.
+ *   Bu dosya projeyle birlikte Android Studio şablonundan hazır geldi.
  *
  * Ne işe yarar:
- *   Renkleri kodun içine tek tek yazmak yerine burada bir kez tanımlayıp
- *   adlarıyla kullanıyoruz. Bir rengi değiştirmek için sadece burayı değiştirmek yeterli.
+ *   UI katmanının görünüşünün bir parçası. Renkleri kodun içine tek tek yazmak yerine burada
+ *   bir kez tanımlayıp adlarıyla kullanıyoruz; bir rengi değiştirmek için sadece burası yeterli.
+ *   Ekranlar bu renkleri doğrudan kullanmaz, Theme.kt üzerinden MaterialTheme.colorScheme ile alır.
  *
  * Kullandığı dosyalar:
  *   - Hiçbiri. Sadece Compose'un Color sınıfı.
@@ -15,7 +16,7 @@
  * Bu dosyayı kullanan:
  *   - ui/theme/Theme.kt -> bu renklerden açık ve koyu renk şemasını kuruyor
  *
- * Not: Android 12 ve üstü telefonlarda Theme.kt duvar kâğıdından gelen renkleri
+ * Not: Android 12 ve üstü telefonlarda Theme.kt duvar kâğıdından üretilen renkleri
  * (dynamic color) kullandığı için bu renkler sadece daha eski telefonlarda görünür.
  */
 package com.eren.smartexpense.ui.theme
@@ -23,6 +24,7 @@ package com.eren.smartexpense.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Renk kodu okuma: 0xFF D0BCFF
+//   0x     -> Kotlin'de "bu sayı onaltılık (hex) yazıldı" demek
 //   FF     -> saydamlık (FF = tamamen görünür)
 //   D0BCFF -> kırmızı (D0), yeşil (BC), mavi (FF) miktarları
 //

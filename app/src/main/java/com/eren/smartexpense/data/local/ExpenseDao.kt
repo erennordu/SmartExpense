@@ -3,23 +3,23 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   "expenses" tablosuna yapılabilecek işlemlerin listesi:
- *     getAll()  -> bütün harcamaları en yeni üstte olacak şekilde getirir (canlı akış: Flow)
- *     insert()  -> yeni bir harcama ekler
- *     delete()  -> bir harcamayı siler (id'sine bakarak)
- *     update()  -> bir harcamanın kayıtlı halini yeni değerlerle değiştirir (id'sine bakarak)
+ *     getAll() -> bütün harcamaları en yeni üstte olacak şekilde getirir (canlı akış: Flow)
+ *     insert() -> yeni bir harcama ekler
+ *     delete() -> bir harcamayı siler (id'sine bakarak)
+ *     update() -> bir harcamanın kayıtlı halini yeni değerlerle değiştirir (id'sine bakarak)
  *
  * Ne işe yarar:
  *   DAO = Data Access Object (veriye erişim nesnesi). Veritabanıyla konuşan tek yer burası.
- *   Biz sadece fonksiyonların ADINI ve ETİKETİNİ yazıyoruz; içlerini (SQLite ile konuşan
- *   asıl kodu) derleme sırasında KSP üretiyor. Üretilen dosyanın adı ExpenseDao_Impl.
+ *   Biz sadece fonksiyonların ADINI ve ETİKETİNİ yazıyoruz; içlerini (SQLite ile konuşan asıl
+ *   kodu) derleme sırasında KSP üretiyor. Üretilen sınıfın adı ExpenseDao_Impl.
  *
  * Kullandığı dosyalar:
- *   - data/model/Expense.kt -> tablonun satırları Expense nesnesi
+ *   - data/model/Expense.kt -> tablonun her satırı bir Expense nesnesi
  *   - Room kütüphanesi      -> @Dao, @Query, @Insert, @Delete, @Update
  *
  * Bu dosyayı kullananlar:
- *   - data/local/ExpenseDatabase.kt  -> expenseDao() fonksiyonuyla bu DAO'yu veriyor
- *   - data/ExpenseRepository.kt      -> bütün okuma/yazma işleri bu DAO üzerinden
+ *   - data/local/ExpenseDatabase.kt     -> expenseDao() fonksiyonuyla bu DAO'yu verir
+ *   - data/ExpenseRepository.kt         -> bütün okuma/yazma işlerini bu DAO üzerinden yapar
  *   - androidTest/.../ExpenseDaoTest.kt -> emülatörde çalışan testler
  */
 package com.eren.smartexpense.data.local
@@ -38,37 +38,35 @@ import kotlinx.coroutines.flow.Flow
 interface ExpenseDao {
 
     // @Query: bu fonksiyon çağrılınca çalışacak SQL komutu.
-    //   SELECT * FROM expenses    -> expenses tablosundaki bütün satırları, bütün sütunlarıyla getir
+    //   SELECT * FROM expenses      -> expenses tablosundaki bütün satırları, bütün sütunlarıyla getir
     //   ORDER BY date DESC, id DESC -> en yeni tarih üstte; aynı gün içinde en son eklenen üstte
     // Room bu SQL'i DERLERKEN kontrol eder: tablo ya da sütun adını yanlış yazarsak derleme hata verir.
     //
-    // Flow<List<Expense>>: tek seferlik bir liste değil, CANLI bir akış.
-    //   Tabloya bir harcama eklenince Room bu sorguyu kendiliğinden yeniden çalıştırır
-    //   ve yeni listeyi akıştan gönderir. Bu yüzden suspend değil: hemen bir Flow döner,
+    // Flow<List<Expense>>: tek seferlik bir liste değil, CANLI bir akış (Flow).
+    //   Tablo her değiştiğinde (ekleme, silme, güncelleme) Room bu sorguyu kendiliğinden yeniden
+    //   çalıştırır ve yeni listeyi akıştan gönderir. Bu yüzden suspend değil: hemen bir Flow döner,
     //   veriler zamanla akar.
     @Query("SELECT * FROM expenses ORDER BY date DESC, id DESC")
     fun getAll(): Flow<List<Expense>>
 
     // @Insert: "bu nesneyi tabloya ekle". SQL'ini Room kendisi yazar.
-    // suspend: veritabanına yazmak zaman alabilir. suspend fonksiyon ekranı dondurmadan
-    //   beklemeyi sağlar ve sadece bir coroutine içinden çağrılabilir (ViewModel'de viewModelScope.launch).
-    // Long dönüş: Room'un yeni satıra verdiği id (autoGenerate). Şimdilik sadece testte kullanıyoruz.
+    // suspend: diske yazmak zaman alabilir. suspend fonksiyon, ekranı dondurmadan beklemeyi sağlar ve
+    //   sadece bir coroutine içinden çağrılabilir (ViewModel'de viewModelScope.launch ile).
+    // Long dönüş: Room'un yeni satıra verdiği id (autoGenerate). Şimdilik sadece testte kullanılıyor.
     @Insert
     suspend fun insert(expense: Expense): Long
 
-    // @Delete: "bu harcamayı tablodan sil". SQL'ini Room kendisi yazar.
-    // Room satırı PRIMARY KEY'e (id) bakarak bulur: DELETE FROM expenses WHERE id = ?
+    // @Delete: "bu harcamayı tablodan sil". Room satırı PRIMARY KEY'e (id) bakarak bulur:
+    //   DELETE FROM expenses WHERE id = ?
     // Yani verdiğimiz Expense'in sadece id'si önemli; diğer alanlara bakılmaz.
-    // suspend: insert gibi, diske yazdığı için ekranı dondurmadan arka planda çalışır.
-    // Silme bitince Room "expenses tablosu değişti" der, getAll() akışı yeni listeyi gönderir.
     @Delete
     suspend fun delete(expense: Expense)
 
-    // @Update: "bu harcamanın kayıtlı halini verdiğim yeni değerlerle değiştir". SQL'ini Room yazar.
-    // delete gibi satırı PRIMARY KEY'e (id) bakarak bulur, diğer bütün sütunları yeni değerlerle yazar:
+    // @Update: "bu harcamanın kayıtlı halini verdiğim yeni değerlerle değiştir".
+    // delete gibi satırı id'ye bakarak bulur, diğer bütün sütunları yeni değerlerle yazar:
     //   UPDATE expenses SET storeName = ?, amountInKurus = ?, date = ?, category = ?, note = ? WHERE id = ?
-    // Bu yüzden verilen Expense'in id'si eskisiyle AYNI olmalı (id = 0 verilirse hiçbir satır bulunmaz).
-    // Güncelleme bitince Room "tablo değişti" der, getAll() akışı yeni listeyi gönderir.
+    // Bu yüzden verilen Expense'in id'si eskisiyle AYNI olmalı (id = 0 verilirse hiçbir satır bulunmaz,
+    // hata da verilmez; sessizce hiçbir şey olmaz).
     @Update
     suspend fun update(expense: Expense)
 }

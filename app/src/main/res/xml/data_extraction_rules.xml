@@ -1,19 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+    data_extraction_rules.xml
+    ============================================================
+    Ne yapar:
+      Android 12 ve sonrasında (API 31+) uygulama verisinin nereye taşınabileceğini söyler:
+        - cloud-backup: Google Drive'a otomatik yedek
+        - device-transfer: eski telefondan yeni telefona doğrudan aktarım (bu dosyada yazılmamış)
+
+    Ne işe yarar:
+      cloud-backup içi boş olduğu için Android'in varsayılanı geçerli: uygulamanın dosyaları,
+      Room veritabanı (smart_expense.db) dahil, yedeklenir. Yazılmayan device-transfer için de
+      varsayılan kullanılır. Bir şeyi çıkarmak gerekirse cloud-backup içine exclude satırı eklenir.
+      Android 11 ve öncesi bu dosyaya değil backup_rules.xml dosyasına bakar.
+      Ayrıntı: https://developer.android.com/about/versions/12/backup-restore
+
+    Bu dosyayı kullanan:
+      - AndroidManifest.xml -> android:dataExtractionRules="@xml/data_extraction_rules"
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
     </cloud-backup>
-    <!--
-    <device-transfer>
-        <include .../>
-        <exclude .../>
-    </device-transfer>
-    -->
 </data-extraction-rules>

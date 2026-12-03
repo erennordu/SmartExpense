@@ -2,16 +2,15 @@
  * Formatters.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Ham değerleri insanın okuyacağı metne çeviren iki küçük fonksiyon,
- *   bir de kullanıcının yazdığı tutarı kuruşa çeviren bir fonksiyon içerir:
- *     formatAmount       -> 84750 (kuruş)      =>  "₺847,50"
- *     formatDayMonth     -> 2026-11-21 (tarih) =>  "21 Kasım"
- *     parseAmountToKurus -> "847,50" (yazı)    =>  84750 (geçersizse null)
- *     formatAmountForInput -> 84750 (kuruş)  =>  "847,50" (düzenleme formundaki tutar kutusu için)
+ *   Para ve tarih için dört küçük çeviri fonksiyonu içerir:
+ *     formatAmount         -> 84750 (kuruş)      =>  "₺847,50"   (ekranda göstermek için)
+ *     formatDayMonth       -> 2026-11-21 (tarih) =>  "21 Kasım"
+ *     parseAmountToKurus   -> "847,50" (yazı)    =>  84750       (geçersizse null)
+ *     formatAmountForInput -> 84750 (kuruş)      =>  "847,50"    (düzenleme formundaki tutar kutusu için)
  *
  * Ne işe yarar:
- *   Para ve tarih yazımı her ekranda aynı görünsün diye tek bir yerde duruyor.
- *   Biçimi değiştirmek istersek sadece bu dosyayı değiştirmemiz yeterli.
+ *   UI katmanının yardımcısı. Para ve tarih yazımı her ekranda aynı görünsün diye tek bir yerde duruyor;
+ *   biçimi değiştirmek istersek sadece bu dosyayı değiştirmemiz yeterli.
  *   Türkçe kurallar kullanılıyor: binlik ayırıcı nokta, kuruş ayırıcı virgül, ay adları Türkçe.
  *
  * Kullandığı dosyalar:
@@ -19,13 +18,13 @@
  *     Projedeki başka bir dosyaya bağlı değil.
  *
  * Bu dosyayı kullanan:
- *   - ui/home/HomeScreen.kt -> toplamı ve her kartın tutarını/tarihini yazarken
- *   - ui/addexpense/AddExpenseScreen.kt -> parseAmountToKurus, tutar kutusundaki yazıyı kuruşa çevirirken;
- *                                         formatAmountForInput, düzenlemede kutuyu eski tutarla doldururken
+ *   - ui/home/HomeScreen.kt -> formatAmount ve formatDayMonth: toplamı, kartların tutarını ve tarihini yazarken
+ *   - ui/addexpense/AddExpenseScreen.kt -> parseAmountToKurus: tutar kutusundaki yazıyı kuruşa çevirirken;
+ *                                         formatAmountForInput: düzenlemede kutuyu eski tutarla doldururken
  *   - test/.../ui/util/FormattersTest.kt -> parseAmountToKurus ve formatAmountForInput'un birim testleri
  *
- * Not: Bu dosyada sınıf yok. Fonksiyonlar dosyanın en üst seviyesinde duruyor,
- * o yüzden başka dosyalardan doğrudan formatAmount(...) diye çağrılabiliyor.
+ * Not: Bu dosyada sınıf yok. Fonksiyonlar dosyanın en üst seviyesinde (top-level) duruyor,
+ * o yüzden başka dosyalardan import edilip doğrudan formatAmount(...) diye çağrılabiliyor.
  */
 package com.eren.smartexpense.ui.util
 
@@ -35,11 +34,12 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// Türkçe biçimlendirme kuralları: ondalık ayırıcı virgül, binlik ayırıcı nokta, ay adları Türkçe.
+// Locale: dil ve ülke kuralları. "tr-TR" = Türkçe/Türkiye: ondalık ayırıcı virgül, binlik nokta,
+// ay adları Türkçe.
 private val turkishLocale: Locale = Locale.forLanguageTag("tr-TR")
 
+// Para birimini Türkiye para birimi kurallarına göre yazar ("₺" işareti, binlik nokta, kuruş virgülü).
 private val currencyFormat: NumberFormat = NumberFormat.getCurrencyInstance(turkishLocale)
-// Para Birimi Turkiye para birimi kurallarina gore yazar.
 
 // "d MMMM" kalıbı: d = gün (başına 0 koymadan), MMMM = ayın tam adı.
 private val dayMonthFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", turkishLocale)
@@ -56,6 +56,8 @@ fun formatDayMonth(date: LocalDate): String = date.format(dayMonthFormatter)
 //   \d{1,9}      -> 1 ile 9 arası rakam (TL kısmı; en fazla 999.999.999 TL, Long'a rahatça sığar)
 //   ([.,]\d+)?   -> isteğe bağlı: bir virgül ya da nokta, ardından en az bir rakam (kuruş kısmı)
 // Bu kalıba uymayanlar baştan reddedilir: "abc", "-10", "+5", "1e5", "1.250,50", 10+ basamaklı sayılar.
+// Üç tırnakla yazılan metin ham yazıdır (raw string): içindeki ters bölüler olduğu gibi kalır,
+// her birini iki kez yazmak gerekmez.
 private val amountPattern = Regex("""\d{1,9}([.,]\d+)?""")
 
 // formatAmount'ın tersi: kullanıcının yazdığı tutarı kuruşa çevirir.
@@ -66,11 +68,12 @@ fun parseAmountToKurus(text: String): Long? {
     // trim: baştaki ve sondaki boşlukları atar (" 50 " -> "50").
     val cleaned = text.trim()
 
-    // matches: metnin TAMAMI kalıba uyuyor mu? Uymuyorsa erken çıkış.
+    // matches: metnin TAMAMI kalıba uyuyor mu? Uymuyorsa hemen null dön (erken çıkış).
     if (!amountPattern.matches(cleaned)) return null
 
     // replace: Türkçede ondalık virgül, BigDecimal ise nokta bekliyor ("50,25" -> "50.25").
-    // toBigDecimal: kalıp kontrolünden geçtiği için artık kesin sayı; OrNull'a gerek yok.
+    // toBigDecimal: kesin ondalıklı sayı (Double'ın yuvarlama hataları yok). Kalıp kontrolünden geçtiği
+    //   için yazı kesin bir sayı; toBigDecimalOrNull'a gerek yok.
     // movePointRight(2): virgülü 2 basamak sağa kaydırır, yani 100 ile çarpar (50.25 -> 5025).
     // setScale(0, HALF_UP): kuruşun küsuratı olmaz, en yakın tam sayıya yuvarla (5025.5 -> 5026).
     // toLong: Expense.amountInKurus Long olduğu için. En fazla 9 basamak TL olduğundan taşma olmaz.
@@ -88,7 +91,6 @@ fun parseAmountToKurus(text: String): Long? {
 // Çünkü kutudaki yazı tekrar parseAmountToKurus'tan geçecek ve o bu işaretleri kabul etmiyor.
 /** 125050 kuruş -> "1250,50" */
 fun formatAmountForInput(amountInKurus: Long): String =
-    // toBigDecimal: kesin ondalıklı sayı (Double'ın yuvarlama hatası olmasın diye).
     // movePointLeft(2): virgülü 2 basamak sola kaydırır, yani 100'e böler (125050 -> 1250.50).
-    // toPlainString: "1250.50" yazısı (bilimsel yazım olmadan). replace: Türkçe virgül.
+    // toPlainString: "1250.50" yazısı (bilimsel yazım olmadan). replace: noktayı Türkçe virgüle çevirir.
     amountInKurus.toBigDecimal().movePointLeft(2).toPlainString().replace('.', ',')

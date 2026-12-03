@@ -2,47 +2,67 @@
  * app/build.gradle.kts  (Module :app)
  * ------------------------------------------------------------
  * Ne yapar:
- *   Uygulamanın nasıl derleneceğini Gradle'a anlatır: paket adı, hangi
- *   Android sürümlerinde çalışacağı, Compose'un açık olması ve
- *   hangi kütüphanelerin kullanılacağı.
+ *   Uygulama modülünün nasıl derleneceğini Gradle'a anlatır: paket adı, hangi Android
+ *   sürümlerinde çalışacağı, Compose'un açık olması ve hangi kütüphanelerin kullanılacağı.
+ *   Gradle: Kotlin kodunu, kaynakları (res/) ve kütüphaneleri birleştirip APK üreten araç.
  *
  * Ne işe yarar:
- *   Yeni bir kütüphane eklemek istediğimizde dependencies bölümüne bir satır yazıyoruz.
- *   Bu dosya değişince Android Studio üstte "Sync Now" gösterir, Sync yapılmadan
- *   değişiklik geçerli olmaz.
+ *   Yeni bir kütüphane eklemek için dependencies bölümüne bir satır yazıyoruz.
+ *   Bu dosya değişince Android Studio üstte "Sync Now" gösterir. Sync yapılmadan
+ *   değişiklik geçerli olmaz (o zamana kadar editör yanlış hata da gösterebilir).
  *
  * Kullandığı dosyalar:
- *   - gradle/libs.versions.toml -> libs.xxx diye yazılan her şeyin adı ve sürümü oradan geliyor
+ *   - gradle/libs.versions.toml      -> libs.xxx diye yazılan her şeyin adı ve sürümü
+ *   - build.gradle.kts (kök)         -> eklentiler orada sürümüyle tanıtılıyor, burada uygulanıyor
+ *   - src/main/keepRules/rules.keep  -> release derlemesinde R8'e verilen "bunu silme" kuralları
+ *
+ * Bu dosyayı kullanan:
+ *   - Gradle (./gradlew assembleDebug, Android Studio'daki Run ve Sync)
  *
  * Kural: Sürüm numaraları buraya yazılmaz, libs.versions.toml'da tutulur.
  */
 
-// Bu modüle hangi Gradle eklentilerinin uygulanacağı.
+// plugins: bu modüle uygulanacak Gradle eklentileri. Eklenti, Gradle'a yeni bir yetenek kazandırır.
+// alias(libs.plugins.xxx): eklentinin kimliği ve sürümü libs.versions.toml'daki [plugins] bölümünden gelir.
 plugins {
-    alias(libs.plugins.android.application) // "bu bir Android uygulaması"
-    alias(libs.plugins.kotlin.compose)      // Compose kodunu derleyebilmek için
-    alias(libs.plugins.ksp)                 // Room'un @Entity/@Dao etiketlerinden kod üretmek için
+    alias(libs.plugins.android.application) // "bu bir Android uygulaması" (APK üretilecek)
+    alias(libs.plugins.kotlin.compose)      // Compose kodunu (@Composable) derleyebilmek için
+    // KSP (Kotlin Symbol Processing): derleme sırasında kod üreten araç.
+    // Room, @Entity/@Dao etiketlerine bakıp veritabanı kodunu KSP ile kendisi yazıyor.
+    alias(libs.plugins.ksp)
 }
 
 android {
-    namespace = "com.eren.smartexpense" // R sınıfının ve kodun paket adı
+    // namespace: R sınıfının (R.string.xxx) ve kodun paket adı.
+    namespace = "com.eren.smartexpense"
+    // compileSdk: derlerken kullanılan Android sürümü. Yeni özellikleri kodda görebilmek için
+    // en yenisi seçilir.
     compileSdk {
-        version = release(37) // Derlerken kullanılan Android sürümü (en yeni özellikleri görebilmek için)
+        version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.eren.smartexpense" // Uygulamanın telefondaki ve Play Store'daki kimliği
-        minSdk = 26        // En eski desteklenen sürüm: Android 8.0. Daha eski telefonlar yükleyemez.
-        targetSdk = 37     // Uygulamanın test edilip uyumlu olduğu sürüm
+        // applicationId: uygulamanın telefondaki ve Play Store'daki kimliği. Yayından sonra değiştirilmez.
+        applicationId = "com.eren.smartexpense"
+        // minSdk: en eski desteklenen sürüm (26 = Android 8.0). Daha eski telefonlar uygulamayı yükleyemez.
+        minSdk = 26
+        // targetSdk: uygulamanın test edilip uyumlu olduğu sürüm.
+        // Android, uygulamaya bu sürümün davranış kurallarını uygular.
+        targetSdk = 37
         versionCode = 1    // Her yeni yayında artan sayı (kullanıcı görmez)
         versionName = "1.0" // Kullanıcının gördüğü sürüm adı
 
+        // Cihazda çalışan testleri (src/androidTest) başlatan araç.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // release: Play Store'a gidecek son sürüm. optimization kodu küçültüp hızlandırır.
+    // buildTypes: aynı kodun farklı derleme türleri. debug (geliştirme) varsayılan olarak var;
+    // release, Play Store'a gidecek son sürüm.
     buildTypes {
         release {
+            // optimization: R8 aracı kullanılmayan kodu siler, kalanı küçültüp hızlandırır.
+            // packageScope: bu işin hangi paketlere uygulanacağını sınırlar
+            // (Android Studio şablonundan geldi).
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -59,29 +79,33 @@ android {
     }
 }
 
-// Kullandığımız kütüphaneler.
-//   implementation            -> uygulamanın içine girer
-//   testImplementation        -> sadece bilgisayarda çalışan testler için (test/)
-//   androidTestImplementation -> sadece cihazda çalışan testler için (androidTest/)
-//   debugImplementation       -> sadece geliştirme sürümünde (Preview araçları gibi)
+// dependencies: kullandığımız kütüphaneler. Satırın başındaki kelime, kütüphanenin nereye gireceğini söyler:
+//   implementation            -> uygulamanın içine girer (APK'da yer alır)
+//   testImplementation        -> sadece bilgisayarda çalışan testler için (src/test)
+//   androidTestImplementation -> sadece cihazda/emülatörde çalışan testler için (src/androidTest)
+//   debugImplementation       -> sadece debug derlemesinde (Preview araçları gibi), release'e girmez
+//   ksp                       -> sadece derleme sırasında kod üretir, telefona gitmez
 dependencies {
-    // BOM: Compose kütüphanelerinin birbiriyle uyumlu sürümlerini tek yerden belirler.
-    // Bu yüzden aşağıdaki compose satırlarında ayrıca sürüm yok.
+    // BOM (Bill of Materials): Compose kütüphanelerinin birbiriyle uyumlu sürümlerini tek yerden belirler.
+    // platform(...) BOM'u bağlar; bu yüzden aşağıdaki compose satırlarında ayrıca sürüm yok.
     implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.activity.compose)        // setContent { } buradan
+    implementation(libs.androidx.activity.compose)        // setContent { } ve enableEdgeToEdge() buradan
     implementation(libs.androidx.compose.material3)       // Card, Text, Scaffold, MaterialTheme
-    implementation(libs.androidx.compose.material.icons.core) // Icons.Default.Add ("+" butonundaki ikon)
+    // Hazır ikonlar: Icons.Default.Add ("+" butonu), Icons.Default.Delete (çöp kutusu)
+    implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview) // @Preview
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.lifecycle.viewmodel.compose) // ViewModel (HomeViewModel için)
-    implementation(libs.androidx.lifecycle.runtime.compose)   // collectAsStateWithLifecycle (StateFlow'u ekranda dinlemek için)
-    implementation(libs.androidx.navigation.compose)          // NavHost, NavController (ana sayfa <-> form geçişi için)
+    // viewModel() fonksiyonu: MainActivity, HomeViewModel'i bununla istiyor
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    // collectAsStateWithLifecycle: StateFlow'u ekranda dinlemek için
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.navigation.compose)          // NavHost, NavController (ekranlar arası geçiş)
     implementation(libs.androidx.room.runtime)                // Room: telefondaki veritabanı
     implementation(libs.androidx.room.ktx)                    // Room ile Flow ve suspend kullanmak için
-    ksp(libs.androidx.room.compiler)                          // implementation değil ksp: sadece derlemede kod üretir, telefona gitmez
+    ksp(libs.androidx.room.compiler)                          // Room'un kod üreten kısmı (bkz. ksp)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

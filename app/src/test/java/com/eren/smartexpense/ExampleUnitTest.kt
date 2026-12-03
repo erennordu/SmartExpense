@@ -2,31 +2,35 @@
  * ExampleUnitTest.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   2 + 2'nin 4 olduğunu kontrol eden örnek bir test. Projeyle birlikte
- *   Android Studio tarafından hazır geldi, bizim kodumuzu henüz test etmiyor.
+ *   2 + 2'nin 4 olduğunu kontrol eden örnek test. Android Studio projeyi oluştururken
+ *   hazır koydu; bizim kodumuzu test etmiyor.
  *
  * Ne işe yarar:
- *   "Birim testi" (unit test) nasıl yazılır, onu gösteren bir kalıp.
- *   Bu testler telefonda değil, doğrudan bilgisayarında çalışır, o yüzden hızlıdır.
- *   Çalıştırmak için: ./gradlew test  (ya da sınıfın yanındaki yeşil ▶ simgesi)
+ *   Test altyapısının çalıştığını gösteren basit bir kontrol olarak duruyor. Bu test kırılırsa
+ *   sorun kodumuzda değil, test kurulumundadır.
+ *   Birim testi (unit test): telefonda değil, doğrudan bilgisayarda çalışan test. Android'e
+ *   ihtiyaç duymadığı için çok hızlıdır. test/ klasöründeki bütün testler böyledir.
+ *   Çalıştırmak için: ./gradlew test  (ya da sınıf adının yanındaki yeşil ▶)
  *
  * Kullandığı dosyalar:
- *   - Sadece JUnit kütüphanesi (app/build.gradle.kts'te testImplementation olarak ekli).
+ *   - JUnit kütüphanesi -> @Test, assertEquals (app/build.gradle.kts'te testImplementation)
  *
- * İleride: formatAmount'un doğru yazıp yazmadığını, toplamın doğru hesaplanıp
- * hesaplanmadığını burada test edebiliriz.
+ * Bu dosyayı kullanan:
+ *   - Uygulama kullanmıyor; sadece ./gradlew test çalıştırıyor.
+ *     Kendi kodumuzu test eden birim testleri: data/local/ConvertersTest.kt, ui/util/FormattersTest.kt
  */
 package com.eren.smartexpense
 
 import org.junit.Test
 
+// Assert.*: Assert sınıfındaki bütün kontrol fonksiyonlarını (assertEquals vb.) içeri alır.
 import org.junit.Assert.*
 
 class ExampleUnitTest {
-    // @Test: "bu fonksiyon bir test, çalıştırılınca kontrol et" demek.
+    // @Test: JUnit'e "bu fonksiyon bir test, çalıştır ve sonucu kontrol et" der.
     @Test
     fun addition_isCorrect() {
-        // assertEquals(beklenen, gerçek): ikisi aynı değilse test kırmızı (başarısız) olur.
+        // assertEquals(beklenen, gerçek): ikisi farklıysa test kırmızı (başarısız) olur.
         assertEquals(4, 2 + 2)
     }
 }

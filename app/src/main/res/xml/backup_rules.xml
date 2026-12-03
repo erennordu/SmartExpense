@@ -1,13 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older than API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+    backup_rules.xml
+    ============================================================
+    Ne yapar:
+      Android'in otomatik yedeklemesinde (Google Drive'a) uygulamanın hangi dosyalarının
+      yedekleneceğini söyler. Bu dosya Android 11 ve öncesi (API 30 ve altı) için geçerli;
+      Android 12 ve sonrası data_extraction_rules.xml dosyasına bakar.
+
+    Ne işe yarar:
+      İçi şu an boş, yani Android'in varsayılanı geçerli: uygulamanın dosyaları, Room
+      veritabanı (smart_expense.db) dahil, yedeklenir. Bir şeyi yedekten çıkarmak gerekirse
+      buraya bir exclude satırı eklenir.
+      Ayrıntı: https://developer.android.com/guide/topics/data/autobackup
+
+    Bu dosyayı kullanan:
+      - AndroidManifest.xml -> android:fullBackupContent="@xml/backup_rules"
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
 </full-backup-content>

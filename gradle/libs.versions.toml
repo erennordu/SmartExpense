@@ -1,4 +1,4 @@
-# libs.versions.toml  (Version Catalog)
+# libs.versions.toml  (Version Catalog = sürüm kataloğu)
 # ------------------------------------------------------------
 # Ne yapar:
 #   Projede kullanılan bütün kütüphanelerin ve Gradle eklentilerinin
@@ -7,12 +7,12 @@
 # Ne işe yarar:
 #   Sürümler tek yerde olduğu için güncellemek kolay. build.gradle.kts dosyaları
 #   kütüphanelere sürüm yazmadan libs.xxx diye adıyla ulaşır.
-#   Buradaki addaki tireler (-) build.gradle.kts'te noktaya (.) dönüşür:
+#   Buradaki adlardaki tireler (-) build.gradle.kts'te noktaya (.) dönüşür:
 #     androidx-lifecycle-viewmodel-compose  ->  libs.androidx.lifecycle.viewmodel.compose
 #
 # Bu dosyayı kullananlar:
-#   - app/build.gradle.kts -> dependencies ve plugins bölümleri
-#   - build.gradle.kts     -> plugins bölümü
+#   - app/build.gradle.kts -> plugins ve dependencies bölümleri
+#   - build.gradle.kts     -> plugins bölümü (eklentileri apply false ile tanıtır)
 #
 # Bu dosya değişince Gradle Sync gerekir.
 
@@ -25,13 +25,13 @@ junitVersion = "1.3.0"
 espressoCore = "3.7.0"
 lifecycleRuntimeKtx = "2.11.0" # lifecycle kütüphanelerinin ortak sürümü (ViewModel de bunu kullanıyor)
 activityCompose = "1.13.0"
-kotlin = "2.2.10"
+kotlin = "2.2.10"             # Kotlin'in sürümü; kotlin-compose eklentisi de bunu kullanıyor
 composeBom = "2026.02.01"
 navigationCompose = "2.10.2" # ekranlar arası geçiş (NavHost, NavController)
-room = "2.8.5" # telefondaki veritabanı (Room kütüphanelerinin ortak sürümü)
+room = "2.8.5" # Room kütüphanelerinin ortak sürümü (runtime, ktx, compiler aynı olmalı)
 ksp = "2.3.14" # derleme sırasında kod üreten araç (Room'un @Entity, @Dao kodlarını üretiyor)
 
-# [libraries]: kütüphaneler. group + name = kütüphanenin internetteki adresi.
+# [libraries]: kütüphaneler. group + name = kütüphanenin internetteki (Maven deposundaki) adresi.
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -43,7 +43,7 @@ androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lif
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }   # Room'un çalışan kısmı
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }           # Flow ve suspend desteği
-androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" } # kod üreten kısım (KSP kullanır)
+androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" } # kod üreten kısım (KSP ile)
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 # Aşağıdaki compose kütüphanelerinde sürüm yok, çünkü sürümü compose-bom belirliyor.
@@ -61,4 +61,3 @@ androidx-compose-material-icons-core = { group = "androidx.compose.material", na
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" } # Kotlin Symbol Processing: Room'un kodunu üretir
-

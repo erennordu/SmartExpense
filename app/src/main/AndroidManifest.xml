@@ -3,26 +3,34 @@
     AndroidManifest.xml
     ============================================================
     Ne yapar:
-      Uygulamanın kimlik kartı. Android telefona uygulamanın adını, simgesini,
-      temasını ve hangi ekranlardan oluştuğunu bu dosyadan öğrenir.
+      Uygulamanın kimlik kartı. Android, uygulamanın adını, simgesini, temasını
+      ve hangi ekranlardan (Activity) oluştuğunu bu dosyadan öğrenir.
 
     Ne işe yarar:
-      Burada tanıtılmayan bir Activity açılamaz. Ayrıca "uygulama simgesine
-      basılınca hangi ekran açılsın" bilgisi de burada (intent-filter kısmı).
-      İleride kamera ve internet izinlerini de (fiş fotoğrafı, Claude API) buraya ekleyeceğiz.
+      Burada tanıtılmayan bir Activity açılamaz. "Uygulama simgesine basılınca hangi
+      ekran açılsın" bilgisi de burada (intent-filter kısmı).
+      İleride kamera ve internet izinleri de (fiş fotoğrafı, Claude API) buraya eklenecek.
 
     Kullandığı dosyalar:
-      - res/values/strings.xml -> @string/app_name (uygulamanın adı)
-      - res/values/themes.xml  -> @style/Theme.SmartExpense (açılış teması)
-      - res/mipmap/...         -> @mipmap/ic_launcher (uygulama simgesi)
-      - MainActivity.kt        -> açılış ekranı
+      - SmartExpenseApplication.kt     -> uygulama başlarken ilk oluşturulan sınıf
+      - MainActivity.kt                -> açılış ekranı (tek Activity; diğer ekranlar Compose içinde)
+      - res/values/strings.xml         -> @string/app_name (uygulamanın adı)
+      - res/values/themes.xml          -> @style/Theme.SmartExpense (pencere teması)
+      - res/mipmap/...                 -> @mipmap/ic_launcher (uygulama simgesi)
+      - res/xml/backup_rules.xml ve data_extraction_rules.xml -> yedekleme kuralları
+
+    Bu dosyayı kullanan:
+      - Android sistemi (kurulumda ve açılışta okur); Gradle derlerken APK'nın içine koyar.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- application: uygulamanın geneline ait ayarlar -->
-    <!-- android:name: uygulama başlarken Android'in oluşturacağı sınıf (SmartExpenseApplication.kt).
-         Veritabanı ve Repository'yi tutan AppContainer orada kuruluyor. -->
+    <!-- application: uygulamanın geneline ait ayarlar.
+         name: uygulama başlarken Android'in oluşturacağı sınıf (SmartExpenseApplication.kt).
+           Veritabanını ve Repository'yi tutan AppContainer orada kuruluyor.
+         allowBackup + iki xml dosyası: Android'in otomatik yedeklemesi açık ve kuralları o dosyalarda.
+         roundIcon: yuvarlak simge isteyen telefonlar için. supportsRtl: sağdan sola yazılan diller
+           (Arapça gibi) için ekranın aynalanmasına izin verir. -->
     <application
         android:name=".SmartExpenseApplication"
         android:allowBackup="true"
@@ -33,15 +41,19 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.SmartExpense">
-        <!-- activity: uygulamadaki bir ekran. Başındaki nokta, paket adının kısaltması (com.eren.smartexpense.MainActivity). -->
-        <!-- exported="true": telefonun ana ekranı (launcher) bu Activity'yi başlatabilsin diye gerekli. -->
+        <!-- activity: uygulamadaki bir ekran. Baştaki nokta paket adının kısaltması
+             (.MainActivity = com.eren.smartexpense.MainActivity).
+             exported="true": telefonun ana ekranı (launcher) bu Activity'yi başlatabilsin diye gerekli.
+             windowSoftInputMode="adjustResize": klavye açılınca içerik, klavyeye yer açacak şekilde
+             yeniden yerleşir (ekran kaydırılmaz). MainActivity enableEdgeToEdge() kullandığı için
+             klavye boşluğunu asıl Compose tarafı (inset'ler) hesaplıyor. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
             android:theme="@style/Theme.SmartExpense"
             android:windowSoftInputMode="adjustResize">
-            <!-- Bu iki satır birlikte "simgeye basılınca bu ekran açılsın" anlamına geliyor. -->
+            <!-- MAIN + LAUNCHER birlikte: "simgeye basılınca bu ekran açılsın" demek. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
