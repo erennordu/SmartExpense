@@ -1,0 +1,89 @@
+/*
+ * ReceiptParserTest.kt
+ * ------------------------------------------------------------
+ * Ne yapar:
+ *   data/receipt/ReceiptParser.kt içindeki parseReceiptJson fonksiyonunu dener: Claude'dan gelebilecek
+ *   farklı JSON cevaplarını verip doğru ScannedReceipt paketinin çıktığını kontrol eder.
+ *
+ * Ne işe yarar:
+ *   Claude'a gerçek bir istek atmadan (API anahtarı ve internet olmadan) cevabı çözen kodun doğru
+ *   çalıştığını birkaç saniyede gösterir. Claude bazen beklemediğimiz şekilde yazabilir
+ *   ("1.250,00", "₺45,90", boş mağaza adı); bu testler o durumlarda uygulamanın çökmediğini kanıtlar.
+ *
+ * Kullandığı dosyalar:
+ *   - main/.../data/receipt/ReceiptParser.kt   -> test edilen parseReceiptJson (aynı paket, import gerekmiyor)
+ *   - main/.../data/receipt/ScannedReceipt.kt  -> beklenen sonuç paketi
+ *   - main/.../data/model/Category.kt          -> kategoriler
+ *
+ * Bu dosyayı kullanan:
+ *   - Uygulama kullanmıyor. Sadece ./gradlew test (ya da yeşil ▶) çalıştırıyor.
+ */
+package com.eren.smartexpense.data.receipt
+
+import com.eren.smartexpense.data.model.Category
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.time.LocalDate
+
+class ReceiptParserTest {
+
+    // Üç tırnak ("""...""") ham yazı (raw string): içindeki çift tırnaklar için \" yazmak gerekmiyor.
+    // JSON'da her şey çift tırnaklı olduğu için okunması çok daha kolay.
+
+    @Test
+    fun `tam fiş okunur`() {
+        // Her alan dolu: hepsi doğru tipe çevrilmeli ("245.90" -> 24590 kuruş, "2026-12-03" -> tarih).
+        assertEquals(
+            ScannedReceipt("Migros", 24_590L, LocalDate.of(2026, 12, 3), Category.GROCERY),
+            parseReceiptJson("""{"storeName":"Migros","total":"245.90","date":"2026-12-03","category":"GROCERY"}"""),
+        )
+    }
+
+    @Test
+    fun `okunamayan tarih null kalır`() {
+        // Eren'in örneği: tarih okunamamış (null), diğerleri dolu.
+        assertEquals(
+            ScannedReceipt("A101", 8_950L, null, Category.GROCERY),
+            parseReceiptJson("""{"storeName":"A101","total":"89.50","date":null,"category":"GROCERY"}"""),
+        )
+    }
+
+    @Test
+    fun `null alanlar null kalır`() {
+        assertEquals(
+            ScannedReceipt(null, null, null, null),
+            parseReceiptJson("""{"storeName":null,"total":null,"date":null,"category":null}"""),
+        )
+    }
+
+    @Test
+    fun `bozuk değerler null olur, bilinmeyen kategori OTHER olur`() {
+        // Boşluktan ibaret mağaza adı, harf olan tutar, yanlış biçimli tarih -> null.
+        // Listemizde olmayan kategori ("PETS") -> çökmek yerine "Diğer".
+        assertEquals(
+            ScannedReceipt(null, null, null, Category.OTHER),
+            parseReceiptJson("""{"storeName":"   ","total":"abc","date":"03.12.2026","category":"PETS"}"""),
+        )
+    }
+
+    @Test
+    fun `Türkçe yazılmış toplam da okunur`() {
+        // Claude'a "nokta ile yaz" diyeceğiz ama yine de Türkçe biçimde yazabilir.
+        // ?. : sonuç null ise hata vermeden null ver (paket yoksa amountInKurus'a bakma).
+        assertEquals(125_000L, parseReceiptJson("""{"total":"1.250,00"}""")?.amountInKurus)
+        assertEquals(4_590L, parseReceiptJson("""{"total":"₺45,90"}""")?.amountInKurus)
+        assertNull(parseReceiptJson("""{"total":"0"}""")?.amountInKurus) // ₺0'lık harcama olmaz
+    }
+
+    @Test
+    fun `mağaza adının boşlukları atılır`() {
+        assertEquals("A101", parseReceiptJson("""{"storeName":"  A101 "}""")?.storeName)
+    }
+
+    @Test
+    fun `JSON olmayan cevap null döner`() {
+        // Claude düz yazı gönderirse: paket yok (null). Uygulama "fiş okunamadı" diyecek.
+        assertNull(parseReceiptJson("Merhaba, fişi okuyamadım"))
+    }
+}

@@ -1,0 +1,81 @@
+/*
+ * ReceiptParser.kt
+ * ------------------------------------------------------------
+ * Ne yapar:
+ *   Claude'un fiş cevabını (JSON yazısı) çözer ve ScannedReceipt paketine çevirir:
+ *     {"storeName":"Migros","total":"245.90","date":"2026-12-03","category":"GROCERY"}
+ *       -> ScannedReceipt("Migros", 24590, 2026-12-03, Category.GROCERY)
+ *
+ * Ne işe yarar:
+ *   JSON sadece bir yazıdır; Kotlin onu kendiliğinden nesne olarak tanımaz. Bu dosya yazıyı parçalarına
+ *   ayırır (buna "parse etmek" denir) ve her parçayı doğru tipe çevirir. Claude bir alanı bulamadıysa
+ *   ya da garip yazdıysa o alan null olur; uygulama çökmez, kullanıcı formda kendisi tamamlar.
+ *
+ * Kullandığı dosyalar:
+ *   - data/receipt/ScannedReceipt.kt -> sonucun konduğu paket
+ *   - data/model/Category.kt         -> kategori listesi
+ *   - ui/util/Formatters.kt          -> parseAmountToKurus: "245.90" -> 24590 (formdaki tutar kuralının aynısı)
+ *   - Jackson kütüphanesi (Claude kütüphanesiyle birlikte geldi) -> JSON yazısını okumak için
+ *
+ * Bu dosyayı kullananlar:
+ *   - test/.../data/receipt/ReceiptParserTest.kt -> birim testleri
+ *   - (ileride) data/receipt/ClaudeReceiptScanner.kt -> Claude'un cevabını bu fonksiyona verecek
+ */
+package com.eren.smartexpense.data.receipt
+
+import com.eren.smartexpense.data.model.Category
+import com.eren.smartexpense.ui.util.parseAmountToKurus
+import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.ObjectMapper
+import java.time.LocalDate
+
+// ObjectMapper: Jackson'ın JSON okuyan/yazan ana sınıfı. Bir kez oluşturup hep aynısını kullanıyoruz
+// (her çağrıda yenisini oluşturmak gereksiz yere yavaş olurdu).
+private val objectMapper = ObjectMapper()
+
+/** Claude'un JSON cevabını ScannedReceipt'e çevirir. Yazı bir JSON nesnesi değilse null döner. */
+fun parseReceiptJson(json: String): ScannedReceipt? {
+    // 1) Yazıyı oku. readTree, JSON'u bir "ağaca" çevirir: ağaçtaki her dal bir alan ("storeName" gibi).
+    //    runCatching { }: içindeki kod hata fırlatırsa (yazı JSON değilse) çökmek yerine hatayı yakalar.
+    //    getOrNull(): hata olduysa null ver. ?: return null -> null geldiyse fonksiyondan hemen çık.
+    val tree = runCatching { objectMapper.readTree(json) }.getOrNull() ?: return null
+
+    // JSON geçerli ama { } paketi değilse (ör. sadece "123" ya da bir liste) de fiş sayılmaz.
+    if (!tree.isObject) return null
+
+    // 2) Alanları tek tek çek ve temizle. textField aşağıda: yazı yoksa ya da boşsa null verir.
+    val storeName = tree.textField("storeName")
+
+    // 3) Her alanı kendi tipine çevir.
+    // Tutar: "₺" ve "TL" işaretlerini, boşlukları at; kalanı formdaki tutar kuralıyla kuruşa çevir.
+    // ?.let { }: değer null değilse süslü parantezin içini çalıştır, null ise null bırak.
+    // Böylece "1.250,00" (Türkçe) de "1250.00" da doğru okunur; "abc" ya da "0" null olur.
+    val amountInKurus = tree.textField("total")?.let { total ->
+        parseAmountToKurus(total.replace("₺", "").replace("TL", "").replace(" ", ""))
+    }
+
+    // Tarih: "2026-12-03" biçimini LocalDate'e çevir. Biçim yanlışsa (ör. "03.12.2026")
+    // LocalDate.parse hata fırlatır; runCatching onu yakalar ve tarih null olur.
+    val date = tree.textField("date")?.let { text -> runCatching { LocalDate.parse(text) }.getOrNull() }
+
+    // Kategori: Claude'dan Category'deki adlardan biri gelmeli ("GROCERY", "FOOD"...).
+    // entries: enum'daki bütün değerlerin listesi. find: adı eşleşen ilkini bulur, yoksa null.
+    // Listemizde olmayan bir ad gelirse (ör. "PETS") çökmek yerine "Diğer" (OTHER) kullan.
+    // Hiç kategori yoksa (null) null kalır; form o zaman kendi varsayılanını kullanır.
+    val category = tree.textField("category")?.let { name ->
+        Category.entries.find { it.name == name } ?: Category.OTHER
+    }
+
+    // 4) Hepsini pakete koy.
+    return ScannedReceipt(storeName, amountInKurus, date, category)
+}
+
+// Uzantı fonksiyonu (extension function): JsonNode sınıfına dışarıdan yeni bir fonksiyon ekler.
+// Sanki Jackson'ın kendi fonksiyonuymuş gibi tree.textField("...") diye çağırabiliyoruz.
+// Alan hiç yoksa, null ise ya da yazı değilse -> null. Yazıysa baştaki/sondaki boşlukları atar;
+// geriye bir şey kalmadıysa ("   ") -> null.
+private fun JsonNode.textField(name: String): String? {
+    val node = get(name) ?: return null           // alan hiç yoksa
+    if (!node.isTextual) return null               // null ya da sayı gibi yazı olmayan bir değerse
+    return node.asText().trim().ifBlank { null }   // ifBlank: yazı boşsa süslü parantezdekini ver
+}
