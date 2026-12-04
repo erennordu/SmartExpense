@@ -3,8 +3,8 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Uygulama simgesine dokunulduğunda Android'in ilk başlattığı yer burası.
- *   onCreate içinde temayı kuruyor ve üç adresi (ana sayfa, harcama ekleme formu, harcama
- *   düzenleme formu) NavHost ile birbirine bağlıyor. Hangi ekranın görüneceğine NavHost karar veriyor.
+ *   onCreate içinde temayı kuruyor ve dört adresi (ana sayfa, harcama ekleme formu, harcama
+ *   düzenleme formu, aylık özet) NavHost ile birbirine bağlıyor. Hangi ekranın görüneceğine NavHost karar veriyor.
  *
  * Ne işe yarar:
  *   Uygulamanın giriş kapısı ve ekranların "trafik polisi". Kendisi bir şey hesaplamıyor,
@@ -16,6 +16,9 @@
  *   - ui/home/HomeScreen.kt             -> "home" adresindeki ekran (ana sayfa)
  *   - ui/addexpense/AddExpenseScreen.kt -> "add_expense" (boş form) ve "edit_expense/{expenseId}"
  *                                          (dolu form) adreslerindeki ekran
+ *   - ui/summary/SummaryScreen.kt       -> "summary" adresindeki ekran (aylık özet, halka grafik)
+ *   - ui/summary/SummaryViewModel.kt    -> viewModel(factory = SummaryViewModel.Factory) ile "summary" adresinin içinde istenir;
+ *                                          uiState SummaryScreen'e gider, previousMonth / nextMonth ok butonlarına bağlanır
  *   - ui/home/HomeViewModel.kt          -> viewModel(factory = HomeViewModel.Factory) ile istenir;
  *                                          uiState ana sayfaya gider, addExpense / updateExpense /
  *                                          deleteExpense formdan ve ana sayfadan gelen istekleri alır
@@ -29,17 +32,20 @@
  *   - activity-compose kütüphanesi      -> galeri (PickVisualMedia) ve kamera (TakePicture) sonuç alıcıları, BackHandler
  *   - navigation-compose kütüphanesi    -> NavHost, composable, rememberNavController, navArgument
  *   - material-icons-core kütüphanesi   -> "+" butonundaki ve "Elle gir" ikonu (Icons.Default.Add / Edit)
- *   - res/drawable/ic_photo_camera.xml, ic_photo_library.xml -> menüdeki kamera ve galeri ikonları
+ *   - res/drawable/ic_photo_camera.xml, ic_photo_library.xml -> menüdeki kamera ve galeri ikonları;
+ *                                          ic_pie_chart.xml -> ana sayfa üst çubuğundaki "Aylık özet" butonu
  *                                          (büyük material-icons-extended yerine kendi vector drawable'larımız)
  *   - res/values/strings.xml            -> home_add_expense_description ("+" butonunun ekran okuyucudaki adı),
- *                                          add_menu_camera / add_menu_gallery / add_menu_manual (menü yazıları)
+ *                                          add_menu_camera / add_menu_gallery / add_menu_manual (menü yazıları),
+ *                                          app_name (ana sayfa üst çubuğunun başlığı), summary_open_description (özet butonunun adı)
  *
  * Bu dosyayı kullanan:
  *   - AndroidManifest.xml -> MainActivity'yi "uygulama açılınca bu çalışsın" diye tanıtıyor
  *
  * Veri yolu: Room (ExpenseDao.getAll) -> ExpenseRepository -> HomeViewModel (uiState) -> MainActivity
  *            -> HomeScreen
- * Gezinme:   "+" -> alttan 3 seçenekli menü açılır:
+ * Gezinme:   üst çubuktaki pasta ikonu -> navigate("summary") -> aylık özet; geri oku -> popBackStack() -> ana sayfa
+ *            "+" -> alttan 3 seçenekli menü açılır:
  *              "Elle gir"      -> scanViewModel.reset() -> navigate("add_expense") -> boş form
  *              "Galeriden seç" -> galeri açılır -> fotoğraf seçilince scanViewModel.scan(uri) -> navigate("add_expense")
  *              "Fotoğraf çek"  -> kamera açılır -> çekim onaylanınca scanViewModel.scan(uri) -> navigate("add_expense")
@@ -83,8 +89,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -106,6 +114,8 @@ import com.eren.smartexpense.ui.addexpense.AddExpenseScreen
 import com.eren.smartexpense.ui.home.HomeScreen
 import com.eren.smartexpense.ui.home.HomeViewModel
 import com.eren.smartexpense.ui.scan.ReceiptScanViewModel
+import com.eren.smartexpense.ui.summary.SummaryScreen
+import com.eren.smartexpense.ui.summary.SummaryViewModel
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
 import java.io.File
 
@@ -117,6 +127,7 @@ import java.io.File
 private object Routes {
     const val HOME = "home"               // ana sayfa
     const val ADD_EXPENSE = "add_expense" // harcama ekleme sayfası
+    const val SUMMARY = "summary"         // aylık özet sayfası
 
     // Düzenleme adresi bir PARAMETRE taşıyor: hangi harcamanın düzenleneceği (id'si).
     // Web adreslerine benziyor: "edit_expense/5" -> 5 numaralı harcamayı düzenle.
@@ -213,6 +224,30 @@ class MainActivity : ComponentActivity() {
                         // Scaffold bunu hesaplayıp bize veriyor.
                         Scaffold(
                             modifier = Modifier.fillMaxSize(),
+                            // topBar: Scaffold'un üst yuvası. TopAppBar'ın solunda uygulama adı,
+                            // sağındaki "actions" yuvasında ikon butonlar durur.
+                            // (TopAppBar da "deneysel" işaretli; onCreate'in başındaki @OptIn bunu da kapsıyor.)
+                            topBar = {
+                                TopAppBar(
+                                    title = { Text(stringResource(R.string.app_name)) },
+                                    actions = {
+                                        // IconButton: dokunulabilir ikon. Özet ekranına gider.
+                                        // Çift dokunma koruması: sadece hâlâ ana sayfadaysak gez.
+                                        IconButton(
+                                            onClick = {
+                                                if (navController.currentDestination?.route == Routes.HOME) {
+                                                    navController.navigate(Routes.SUMMARY)
+                                                }
+                                            },
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_pie_chart),
+                                                contentDescription = stringResource(R.string.summary_open_description),
+                                            )
+                                        }
+                                    },
+                                )
+                            },
                             // floatingActionButton: Scaffold'un sağ alt köşe yuvası. Buraya koyduğumuz buton
                             // listenin üstünde "yüzer", liste kaysa da yerinden oynamaz.
                             floatingActionButton = {
@@ -347,6 +382,21 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.padding(innerPadding),
                             )
                         }
+                    }
+
+                    // ---------- Adres 4: aylık özet ----------
+                    composable(Routes.SUMMARY) {
+                        // ViewModel bu adresin İÇİNDE isteniyor: özet ekranı kapanınca (geri) ViewModel de silinir,
+                        // tekrar açınca yine bu aydan başlar. Ana sayfanın ViewModel'i ise NavHost'un dışında yaşıyor.
+                        val summaryViewModel: SummaryViewModel = viewModel(factory = SummaryViewModel.Factory)
+                        val summaryState by summaryViewModel.uiState.collectAsStateWithLifecycle()
+                        SummaryScreen(
+                            uiState = summaryState,
+                            onPreviousMonth = summaryViewModel::previousMonth,
+                            onNextMonth = summaryViewModel::nextMonth,
+                            onBack = { navController.popBackStack() },
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     }
 
                     // ---------- Adres 3: harcama düzenleme formu ----------

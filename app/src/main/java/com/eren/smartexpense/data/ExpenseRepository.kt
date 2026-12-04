@@ -22,6 +22,7 @@
  * Bu dosyayı kullananlar:
  *   - AppContainer.kt          -> uygulama için bir tane oluşturup saklar
  *   - ui/home/HomeViewModel.kt -> listeyi buradan dinler; ekle / sil / güncelle isteklerini buraya verir
+ *   - ui/summary/SummaryViewModel.kt -> expenses akışını dinler; seçili ayın özetini çıkarır
  */
 package com.eren.smartexpense.data
 

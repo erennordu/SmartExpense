@@ -2,13 +2,14 @@
  * Formatters.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Para ve tarih için altı küçük fonksiyon içerir:
+ *   Para ve tarih için yedi küçük fonksiyon içerir:
  *     formatAmount         -> 84750 (kuruş)      =>  "₺847,50"   (ekranda göstermek için)
  *     formatDayMonth       -> 2026-11-21 (tarih) =>  "21 Kasım"
  *     formatFullDate       -> 2026-12-03 (tarih) =>  "3 Aralık 2026" (formdaki tarih alanı için)
  *     parseAmountToKurus   -> "847,50" (yazı)    =>  84750       (geçersizse null; "1.250" = bin iki yüz elli)
  *     isAmountIncomplete   -> "50," (yazı)       =>  true        (yazılmaya devam ediyor, hata gösterme)
  *     formatAmountForInput -> 84750 (kuruş)      =>  "847,50"    (düzenleme formundaki tutar kutusu için)
+ *     formatMonthYear      -> 2026-12 (ay)       =>  "Aralık 2026" (aylık özet ekranının ay başlığı)
  *
  * Ne işe yarar:
  *   UI katmanının yardımcısı. Para ve tarih yazımı her ekranda aynı görünsün diye tek bir yerde duruyor;
@@ -21,6 +22,7 @@
  *
  * Bu dosyayı kullanan:
  *   - ui/home/HomeScreen.kt -> formatAmount ve formatDayMonth: toplamı, kartların tutarını ve tarihini yazarken
+ *   - ui/summary/SummaryScreen.kt -> formatAmount: toplam ve kategori tutarları; formatMonthYear: ay başlığı
  *   - ui/addexpense/AddExpenseScreen.kt -> parseAmountToKurus: tutar kutusundaki yazıyı kuruşa çevirirken;
  *                                         isAmountIncomplete: yarım yazılmış tutarda hatayı gizlerken;
  *                                         formatAmountForInput: düzenlemede kutuyu eski tutarla doldururken;
@@ -36,6 +38,7 @@ package com.eren.smartexpense.ui.util
 import java.math.RoundingMode
 import java.text.NumberFormat
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -52,6 +55,10 @@ private val dayMonthFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("
 // "d MMMM yyyy" kalıbı: yyyy = dört haneli yıl. Tarih seçici alanında yıl da görünsün diye.
 private val fullDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", turkishLocale)
 
+// "LLLL yyyy" kalıbı: LLLL = ayın tek başına yazılan adı (Aralık), yyyy = yıl.
+// MMMM yerine LLLL: bazı dillerde ay adı cümle içinde ve tek başına farklı yazılır; başlıkta tek başına yazılanı isteriz.
+private val monthYearFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("LLLL yyyy", turkishLocale)
+
 // Kuruşu TL'ye çevirmek için 100'e bölüyoruz.
 // 100 değil 100.0 yazmamızın sebebi: iki tam sayı bölünürse küsurat atılır (23425 / 100 = 234 olurdu).
 /** 84750 kuruş -> "₺847,50" */
@@ -62,6 +69,13 @@ fun formatDayMonth(date: LocalDate): String = date.format(dayMonthFormatter)
 
 /** 2026-12-03 -> "3 Aralık 2026" */
 fun formatFullDate(date: LocalDate): String = date.format(fullDateFormatter)
+
+// YearMonth'u da (gün yok) aynı formatter ile yazabiliriz. Türkçe ay adları zaten büyük harfle başlar;
+// yine de ilk harfi Türkçe kurallarıyla büyütüyoruz ki Java'nın sürümüne göre sonuç değişmesin
+// (Türkçede "i" büyüyünce "İ" olur, bu yüzden turkishLocale veriyoruz).
+/** 2026-12 -> "Aralık 2026" */
+fun formatMonthYear(month: YearMonth): String =
+    month.format(monthYearFormatter).replaceFirstChar { it.titlecase(turkishLocale) }
 
 // Tutarın iki kabul edilen şekli var (Regex = düzenli ifade, metnin "şekli" için bir kural).
 // Üç tırnakla yazılan metin ham yazıdır (raw string): içindeki ters bölüler olduğu gibi kalır.

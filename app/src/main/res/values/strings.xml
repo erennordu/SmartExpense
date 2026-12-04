@@ -17,7 +17,9 @@
       - data/model/Category.kt            -> category_... (kategori adları)
       - ui/home/HomeScreen.kt             -> home_... (ana sayfa yazıları), delete_dialog_... (silme onayı)
       - MainActivity.kt                   -> home_add_expense_description ("+" butonu orada çiziliyor),
-                                             add_menu_... ("+" a basınca açılan 3 seçenekli menü)
+                                             add_menu_... ("+" a basınca açılan 3 seçenekli menü),
+                                             summary_open_description (ana sayfadaki "Aylık özet" ikon butonu)
+      - ui/summary/SummaryScreen.kt       -> summary_... (aylık özet ekranı)
       - ui/addexpense/AddExpenseScreen.kt -> add_expense_... (harcama formu), edit_expense_title
 
     Kural: Aynı name iki kez kullanılamaz, yoksa "Duplicate resources" hatası çıkar.
@@ -83,4 +85,18 @@
     <string name="scan_error_invalid_key">Claude API anahtarı geçersiz.</string>
     <string name="scan_error_network">İnternet bağlantısı yok. Tekrar dene ya da elle gir.</string>
     <string name="scan_error_unreadable">Fiş okunamadı. Bilgileri elle girebilirsin.</string>
+
+    <!-- Aylık özet (SummaryScreen) ve ana sayfadaki özet butonu (MainActivity) -->
+    <string name="summary_title">Özet</string>
+    <!-- Ekranda görünmez; TalkBack ikon butonlarını ve grafiği bu sözlerle okur. -->
+    <string name="summary_open_description">Aylık özet</string>
+    <string name="summary_back_description">Geri</string>
+    <string name="summary_previous_month_description">Önceki ay</string>
+    <string name="summary_next_month_description">Sonraki ay</string>
+    <string name="summary_chart_description">Kategorilere göre harcama grafiği</string>
+    <!-- %1$s = biçimlenmiş tutar. Sonuç örneği: "Toplam: ₺2.000,00" -->
+    <string name="summary_total">Toplam: %1$s</string>
+    <string name="summary_empty">Bu ay harcama yok</string>
+    <!-- %%: yüzde işaretinin kendisi (tek % biçim komutu sayılır). %1$d = tam sayı. Sonuç örneği: "%75" -->
+    <string name="summary_percent">%%%1$d</string>
 </resources>

@@ -23,6 +23,7 @@
  *   - data/SampleData.kt                -> Preview (önizleme) için örnek harcamalar
  *   - ui/home/HomeUiState.kt            -> ekranda gösterilecek harcama listesi
  *   - ui/home/HomeViewModel.kt          -> ekle / sil / güncelle isteklerini Repository'ye iletir
+ *   - ui/summary/MonthlySummary.kt      -> aylık özeti hesaplarken tarih, tutar ve kategoriyi okur
  *   - ui/home/HomeScreen.kt             -> listeyi ve kartları çizer
  *   - ui/addexpense/AddExpenseScreen.kt -> formdan yeni Expense oluşturur ya da var olanı düzenler
  *   - MainActivity.kt                   -> düzenlenecek harcamayı id'sine göre listede bulur

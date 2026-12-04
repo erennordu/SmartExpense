@@ -7,6 +7,7 @@
  *     Farklı girdiler verip sonucun beklediğimiz gibi olup olmadığını kontrol ederiz.
  *   - formatAmountForInput: kuruşu düzenleme formundaki kutu için yazıya çevirir ("45,90").
  *   - formatFullDate: tarihi yıl dahil Türkçe yazar ("3 Aralık 2026").
+ *   - formatMonthYear: ayı Türkçe yazar ("Aralık 2026"; aylık özet başlığı için).
  *
  * Ne işe yarar:
  *   Fonksiyonu her değiştirdiğimizde emülatörü açıp elle denemek yerine
@@ -28,6 +29,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.time.YearMonth
 
 class FormattersTest {
 
@@ -166,5 +168,11 @@ class FormattersTest {
     fun `tarih yıl dahil Türkçe yazılır`() {
         // formatDayMonth yılı yazmaz; tarih seçici alanında yıl da görünmeli.
         assertEquals("3 Aralık 2026", formatFullDate(LocalDate.of(2026, 12, 3)))
+    }
+
+    @Test
+    fun `month and year are written in Turkish with capital letter`() {
+        assertEquals("Aralık 2026", formatMonthYear(YearMonth.of(2026, 12)))
+        assertEquals("Ocak 2027", formatMonthYear(YearMonth.of(2027, 1)))
     }
 }

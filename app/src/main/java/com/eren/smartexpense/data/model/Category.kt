@@ -19,6 +19,9 @@
  *   - data/SampleData.kt                -> örnek harcamalara kategori verir
  *   - ui/home/HomeScreen.kt             -> kartta kategori adını gösterir (expense.category.labelRes)
  *   - ui/addexpense/AddExpenseScreen.kt -> Category.entries ile her kategori için bir seçim çipi çizer
+ *   - ui/summary/MonthlySummary.kt      -> harcamaları kategoriye göre gruplar
+ *   - ui/summary/CategoryColors.kt      -> her kategoriye sabit bir renk verir
+ *   - ui/summary/SummaryScreen.kt       -> listede kategori adını gösterir (labelRes)
  *   - androidTest/.../ExpenseDaoTest.kt -> test harcamalarına kategori verir
  *
  * Yeni kategori eklemek için: buraya bir satır, strings.xml'e bir satır.
