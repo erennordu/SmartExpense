@@ -112,7 +112,7 @@ class SummaryScreenTest {
             .assertIsDisplayed()
         // Ulaşım geçen ay yoktu: fark yerine "Yeni".
         composeRule.onNodeWithText(context.getString(R.string.summary_new)).assertIsDisplayed()
-        // Toplam: 1000 -> 2200, fark +1200 (iki kez görünebilir: sadece üstteki satırı kontrol ediyoruz).
+        // Toplam: 1000 -> 2200, fark +1200 ("Geçen aya göre" önekli toplam satırı ekranda tek kez geçer).
         composeRule.onNodeWithText(
             context.getString(
                 R.string.summary_compare,
