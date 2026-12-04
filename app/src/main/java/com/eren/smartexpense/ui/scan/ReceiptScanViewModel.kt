@@ -21,7 +21,7 @@
  *
  * Bu dosyayı kullanan(lar):
  *   - ui/scan/ScanErrorMessageTest.kt (test) -> scanErrorMessage'ı kontrol eder
- *   - (ileride) MainActivity ve tarama ekranları -> viewModel(factory = ReceiptScanViewModel.Factory)
+ *   - MainActivity.kt -> viewModel(factory = ReceiptScanViewModel.Factory) ile alır; scan'i çağırır, state'i forma verir
  */
 package com.eren.smartexpense.ui.scan
 
@@ -50,16 +50,21 @@ import kotlinx.coroutines.withContext
 // Hata -> mesaj eşlemesi. Sınıfın dışında (top-level) tanımlı: ViewModel olmadan, Android olmadan
 // test edilebilsin diye. Dönen Int bir strings.xml kaynağının numarasıdır (@StringRes).
 @StringRes
-fun scanErrorMessage(error: Throwable): Int = when (error) {
-    // when: "şuysa şunu yap" listesi. ReceiptScanException sealed olduğu için 4 türü de yazdık;
-    // biri eksik kalsa derleyici (başka bir sınıf eklenirse) bizi uyarırdı.
-    is ReceiptScanException.NoApiKey -> R.string.scan_error_no_key
-    is ReceiptScanException.InvalidKey -> R.string.scan_error_invalid_key
-    is ReceiptScanException.Network -> R.string.scan_error_network
-    is ReceiptScanException.Unreadable -> R.string.scan_error_unreadable
-    // Beklenmeyen her hata (ör. resim açılamadı) için genel mesaj.
-    else -> R.string.scan_error_unreadable
-}
+fun scanErrorMessage(error: Throwable): Int =
+    if (error is ReceiptScanException) {
+        // when: "şuysa şunu yap" listesi. Burada error artık bir ReceiptScanException (sealed), ve
+        // bu when'de "else" YOK: 4 türün hepsi yazılmak zorunda. İleride beşinci bir tür eklenir de
+        // buraya yazılmazsa derleyici hata verir ("when must be exhaustive"); sessizce yanlış mesaj çıkmaz.
+        when (error) {
+            is ReceiptScanException.NoApiKey -> R.string.scan_error_no_key
+            is ReceiptScanException.InvalidKey -> R.string.scan_error_invalid_key
+            is ReceiptScanException.Network -> R.string.scan_error_network
+            is ReceiptScanException.Unreadable -> R.string.scan_error_unreadable
+        }
+    } else {
+        // Bizim türümüz olmayan beklenmeyen her hata (ör. resim açılamadı) için genel mesaj.
+        R.string.scan_error_unreadable
+    }
 
 class ReceiptScanViewModel(
     private val scanner: ReceiptScanner,

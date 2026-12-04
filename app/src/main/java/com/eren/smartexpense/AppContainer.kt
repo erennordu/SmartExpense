@@ -23,6 +23,7 @@
  * Bu dosyayı kullananlar:
  *   - SmartExpenseApplication.kt -> uygulama açılınca bir tane AppContainer oluşturur
  *   - ui/home/HomeViewModel.kt   -> Factory içinde application.container.expenseRepository'yi alır
+ *   - ui/scan/ReceiptScanViewModel.kt -> Factory içinde receiptScanner ve imageLoader'ı alır
  */
 package com.eren.smartexpense
 

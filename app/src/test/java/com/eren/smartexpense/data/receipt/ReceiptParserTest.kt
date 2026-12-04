@@ -86,4 +86,25 @@ class ReceiptParserTest {
         // Claude düz yazı gönderirse: paket yok (null). Uygulama "fiş okunamadı" diyecek.
         assertNull(parseReceiptJson("Merhaba, fişi okuyamadım"))
     }
+
+    // Sabit "bugün": testler gerçek tarihe bağlı olmasın.
+    private val fixedToday = LocalDate.of(2026, 12, 4)
+
+    @Test
+    fun `çok eski yıl null olur`() {
+        // "0026-12-03": LocalDate kabul eder ama takvim penceresini çökertir; makul aralık dışı.
+        assertNull(parseReceiptJson("""{"date":"0026-12-03"}""", fixedToday)?.date)
+    }
+
+    @Test
+    fun `bir yıl sonrası null olur`() {
+        assertNull(parseReceiptJson("""{"date":"2027-12-04"}""", fixedToday)?.date)
+    }
+
+    @Test
+    fun `bugün ve yarın kabul edilir`() {
+        assertEquals(fixedToday, parseReceiptJson("""{"date":"2026-12-04"}""", fixedToday)?.date)
+        assertEquals(fixedToday.plusDays(1), parseReceiptJson("""{"date":"2026-12-05"}""", fixedToday)?.date)
+        assertNull(parseReceiptJson("""{"date":"2026-12-06"}""", fixedToday)?.date)
+    }
 }

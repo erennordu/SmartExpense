@@ -10,7 +10,7 @@
  *   "Tarih" kutusuna dokununca takvim penceresi (DatePickerDialog) açılır; seçilen gün kaydedilir.
  *   Fiş okuma durumunu (scanState) gösterir: okunurken "Fiş okunuyor…" yazısı ve dönen çember,
  *   hata olursa kırmızı mesaj, başarılı olursa fişten okunan değerlerle kutuları BİR KEZ doldurur
- *   (sonra kullanıcı düzeltirse ezmez; telefon döndürülünce de geri doldurmaz).
+ *   (okunurken kullanıcı mağaza ya da tutar yazdıysa onları ezmez; sonra düzeltirse de ezmez; telefon döndürülünce de geri doldurmaz).
  *   Yazılanları ekranın kendi hafızasında (rememberSaveable) tutar; telefon yan çevrilince silinmez.
  *   Mağaza boşsa ya da tutar geçersizse "Kaydet" basılamaz. Geçersiz tutarda kutu kırmızı olur
  *   ve altında açıklama çıkar.
@@ -40,7 +40,8 @@
  *                        ve ana sayfaya geri döner.
  *                     -> "edit_expense/{expenseId}" adresinde expenseToEdit ile dolu çizer. onSave'de
  *                        HomeViewModel.updateExpense çağrılır ve ana sayfaya geri dönülür.
- *                     (scanState'i bağlama işi sonraki adımda yapılacak; şimdilik hep Idle.)
+ *                     -> "add_expense" adresinde ReceiptScanViewModel'in canlı scanState'ini de verir;
+ *                        düzenleme adresinde scanState verilmez (varsayılan Idle).
  */
 package com.eren.smartexpense.ui.addexpense
 
@@ -123,7 +124,7 @@ fun AddExpenseScreen(
     // = null: varsayılan değer. "+" ile açarken bu parametreyi hiç yazmamıza gerek kalmaz.
     expenseToEdit: Expense? = null,
     // Fiş okumanın durumu (ReceiptScanViewModel verir). Varsayılan Idle: fiş okuma yok, form eskisi gibi.
-    // En sonda durması MainActivity'nin bu parametreyi yazmadan çalışmaya devam etmesini sağlar.
+    // Varsayılan değeri (= Idle) olduğu için çağıran bu parametreyi yazmak zorunda değil (düzenleme ekranı yazmaz).
     scanState: ReceiptScanState = ReceiptScanState.Idle,
 ) {
     // Ekranın kendi hafızası: kullanıcı her harf yazdığında bu değişkenler güncellenir.
@@ -164,15 +165,18 @@ fun AddExpenseScreen(
 
     // LaunchedEffect(scanState): scanState her değiştiğinde (ve ilk çizimde) süslü parantezi bir kez çalıştırır.
     // Fiş okunup Success gelince kutuları dolduruyoruz. Sadece fişte bulunan (null olmayan) alanlar yazılır,
-    // gerisi olduğu gibi kalır.
+    // gerisi olduğu gibi kalır; mağaza ve tutar da kullanıcı yazmadıysa (kutu boşsa) doldurulur.
     // scanApplied neden var? Telefon yan çevrilince ekran baştan kurulur ve bu blok Success ile TEKRAR çalışır.
     // Bayrak olmasa kullanıcının düzelttiği mağaza adı fişteki eski adla ezilirdi. Bayrak da rememberSaveable
     // olduğu için döndürmeden sağ çıkar.
     LaunchedEffect(scanState) {
         if (scanState is ReceiptScanState.Success && !scanApplied) {
             val receipt: ScannedReceipt = scanState.receipt
-            receipt.storeName?.let { storeName = it }
-            receipt.amountInKurus?.let { amountText = formatAmountForInput(it) }
+            // Mağaza ve tutar sadece kutu hâlâ BOŞSA yazılır: kullanıcı "Fiş okunuyor…" sürerken kendisi
+            // bir şey yazmış olabilir, onu fişle ezmeyelim. (Tarih ve kategori her zaman bir değerle
+            // başladığı için "boş" diye bir durumları yok; onlar fişten gelen değerle değişir.)
+            if (storeName.isBlank()) receipt.storeName?.let { storeName = it }
+            if (amountText.isBlank()) receipt.amountInKurus?.let { amountText = formatAmountForInput(it) }
             receipt.date?.let { dateEpochDay = it.toEpochDay() }
             receipt.category?.let { selectedCategory = it }
             scanApplied = true

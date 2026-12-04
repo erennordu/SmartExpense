@@ -19,7 +19,7 @@
  *
  * Bu dosyayı kullananlar:
  *   - test/.../data/receipt/ReceiptParserTest.kt -> birim testleri
- *   - (ileride) data/receipt/ClaudeReceiptScanner.kt -> Claude'un cevabını bu fonksiyona verecek
+ *   - data/receipt/ClaudeReceiptScanner.kt -> Claude'un cevabını bu fonksiyona verir
  */
 package com.eren.smartexpense.data.receipt
 
@@ -33,8 +33,11 @@ import java.time.LocalDate
 // (her çağrıda yenisini oluşturmak gereksiz yere yavaş olurdu).
 private val objectMapper = ObjectMapper()
 
-/** Claude'un JSON cevabını ScannedReceipt'e çevirir. Yazı bir JSON nesnesi değilse null döner. */
-fun parseReceiptJson(json: String): ScannedReceipt? {
+/**
+ * Claude'un JSON cevabını ScannedReceipt'e çevirir. Yazı bir JSON nesnesi değilse null döner.
+ * today: "bugün" (varsayılan gerçek bugün). Tarih sınırını kontrol etmek için; testte sabit bir gün verebilelim diye parametre.
+ */
+fun parseReceiptJson(json: String, today: LocalDate = LocalDate.now()): ScannedReceipt? {
     // 1) Yazıyı oku. readTree, JSON'u bir "ağaca" çevirir: ağaçtaki her dal bir alan ("storeName" gibi).
     //    runCatching { }: içindeki kod hata fırlatırsa (yazı JSON değilse) çökmek yerine hatayı yakalar.
     //    getOrNull(): hata olduysa null ver. ?: return null -> null geldiyse fonksiyondan hemen çık.
@@ -56,7 +59,14 @@ fun parseReceiptJson(json: String): ScannedReceipt? {
 
     // Tarih: "2026-12-03" biçimini LocalDate'e çevir. Biçim yanlışsa (ör. "03.12.2026")
     // LocalDate.parse hata fırlatır; runCatching onu yakalar ve tarih null olur.
-    val date = tree.textField("date")?.let { text -> runCatching { LocalDate.parse(text) }.getOrNull() }
+    // filter: sadece makul tarihleri tut: 2000-01-01 ile yarın arası. "0026-12-03" gibi yanlış okunmuş
+    // yıllar LocalDate'e uyar ama takvim penceresini çökertirdi; gelecekteki tarih de fiş olamaz
+    // (yarına kadar izin: saat dilimi farkı yüzünden). Dışında kalırsa null; kullanıcı formda kendisi seçer.
+    val earliest = LocalDate.of(2000, 1, 1)
+    val latest = today.plusDays(1)
+    val date = tree.textField("date")
+        ?.let { text -> runCatching { LocalDate.parse(text) }.getOrNull() }
+        ?.takeIf { it >= earliest && it <= latest }
 
     // Kategori: Claude'dan Category'deki adlardan biri gelmeli ("GROCERY", "FOOD"...).
     // entries: enum'daki bütün değerlerin listesi. find: adı eşleşen ilkini bulur, yoksa null.

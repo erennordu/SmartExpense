@@ -181,8 +181,8 @@ SmartExpense/
 | `data/receipt/ScannedReceipt.kt` | Okunan fişin paketi (`data class`): `storeName?`, `amountInKurus?`, `date?`, `category?`. Okunamayan alan `null` | `Category` | `ReceiptParser`, `ClaudeReceiptScanner`, `ReceiptScanState`, `AddExpenseScreen` |
 | `data/receipt/ReceiptScanner.kt` | `interface ReceiptScanner { suspend fun scan(jpeg: ByteArray): ScannedReceipt }` sözleşmesi + `sealed class ReceiptScanException` (4 tür: `NoApiKey`, `InvalidKey`, `Network`, `Unreadable`) | `ScannedReceipt` | `ClaudeReceiptScanner`, `AppContainer`, `ReceiptScanViewModel` |
 | `data/receipt/ClaudeReceiptScanner.kt` | Sözleşmenin gerçek uygulaması. Anahtar boşsa `NoApiKey`; değilse `Dispatchers.IO` içinde Anthropic Java SDK ile isteği gönderir (model `claude-opus-5-5`, effort LOW, JSON şeması, base64 JPEG + Türkçe talimat). SDK hatalarını 4 `ReceiptScanException`'dan birine çevirir | `ReceiptScanner`, `ReceiptParser`, `Category`, Anthropic SDK | `AppContainer` |
-| `data/receipt/ReceiptParser.kt` | `parseReceiptJson(json): ScannedReceipt?`: Claude'un JSON metnini (Jackson ile) pakete çevirir; bozuk alan `null` olur, bilinmeyen kategori `OTHER` | `parseAmountToKurus`, `Category`, `ScannedReceipt` | `ClaudeReceiptScanner`, `ReceiptParserTest` |
-| `data/receipt/ImageLoader.kt` | `ImageLoader.loadJpeg(uri): ByteArray`: fotoğrafı Uri'den okur, uzun kenarı en çok 1568 piksele küçültür, JPEG'e (kalite 85) sıkıştırır. `calculateInSampleSize` saf hesap fonksiyonu | `Context.contentResolver` | `AppContainer`, `ReceiptScanViewModel`, `ImageLoaderTest` |
+| `data/receipt/ReceiptParser.kt` | `parseReceiptJson(json, today): ScannedReceipt?`: Claude'un JSON metnini (Jackson ile) pakete çevirir; bozuk alan `null` olur, bilinmeyen kategori `OTHER`, 2000-01-01..yarın dışındaki tarih `null` | `parseAmountToKurus`, `Category`, `ScannedReceipt` | `ClaudeReceiptScanner`, `ReceiptParserTest` |
+| `data/receipt/ImageLoader.kt` | `ImageLoader.loadJpeg(uri): ByteArray`: fotoğrafı Uri'den okur, uzun kenarı en çok 1568 piksele küçültür (maliyet/hız tercihi: daha az token, daha hızlı yükleme), JPEG'e (kalite 85) sıkıştırır. `calculateInSampleSize` saf hesap fonksiyonu | `Context.contentResolver` | `AppContainer`, `ReceiptScanViewModel`, `ImageLoaderTest` |
 
 ### ViewModel
 
@@ -368,18 +368,18 @@ Uygulama ayarları (`app/build.gradle.kts`): paket `com.eren.smartexpense`, **mi
 | Dosya | Ne test ediyor |
 |---|---|
 | `test/.../ui/util/FormattersTest.kt` | `parseAmountToKurus`: tam sayı, virgül, nokta, harf, sıfır/eksi, yuvarlama, 0 kuruşa yuvarlanan, çok büyük, bilimsel yazım, boşluk, binlik nokta (akıllı kural), yuvarlanınca sınır aşımı; `isAmountIncomplete`; `formatAmountForInput` ve gidiş-dönüş; `formatFullDate` (18 test) |
-| `test/.../data/receipt/ReceiptParserTest.kt` | Claude'un JSON'u → `ScannedReceipt`: tam fiş, bozuk tarih, null alanlar, bozuk tutar + bilinmeyen kategori (`OTHER`), Türkçe yazılmış tutar, boşluk temizliği, JSON olmayan cevap (7 test) |
+| `test/.../data/receipt/ReceiptParserTest.kt` | Claude'un JSON'u → `ScannedReceipt`: tam fiş, bozuk tarih, null alanlar, bozuk tutar + bilinmeyen kategori (`OTHER`), Türkçe yazılmış tutar, boşluk temizliği, JSON olmayan cevap, makul tarih aralığı dışı (çok eski, bir yıl sonra) null, bugün/yarın kabul (10 test) |
 | `test/.../data/receipt/ImageLoaderTest.kt` | `calculateInSampleSize`: küçük resim küçülmez, 12 MP → 2, çok büyük → 4 (3 test) |
 | `test/.../data/receipt/ClaudeReceiptScannerTest.kt` | Anahtar boş ya da sadece boşluksa internete çıkmadan `NoApiKey` (2 test). Gerçek istek anahtar ve internet ister, testte denenmez |
 | `test/.../ui/scan/ScanErrorMessageTest.kt` | `scanErrorMessage`: 4 hata türü + beklenmeyen hata → doğru `strings.xml` mesajı (5 test) |
 | `test/.../data/local/ConvertersTest.kt` | Tarih ↔ yazı çevirisi, artık yıl (3 test) |
 | `test/.../ExampleUnitTest.kt` | Hazır gelen örnek (2 + 2 = 4) |
 | `androidTest/.../data/local/ExpenseDaoTest.kt` | Bellekte (RAM) açılan gerçek Room ile: ekle-oku, farklı id, tarih sırası, silme, güncelleme (5 test, emülatör ister) |
-| `androidTest/.../ui/addexpense/AddExpenseScreenTest.kt` | Compose testi: `Success` kutuları doldurur, `Loading` "Fiş okunuyor…" gösterir, `Error` mesajı gösterir, döndürmeden sonra kullanıcının düzeltmesi fişle ezilmez (4 test, emülatör ister) |
+| `androidTest/.../ui/addexpense/AddExpenseScreenTest.kt` | Compose testi: `Success` kutuları doldurur, `Loading` "Fiş okunuyor…" gösterir, `Error` mesajı gösterir, döndürmeden sonra kullanıcının düzeltmesi fişle ezilmez, okunurken yazılan mağaza adı ezilmez ama boş tutar dolar (5 test, emülatör ister) |
 | `androidTest/.../ui/home/HomeScreenTest.kt` | Compose testi: yükleniyorken "Henüz harcama yok" yazısı görünmez, yükleme bitip liste boşsa görünür (2 test, emülatör ister) |
 | `androidTest/.../ExampleInstrumentedTest.kt` | Hazır gelen örnek (paket adı kontrolü, emülatör ister) |
 
-**Toplam:** 39 birim testi (7 sınıf), 12 cihaz testi (4 sınıf), hepsi geçiyor; `lintDebug` 0 hata.
+**Toplam:** 42 birim testi (7 sınıf), 13 cihaz testi (4 sınıf), hepsi geçiyor; `lintDebug` 0 hata.
 
 Çalıştırma: birim testleri `./gradlew test`; cihaz testleri emülatör açıkken `./gradlew installDebug installDebugAndroidTest` sonra `adb shell am instrument -w com.eren.smartexpense.test/androidx.test.runner.AndroidJUnitRunner` (bu ortamda `connectedDebugAndroidTest` çalışmıyor); ya da sınıfın yanındaki yeşil ▶.
 

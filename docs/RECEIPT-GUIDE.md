@@ -148,7 +148,7 @@ Her dosya için: **Ne yapar · Neden böyle · Kim çağırır · Neyi çağır�
 ### 3.4 `data/receipt/ReceiptScanner.kt` — sözleşme ve hata türleri
 
 - **Ne yapar:** İki şey tanımlar. (a) `interface ReceiptScanner` içinde tek fonksiyon: `suspend fun scan(jpeg: ByteArray): ScannedReceipt`. Gövdesi yok; sadece "fiş okuyan şey şunu yapabilmeli" der. (b) `sealed class ReceiptScanException` ve 4 alt türü: `NoApiKey`, `InvalidKey`, `Network`, `Unreadable`.
-- **Neden böyle:** `interface` sayesinde ViewModel "Claude" yazan bir sınıfa değil "okuyucu" sözleşmesine bağlı. Testte sahte okuyucu verilebilir, ileride başka bir yapay zekâya geçilebilir. Hataları dört türe indirmemizin sebebi, kullanıcıya gösterilecek mesajların da dört tane olması (bölüm 4). `sealed` olduğu için Kotlin dört türü de bilir ve `when` içinde birini unutursak uyarır.
+- **Neden böyle:** `interface` sayesinde ViewModel "Claude" yazan bir sınıfa değil "okuyucu" sözleşmesine bağlı. Testte sahte okuyucu verilebilir, ileride başka bir yapay zekâya geçilebilir. Hataları dört türe indirmemizin sebebi, kullanıcıya gösterilecek mesajların da dört tane olması (bölüm 4). `sealed` olduğu için Kotlin dört türü de bilir: `scanErrorMessage` içindeki iç `when` (`else` kolu yok) bu dört türü sayar; yeni bir tür ekleyip oraya yazmazsak **derleyici hata verir**.
 - **Kim çağırır:** `ReceiptScanViewModel` (`scanner.scan(...)` ve hataları yakalarken), `AppContainer` (tipi olarak).
 - **Neyi çağırır:** Hiçbir şey çağırmaz, sadece tanım.
 
@@ -157,13 +157,13 @@ Her dosya için: **Ne yapar · Neden böyle · Kim çağırır · Neyi çağır�
 - **Ne yapar:** `ReceiptScanner` sözleşmesinin gerçek uygulaması (`: ReceiptScanner`). `scan(jpeg)` şunları sırayla yapar:
   1. Anahtar boşsa (`isBlank`) hiç internete çıkmadan `NoApiKey` fırlatır.
   2. `withContext(Dispatchers.IO)` ile arka plana geçer (bekleme ekranı dondurmasın).
-  3. `buildParams`: isteği kurar. Fotoğraf `base64` metnine çevrilip bir **resim bloğu** olur; yanına Türkçe bir **talimat metni** konur ("mağaza adı, toplam, tarih, kategori oku; emin olmadığın alan için null ver; tutarı '1250.90' biçiminde yaz; tarihi YYYY-MM-DD yaz"). Model `claude-opus-5-5`, `effort = LOW`, `maxTokens = 4000`.
-  4. `buildOutputFormat`: Claude'un cevabının **JSON şemasını** verir (dört alan, hepsi "yazı ya da null"; kategori sadece `Category` adlarından biri ya da null). Sunucu cevabı bu şemaya uymaya zorlar.
+  3. `buildParams`: isteği kurar. Fotoğraf `base64` metnine çevrilip bir **resim bloğu** olur; yanına Türkçe bir **talimat metni** konur ("mağaza adı, toplam, tarih, kategori oku; emin olmadığın alan için null ver; tutarı '1250.90' biçiminde yaz; tarihi YYYY-MM-DD yaz; bugünün tarihi şu, iki haneli yılları ona göre tamamla"). Model `claude-opus-5-5`, `effort = LOW`, `maxTokens = 4000`.
+  4. `buildOutputFormat`: Claude'un cevabının **JSON şemasını** verir (dört alan, hepsi "yazı ya da null"; kategori sadece `Category` adlarından biri ya da null). Sunucu cevabı bu şemaya uymaya zorlar (model normal bitirdiğinde; reddetme ve uzunluk sınırı ayrıca kontrol edilir).
   5. `client.messages().create(params)` ile gönderir ve cevabı bekler.
-  6. Önce **durma nedenine** bakar: Claude cevap vermeyi reddettiyse (`REFUSAL`) okunacak JSON yoktur → `Unreadable`.
+  6. Önce **durma nedenine** bakar: Claude cevap vermeyi reddettiyse (`REFUSAL`) ya da cevap uzunluk sınırında kesildiyse (`MAX_TOKENS`) okunacak tam bir JSON yoktur → `Unreadable`.
   7. Cevap metnini `parseReceiptJson`'a verir; `null` dönerse `Unreadable`.
   8. Hataları çevirir: 401/403 → `InvalidKey`, `AnthropicIoException` (internet yok) → `Network`, diğer sunucu hataları → `Unreadable`.
-- **Neden böyle:** `effort LOW`: fiş okumak basit, uzun düşünmeye gerek yok; daha hızlı ve ucuz. Bu modelde `budget_tokens` kullanılmaz, düşünme miktarı `effort` ile ayarlanır. JSON şeması sayesinde cevap düzgün bir JSON gelir, bozuk metinle uğraşmayız. İstemci `by lazy`: HTTP bağlantı havuzu ilk istekte bir kez kurulur. Sunucu tarafı yedek model ayarı (beta başlığı): asıl model aşırı yüklüyse sunucu kendisi yedeğe yönlendirir, kullanıcı hata görmez.
+- **Neden böyle:** `effort LOW`: fiş okumak basit, uzun düşünmeye gerek yok; daha hızlı ve ucuz. Bu modelde `budget_tokens` kullanılmaz, düşünme miktarı `effort` ile ayarlanır. JSON şeması sayesinde model normal bitirdiğinde cevap düzgün bir JSON gelir, bozuk metinle uğraşmayız. İstemci `by lazy`: HTTP bağlantı havuzu ilk istekte bir kez kurulur. İstemciye **60 saniyelik zaman aşımı** (`timeout`) konur: yoksa kötü internette dönen çember dakikalarca sürebilirdi.
 - **Kim çağırır:** `AppContainer` onu oluşturur; `ReceiptScanViewModel` `scan`'i çağırır.
 - **Neyi çağırır:** Anthropic Java SDK (`AnthropicOkHttpClient`, `MessageCreateParams`...), `parseReceiptJson` (ReceiptParser.kt), `Category.entries` (şema için), `ReceiptScanException` türleri.
 
@@ -182,7 +182,7 @@ Her dosya için: **Ne yapar · Neden böyle · Kim çağırır · Neyi çağır�
 ### 3.7 `data/receipt/ImageLoader.kt` — fotoğrafı göndermeye hazırlayan
 
 - **Ne yapar:** `loadJpeg(uri): ByteArray`. Dört aşama: (1) `inJustDecodeBounds` ile sadece **boyutları** oku (dev fotoğrafı boşuna belleğe almamak için); (2) `calculateInSampleSize` ile bulunan katsayıyla **küçülterek** aç; (3) uzun kenar hâlâ 1568'den büyükse oranı bozmadan tam 1568'e indir; (4) **JPEG, kalite 85** olarak sıkıştırıp baytları ver.
-- **Neden böyle:** Telefon fotoğrafları 12 MP ve 5-10 MB olabilir. Claude'un işleyebildiği en uzun kenar yaklaşık 1568 pikseldir; daha büyüğünü göndermek yavaş ve gereksiz. Küçültmeyi **açarken** yapmak (inSampleSize) belleği korur: 12 MP bir fotoğrafı tam açmak telefonu zorlar. `calculateInSampleSize` ayrı ve saf bir fonksiyon, yani Android olmadan test edilebiliyor.
+- **Neden böyle:** Telefon fotoğrafları 12 MP ve 5-10 MB olabilir. 1568 piksel bir **maliyet ve hız** tercihidir: küçük resim daha az token (daha ucuz) ve daha hızlı yükleme demektir, fiş yazısını okumaya da yeter. Bu model daha büyük resimleri de okuyabilir; küçük yazılı fişlerde okuma kötüyse `MAX_EDGE`'i artırmayı birlikte deneriz. Küçültmeyi **açarken** yapmak (inSampleSize) belleği korur: 12 MP bir fotoğrafı tam açmak telefonu zorlar. `calculateInSampleSize` ayrı ve saf bir fonksiyon, yani Android olmadan test edilebiliyor.
 - **Kim çağırır:** `ReceiptScanViewModel` (`Dispatchers.IO` içinde, çünkü dosya okumak yavaştır). Nesneyi `AppContainer` kurar (`Context` verir).
 - **Neyi çağırır:** `context.contentResolver.openInputStream(uri)`, `BitmapFactory`, `Bitmap.createScaledBitmap`, `Bitmap.compress`.
 
@@ -208,7 +208,7 @@ Her dosya için: **Ne yapar · Neden böyle · Kim çağırır · Neyi çağır�
   - `reset()`: çalışan işi iptal edip `Idle`'a döner.
   - `scanErrorMessage(error)`: sınıfın dışında duran saf fonksiyon; hata türünü `R.string.scan_error_...` numarasına çevirir.
   - `Factory`: `viewModel()` parametreli ViewModel'i kendisi kuramaz; tarifi burada verilir (`HomeViewModel.Factory` ile aynı kalıp).
-- **Neden böyle:** `scanJob` iptali iki sorunu çözer: kullanıcı fotoğraf seçip geri dönüp "Elle gir"e basarsa eski iş sonradan bitip boş formu doldurmasın; iki tarama art arda başlarsa yavaş kalan ilki ikincinin sonucunu ezmesin. `CancellationException`'ı yakalayıp tekrar fırlatırız: iptal bir "hata" değil, coroutine'in normal durma yoludur; yutarsak iptal sistemi bozulur. ViewModel olduğu için döndürmede **silinmez**, yani tarama bitmeden telefonu çevirsen de sonuç kaybolmaz.
+- **Neden böyle:** `scanJob` iptali iki sorunu çözer: kullanıcı fotoğraf seçip geri dönüp "Elle gir"e basarsa eski iş sonradan bitip boş formu doldurmasın; iki tarama art arda başlarsa yavaş kalan ilki ikincinin sonucunu ezmesin. `CancellationException`'ı yakalayıp tekrar fırlatırız: iptal bir "hata" değil, coroutine'in normal durma yoludur; yutarsak iptal sistemi bozulur. ViewModel olduğu için döndürmede **silinmez**, yani tarama bitmeden telefonu çevirsen de sonuç kaybolmaz. Ama ViewModel **işlem ölümünden** (process death) sağ çıkmaz: Android uygulamayı tarama sürerken arka planda öldürürse ViewModel sıfırdan kurulur ve form boş açılır, sonuç gelmez.
 - **Kim çağırır:** `MainActivity` (`scan`, `reset`, `state`).
 - **Neyi çağırır:** `ImageLoader.loadJpeg`, `ReceiptScanner.scan`, `ReceiptScanException` türleri, `AppContainer` (Factory'de).
 
@@ -216,7 +216,7 @@ Her dosya için: **Ne yapar · Neden böyle · Kim çağırır · Neyi çağır�
 
 - **Ne yapar:** Üç yeni şey:
   1. **`scanState` parametresi** (varsayılan `Idle`, yani eski kullanımlar bozulmaz). `Loading`'de "Fiş okunuyor…" ve dönen bir halka; `Error`'da kırmızı mesaj gösterir.
-  2. **`LaunchedEffect(scanState)`**: `Success` gelince fişteki **null olmayan** alanları kutulara yazar (`storeName`, `amountText`, `dateEpochDay`, `selectedCategory`). `scanApplied` bayrağı bunu **bir kez** yapar.
+  2. **`LaunchedEffect(scanState)`**: `Success` gelince fişteki **null olmayan** alanları kutulara yazar (`storeName`, `amountText`, `dateEpochDay`, `selectedCategory`). Mağaza ve tutar sadece kutu hâlâ **boşsa** yazılır: kullanıcı "Fiş okunuyor…" sürerken kendisi yazdıysa ezilmez. `scanApplied` bayrağı bunu **bir kez** yapar.
   3. **Tarih alanı**: salt okunur bir kutu; üstüne görünmez bir `Box` konup dokunma onu yakalar; `DatePickerDialog` takvimi açar. Tarih `LocalDate` yerine **gün numarası** (`toEpochDay`, `Long`) olarak `rememberSaveable`'da tutulur, çünkü `LocalDate` Bundle'a giremez. Takvim UTC milisaniye ister; iki yönde de **UTC** kullanılır, yoksa bazı saat dilimlerinde seçilen gün bir kayardı.
 - **Neden böyle:** `scanApplied` olmasa telefon yan çevrilince ekran baştan kurulur, `LaunchedEffect` yine `Success` görür ve **senin düzelttiğin** mağaza adını fişteki eski adla ezerdi. Bayrak `rememberSaveable` olduğu için döndürmeden sağ çıkar (bunu `AddExpenseScreenTest.rotation_keeps_user_edit_after_scan` kanıtlıyor).
 - **Kim çağırır:** `MainActivity` (`scanState` ve `onSave` verir).
@@ -253,17 +253,17 @@ Dört özel hata + "beklenmeyen" bir yedek var. Hepsi formun üstünde **kırmı
 | "İnternet bağlantısı yok. Tekrar dene ya da elle gir." | `Network` | İstek gidemedi: internet yok / bağlantı koptu (`AnthropicIoException`) |
 | "Fiş okunamadı. Bilgileri elle girebilirsin." | `Unreadable` | Claude cevap vermeyi reddetti, cevap JSON değildi, sunucu başka bir hata verdi ya da fotoğraf açılamadı |
 
-"Beklenmeyen hata" (örneğin fotoğraf dosyası bozuk): `scanErrorMessage`'ın `else` kolu, yine "Fiş okunamadı" mesajını verir.
+"Beklenmeyen hata" (örneğin fotoğraf dosyası bozuk): `scanErrorMessage`'ın `ReceiptScanException` olmayan hatalar için olan en dış `else` kolu, yine "Fiş okunamadı" mesajını verir.
 
 ---
 
 ## 5. Testler
 
-### Birim testleri (bilgisayarda, hızlı) — toplam 39, hepsi geçiyor
+### Birim testleri (bilgisayarda, hızlı) — toplam 42, hepsi geçiyor
 
 | Sınıf | Test | Neyi kanıtlıyor |
 |---|---|---|
-| `ReceiptParserTest` | 7 | Tam fiş doğru çevriliyor; bozuk tarih/tutar `null` oluyor; bilinmeyen kategori `OTHER`; Türkçe yazılmış tutar ("1.250,00 TL") okunuyor; mağaza adının boşlukları atılıyor; JSON olmayan cevap çökmüyor, `null` dönüyor |
+| `ReceiptParserTest` | 10 | Tam fiş doğru çevriliyor; bozuk tarih/tutar `null` oluyor; bilinmeyen kategori `OTHER`; Türkçe yazılmış tutar ("1.250,00" ve "₺45,90") okunuyor, "0" `null` oluyor; çok eski ("0026-12-03") ya da bir yıl sonraki tarih `null` oluyor, bugün ve yarın kabul ediliyor; mağaza adının boşlukları atılıyor; JSON olmayan cevap çökmüyor, `null` dönüyor |
 | `ImageLoaderTest` | 3 | `calculateInSampleSize`: küçük fotoğraf küçülmüyor (1), 12 MP → 2, çok büyük → 4 |
 | `ClaudeReceiptScannerTest` | 2 | Anahtar boşsa ya da sadece boşluksa internete çıkmadan `NoApiKey` fırlıyor |
 | `ScanErrorMessageTest` | 5 | 4 hata türü ve beklenmeyen hata doğru mesaj numarasına çevriliyor |
@@ -272,11 +272,11 @@ Dört özel hata + "beklenmeyen" bir yedek var. Hepsi formun üstünde **kırmı
 
 Gerçek Claude isteği testte **denenmez**: anahtar ve internet ister.
 
-### Cihaz testleri (emülatörde) — toplam 12, hepsi geçiyor
+### Cihaz testleri (emülatörde) — toplam 13, hepsi geçiyor
 
 | Sınıf | Test | Neyi kanıtlıyor |
 |---|---|---|
-| `AddExpenseScreenTest` | 4 | `Success` kutuları dolduruyor · `Loading` "Fiş okunuyor…" gösteriyor · `Error` mesaj gösteriyor · telefon döndürülünce senin düzelttiğin mağaza adı fişle ezilmiyor |
+| `AddExpenseScreenTest` | 5 | `Success` kutuları dolduruyor · `Loading` "Fiş okunuyor…" gösteriyor · `Error` mesaj gösteriyor · telefon döndürülünce senin düzelttiğin mağaza adı fişle ezilmiyor · okunurken yazdığın mağaza adı ezilmiyor, boş tutar doluyor |
 | `ExpenseDaoTest` | 5 | Room (eskiden) |
 | `HomeScreenTest` | 2 | Ana sayfa boş durum yazısı (eskiden) |
 | `ExampleInstrumentedTest` | 1 | Hazır örnek |
@@ -299,6 +299,10 @@ Projenin sonunda birlikte yapacağız. Adımlar:
 4. **Sync Now** yap (Gradle senkronizasyonu), sonra uygulamayı yeniden çalıştır (Run). `BuildConfig` derleme sırasında üretildiği için anahtarı ancak yeniden derleyince görür.
 5. Uygulamada "+" → "Galeriden seç" → **gerçek bir fiş fotoğrafı** seç. Birkaç saniye "Fiş okunuyor…" yazar, sonra form dolar.
 6. Doğru okunmayan bir şey olursa not al: talimat metnini (`buildInstruction`) birlikte iyileştiririz.
+
+### İlk gerçek denemede bir şey ters giderse
+
+Her fotoğrafta (net olsa bile) "Fiş okunamadı" çıkıyorsa ilk şüpheli cevap **JSON şeması**dır (`buildOutputFormat` içindeki `type: ["string","null"]` yazımı). Sunucu şemayı kabul etmezse istek 400 ile döner ve bu, bozuk fotoğraftan ayırt edilemez. Bunu gerçek anahtarla birlikte bakıp çözeceğiz.
 
 ---
 
@@ -327,7 +331,7 @@ Projenin sonunda birlikte yapacağız. Adımlar:
 | **suspend** | "Bu fonksiyon zaman alabilir, beklerken diğer işleri engellemem" işareti. Sadece coroutine içinden ya da başka bir `suspend` fonksiyondan çağrılabilir |
 | **coroutine** | Kotlin'in hafif arka plan işi. `viewModelScope.launch { }` ile başlatılır; beklerken ekranı dondurmaz |
 | **Dispatchers.IO** | "Bu işi bekleme/dosya/internet işleri için ayrılmış iş parçacığı havuzunda çalıştır" demek. Ana iş parçacığı ekranı çizer; onu bekleten bir iş uygulamayı dondurur |
-| **sealed class / sealed interface** | Alt türleri sadece aynı dosyada yazılabilen kapalı bir liste. Kotlin bütün türleri bildiği için `when` içinde birini unutursak uyarır (`ReceiptScanException`, `ReceiptScanState`) |
+| **sealed class / sealed interface** | Alt türleri sadece aynı dosyada yazılabilen kapalı bir liste. Kotlin bütün türleri bildiği için `else` kolu olmayan bir `when` içinde birini unutursak derleyici hata verir (`scanErrorMessage`'ın `ReceiptScanException` üzerindeki iç `when`'i) |
 | **exception / try-catch** | Exception: "bir şey ters gitti" diye fırlatılan (`throw`) nesne. `try { ... } catch (e: Tür) { ... }`: dene, o türde hata çıkarsa çökmeden yakala ve ne yapacağına karar ver |
 | **base64** | Bayt dizisini (fotoğraf gibi) sadece harf/rakamdan oluşan metne çevirme yöntemi. Böylece fotoğraf bir JSON isteğinin içinde gidebilir |
 | **structured output / JSON schema** | Claude'dan "cevabını şu şekle uygun JSON olarak ver" demek. Şema (schema) şeklin tarifidir: hangi alanlar var, tipleri ne. Cevap bu şekle uymaya zorlandığı için ayrıştırması kolay olur |

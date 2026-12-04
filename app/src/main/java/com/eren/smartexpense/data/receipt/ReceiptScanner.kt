@@ -18,7 +18,8 @@
  * Bu dosyayı kullananlar:
  *   - data/receipt/ClaudeReceiptScanner.kt -> sözleşmeyi Claude API ile yerine getiren sınıf
  *   - test/.../data/receipt/ClaudeReceiptScannerTest.kt -> hata türlerini kontrol eder
- *   - (ileride) AppContainer ve ReceiptScanViewModel
+ *   - AppContainer.kt -> ClaudeReceiptScanner'ı oluşturup receiptScanner olarak saklar
+ *   - ui/scan/ReceiptScanViewModel.kt -> scan'i çağırır, fırlatılan hataları scanErrorMessage ile mesaja çevirir
  */
 package com.eren.smartexpense.data.receipt
 
@@ -37,7 +38,8 @@ interface ReceiptScanner {
 // Exception (istisna): "bir şeyler ters gitti" diye fırlatılan nesne. Fırlatılınca (throw) fonksiyon
 // orada durur; çağıran yer try/catch ile yakalayıp ne yapacağına karar verir.
 // sealed class: alt türleri SADECE bu dosyada tanımlanabilen sınıf. Böylece Kotlin bütün türleri bilir;
-// ileride "when" ile her türe bir mesaj seçerken birini unutursak derleyici uyarır.
+// else kolu olmayan bir "when (hata)" yazarsak ve yeni bir tür ekleyip o when'e eklemeyi unutursak
+// derleyici hata verir (scanErrorMessage'daki iç when böyle yazıldı).
 sealed class ReceiptScanException(message: String) : Exception(message) {
     // Alt türler: her biri ayrı bir sınıf. Fırlatırken yeni bir tane oluşturuyoruz: throw NoApiKey()
     class NoApiKey : ReceiptScanException("Claude API anahtarı tanımlı değil")         // local.properties'te yok

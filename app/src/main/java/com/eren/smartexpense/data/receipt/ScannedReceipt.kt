@@ -15,7 +15,9 @@
  *
  * Bu dosyayı kullananlar:
  *   - data/receipt/ReceiptParser.kt -> JSON'dan bu paketi üretir
- *   - (ileride) fiş okuyucu, ViewModel ve Harcama Ekle formu
+ *   - data/receipt/ClaudeReceiptScanner.kt -> scan'in sonucu olarak döndürür
+ *   - ui/scan/ReceiptScanState.kt -> Success durumunda taşır (ViewModel yayınlar)
+ *   - ui/addexpense/AddExpenseScreen.kt -> Success gelince formu bu bilgilerle doldurur
  */
 package com.eren.smartexpense.data.receipt
 

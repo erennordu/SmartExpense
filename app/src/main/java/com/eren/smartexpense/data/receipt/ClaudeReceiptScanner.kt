@@ -40,6 +40,8 @@ import com.anthropic.models.messages.OutputConfig
 import com.anthropic.models.messages.StopReason
 import com.anthropic.models.messages.TextBlockParam
 import com.eren.smartexpense.data.model.Category
+import java.time.Duration
+import java.time.LocalDate
 import java.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -51,7 +53,12 @@ class ClaudeReceiptScanner(private val apiKey: String) : ReceiptScanner {
     // by lazy: istemci (HTTP bağlantı havuzu) ilk istekte bir kez kurulur, sonra hep aynısı kullanılır.
     // Anahtar boşken scan zaten hata fırlattığı için o durumda hiç kurulmaz.
     private val client: AnthropicClient by lazy {
-        AnthropicOkHttpClient.builder().apiKey(apiKey).build()
+        AnthropicOkHttpClient.builder()
+            .apiKey(apiKey)
+            // timeout: bir istek en fazla 60 saniye sürsün. Verilmezse SDK'nın varsayılanı çok uzundur ve
+            // kötü internette (yeniden denemelerle birlikte) dönen çember dakikalarca sürebilirdi.
+            .timeout(Duration.ofSeconds(60))
+            .build()
     }
 
     // override: "sözleşmedeki scan fonksiyonunu ben şöyle yazıyorum".
@@ -66,7 +73,9 @@ class ClaudeReceiptScanner(private val apiKey: String) : ReceiptScanner {
                 val message = client.messages().create(buildParams(jpeg))
 
                 // Önce neden durduğuna bak: Claude cevap vermeyi reddettiyse içerikte okunacak JSON yoktur.
-                if (message.stopReason().orElse(null) == StopReason.REFUSAL) {
+                // MAX_TOKENS: cevap uzunluk sınırında kesildi, JSON yarım kalmıştır; onu da okunamadı sayıyoruz.
+                val stopReason = message.stopReason().orElse(null)
+                if (stopReason == StopReason.REFUSAL || stopReason == StopReason.MAX_TOKENS) {
                     throw ReceiptScanException.Unreadable()
                 }
 
@@ -122,10 +131,6 @@ class ClaudeReceiptScanner(private val apiKey: String) : ReceiptScanner {
                     .build()
             )
             .addUserMessageOfContentBlockParams(listOf(imageBlock, textBlock))
-            // Sunucu tarafı yedek model: asıl model aşırı yüklüyse sunucu isteği kendisi yedeğe yönlendirir,
-            // böylece geçici yoğunlukta kullanıcıya hata göstermeyiz. Bu özellik beta olduğu için başlık gerekir.
-            .putAdditionalHeader("anthropic-beta", "server-side-fallback-2026-07-01")
-            .putAdditionalBodyProperty("fallbacks", JsonValue.from("default"))
             .build()
     }
 
@@ -138,12 +143,14 @@ class ClaudeReceiptScanner(private val apiKey: String) : ReceiptScanner {
             "Toplam tutarı sadece rakam olarak yaz, ondalık ayırıcı nokta olsun, binlik ayırıcı ve para birimi simgesi olmasın " +
             "(örnek: \"1250.90\"). " +
             "Tarihi YYYY-MM-DD biçiminde yaz. " +
+            "Bugünün tarihi: ${LocalDate.now()}. İki haneli yılları buna göre tamamla. " +
             "Okuyamadığın ya da emin olmadığın her alan için null ver, tahmin etme. " +
             "Kategoriyi şu listeden seç: $categories."
     }
 
-    // JSON şeması: Claude'un cevabının şekli. Sunucu cevabı bu şemaya uymaya zorlar,
-    // bu yüzden parseReceiptJson'a hep düzgün bir JSON gelir.
+    // JSON şeması: Claude'un cevabının şekli. Sunucu cevabı bu şemaya uymaya zorlar; model normal şekilde
+    // bitirdiğinde parseReceiptJson'a düzgün bir JSON gelir. Reddetme (refusal) ve uzunluk sınırı
+    // (max_tokens) durumunda bu garanti yoktur; onları scan içinde ayrıca kontrol ediyoruz.
     private fun buildOutputFormat(): JsonOutputFormat {
         // Her alan "string ya da null" olabilir (okunamayan alan null kalsın diye).
         val stringOrNull = mapOf("type" to listOf("string", "null"))

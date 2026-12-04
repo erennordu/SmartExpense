@@ -9,16 +9,17 @@
  *
  * Ne işe yarar:
  *   Telefon kamerası 12 megapiksel gibi dev fotoğraflar çeker. Bunları olduğu gibi açarsak bellek
- *   dolar (uygulama çöker), olduğu gibi gönderirsek internet ve süre boşa gider. Claude de zaten
- *   uzun kenarı 1568 pikselden büyük görüntüleri kendisi küçültür, yani fazlası işe yaramaz.
- *   Fiş yazıları okunsun diye de bundan fazla küçültmüyoruz.
+ *   dolar (uygulama çöker), olduğu gibi gönderirsek internet ve süre boşa gider. 1568 piksel bir
+ *   maliyet/hız tercihidir: küçük resim daha az token (= daha ucuz) demektir, daha hızlı yüklenir ve
+ *   fiş yazısını okumaya yeter. Bu model daha büyüklerini de okuyabilir; küçük yazılı fişler yanlış
+ *   okunursa MAX_EDGE'i artırmak denenebilir.
  *
  * Kullandığı dosyalar:
  *   - Android'in BitmapFactory ve ContentResolver sınıfları -> fotoğrafı açmak için
  *
  * Bu dosyayı kullananlar:
  *   - AppContainer.kt -> tek bir ImageLoader oluşturup saklar
- *   - (ileride) ReceiptScanViewModel -> fotoğrafı ClaudeReceiptScanner.scan'e vermeden önce hazırlar
+ *   - ui/scan/ReceiptScanViewModel.kt -> loadJpeg ile fotoğrafı ClaudeReceiptScanner.scan'e vermeden önce hazırlar
  *   - test/.../data/receipt/ImageLoaderTest.kt -> calculateInSampleSize'ı dener
  */
 package com.eren.smartexpense.data.receipt
@@ -29,7 +30,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import java.io.ByteArrayOutputStream
 
-// Claude'un işleyebildiği en uzun kenar. Üstü zaten küçültülüyor.
+// Gönderdiğimiz en uzun kenar (piksel). Maliyet ve hız için seçtik; gerekirse artırılabilir.
 private const val MAX_EDGE = 1568
 
 // inSampleSize: BitmapFactory'ye "fotoğrafı N kat küçülterek aç" demenin yolu. Sadece 2'nin kuvvetleri

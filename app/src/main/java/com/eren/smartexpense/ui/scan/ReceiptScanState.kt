@@ -15,7 +15,8 @@
  *
  * Bu dosyayı kullanan(lar):
  *   - ui/scan/ReceiptScanViewModel.kt -> durumu üretir ve state olarak yayınlar
- *   - (ileride) tarama ekranları -> durumu dinleyip çizer
+ *   - MainActivity.kt -> viewModel'den toplayıp forma verir
+ *   - ui/addexpense/AddExpenseScreen.kt -> durumu çizer (yuvarlak, hata yazısı, formu doldurma)
  */
 package com.eren.smartexpense.ui.scan
 

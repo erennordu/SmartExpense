@@ -2,12 +2,13 @@
  * AddExpenseScreenTest.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   AddExpenseScreen'i emülatörde çizer ve fiş okuma ile ilgili dört durumu dener:
+ *   AddExpenseScreen'i emülatörde çizer ve fiş okuma ile ilgili durumları dener:
  *     - Success: fişten okunan mağaza, tutar ve tarih kutulara dolar, "Kaydet" açılır
  *     - Loading: "Fiş okunuyor…" yazısı görünür
  *     - Error: hata mesajı görünür
  *     - Ekran döndürülünce (saklanan durum geri yüklenince) kullanıcının sonradan yaptığı
  *       düzenleme, fişten gelen değerle ezilmez
+ *     - Fiş okunurken kullanıcı mağaza adını yazdıysa sonuç onu ezmez; boş kalan tutar yine dolar
  *
  * Ne işe yarar:
  *   Fiş sonucu forma bir kez uygulanmalı. Her çizimde uygulansaydı, kullanıcı mağaza adını
@@ -25,11 +26,15 @@
  */
 package com.eren.smartexpense.ui.addexpense
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -105,5 +110,26 @@ class AddExpenseScreenTest {
         // Fiş sonucu hâlâ "Success" ama ikinci kez uygulanmamalı: "Şok" kalmalı, "Migros" dönmemeli.
         composeRule.onNodeWithText("Şok").assertIsDisplayed()
         composeRule.onNodeWithText("Migros").assertDoesNotExist()
+    }
+
+    @Test
+    fun typed_store_name_is_kept_but_blank_amount_is_filled() {
+        // Kullanıcı "Fiş okunuyor…" sürerken mağaza adını yazdı; sonuç gelince ad ezilmemeli,
+        // ama hâlâ boş olan tutar fişten dolmalı. mutableStateOf: durumu testten değiştirebilelim diye.
+        var state by mutableStateOf<ReceiptScanState>(ReceiptScanState.Loading)
+        composeRule.setContent {
+            SmartExpenseTheme {
+                AddExpenseScreen(onSave = {}, scanState = state)
+            }
+        }
+        composeRule.onNodeWithText(context.getString(R.string.add_expense_store_label))
+            .performTextInput("Benim Marketim")
+
+        state = ReceiptScanState.Success(receipt)
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Benim Marketim").assertIsDisplayed()
+        composeRule.onNodeWithText("Migros").assertDoesNotExist()
+        composeRule.onNodeWithText("245,90").assertIsDisplayed()
     }
 }
