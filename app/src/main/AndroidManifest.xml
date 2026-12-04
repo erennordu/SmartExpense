@@ -25,6 +25,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- INTERNET izni: fişin fotoğrafını Claude API'ye göndermek için uygulamanın internete
+         çıkması gerekiyor. Bu "normal" bir izin: kullanıcıya sorulmaz, yüklerken kendiliğinden verilir. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- application: uygulamanın geneline ait ayarlar.
          name: uygulama başlarken Android'in oluşturacağı sınıf (SmartExpenseApplication.kt).
            Veritabanını ve Repository'yi tutan AppContainer orada kuruluyor.

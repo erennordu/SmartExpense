@@ -15,6 +15,10 @@
  *   - gradle/libs.versions.toml      -> libs.xxx diye yazılan her şeyin adı ve sürümü
  *   - build.gradle.kts (kök)         -> eklentiler orada sürümüyle tanıtılıyor, burada uygulanıyor
  *   - src/main/keepRules/rules.keep  -> release derlemesinde R8'e verilen "bunu silme" kuralları
+ *   - local.properties (kök, git'e gitmez) -> ANTHROPIC_API_KEY satırı varsa Claude API anahtarı
+ *
+ * Ürettiği:
+ *   - BuildConfig sınıfı (derlerken otomatik yazılır) -> BuildConfig.ANTHROPIC_API_KEY
  *
  * Bu dosyayı kullanan:
  *   - Gradle (./gradlew assembleDebug, Android Studio'daki Run ve Sync)
@@ -24,6 +28,8 @@
 
 // plugins: bu modüle uygulanacak Gradle eklentileri. Eklenti, Gradle'a yeni bir yetenek kazandırır.
 // alias(libs.plugins.xxx): eklentinin kimliği ve sürümü libs.versions.toml'daki [plugins] bölümünden gelir.
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application) // "bu bir Android uygulaması" (APK üretilecek)
     alias(libs.plugins.kotlin.compose)      // Compose kodunu (@Composable) derleyebilmek için
@@ -54,6 +60,26 @@ android {
 
         // Cihazda çalışan testleri (src/androidTest) başlatan araç.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Claude API anahtarı: KODA YAZILMAZ, git'e GİTMEZ.
+        // Gradle, derlerken anahtarı local.properties dosyasından okuyup otomatik üretilen BuildConfig
+        // sınıfına koyar; kod onu BuildConfig.ANTHROPIC_API_KEY diye kullanır. Sıra:
+        //   1) -PANTHROPIC_API_KEY=... (komut satırından verilirse; test için)
+        //   2) local.properties içindeki ANTHROPIC_API_KEY=... satırı (.gitignore'da, git'e gitmez)
+        //   3) hiçbiri yoksa boş yazı "" -> uygulama "anahtar henüz eklenmedi" der, çökmez
+        // buildConfigField(tip, ad, değer): değer Java koduna olduğu gibi yazılır; yazı olduğu için
+        // çift tırnak içinde olmalı, \" bu yüzden.
+        // Uyarı: APK'nın içine giren anahtar herkes tarafından okunabilir. Yayından önce anahtar
+        // bir sunucunun (backend) arkasına taşınmalı (CLAUDE.md, Güvenlik).
+        val localProperties = Properties()
+        val localPropertiesFile = rootProject.file("local.properties")
+        if (localPropertiesFile.exists()) {
+            localPropertiesFile.inputStream().use { localProperties.load(it) }
+        }
+        val anthropicApiKey = (project.findProperty("ANTHROPIC_API_KEY") as String?)
+            ?: localProperties.getProperty("ANTHROPIC_API_KEY")
+            ?: ""
+        buildConfigField("String", "ANTHROPIC_API_KEY", "\"$anthropicApiKey\"")
     }
 
     // buildTypes: aynı kodun farklı derleme türleri. debug (geliştirme) varsayılan olarak var;
@@ -76,6 +102,9 @@ android {
     }
     buildFeatures {
         compose = true // Jetpack Compose'u aç
+        // BuildConfig sınıfını üret (içinde ANTHROPIC_API_KEY var). Yeni Android sürümlerinde
+        // varsayılan olarak kapalı, o yüzden açıkça istiyoruz.
+        buildConfig = true
     }
 }
 
@@ -106,6 +135,7 @@ dependencies {
     implementation(libs.androidx.room.runtime)                // Room: telefondaki veritabanı
     implementation(libs.androidx.room.ktx)                    // Room ile Flow ve suspend kullanmak için
     ksp(libs.androidx.room.compiler)                          // Room'un kod üreten kısmı (bkz. ksp)
+    implementation(libs.anthropic.java)                       // Claude API (fiş okuma)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

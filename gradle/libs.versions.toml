@@ -30,6 +30,7 @@ composeBom = "2026.02.01"
 navigationCompose = "2.10.2" # ekranlar arası geçiş (NavHost, NavController)
 room = "2.8.5" # Room kütüphanelerinin ortak sürümü (runtime, ktx, compiler aynı olmalı)
 ksp = "2.3.14" # derleme sırasında kod üreten araç (Room'un @Entity, @Dao kodlarını üretiyor)
+anthropic = "3.3.0" # Anthropic'in resmi Java kütüphanesi (Claude API'ye istek atmak için; Kotlin'den de kullanılır)
 
 # [libraries]: kütüphaneler. group + name = kütüphanenin internetteki (Maven deposundaki) adresi.
 [libraries]
@@ -45,6 +46,9 @@ androidx-room-runtime = { group = "androidx.room", name = "room-runtime", versio
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }           # Flow ve suspend desteği
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" } # kod üreten kısım (KSP ile)
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+# Claude API: fişin fotoğrafını Claude'a gönderip cevabını almak için (fiş okuma).
+# İçinde internet bağlantısı (OkHttp) ve JSON okuma-yazma (Jackson) kütüphanelerini de getirir.
+anthropic-java = { group = "com.anthropic", name = "anthropic-java", version.ref = "anthropic" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 # Aşağıdaki compose kütüphanelerinde sürüm yok, çünkü sürümü compose-bom belirliyor.
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
