@@ -5,6 +5,8 @@
  *   Uygulama boyunca TEK kopyası olması gereken nesneleri oluşturur ve saklar:
  *     database          -> ExpenseDatabase (telefondaki smart_expense.db dosyası)
  *     expenseRepository -> ExpenseRepository (veritabanının DAO'suyla kurulur)
+ *     receiptScanner    -> ClaudeReceiptScanner (fişi Claude'a okutur; API anahtarını BuildConfig'ten alır)
+ *     imageLoader       -> ImageLoader (fiş fotoğrafını küçültüp JPEG'e çevirir)
  *
  * Ne işe yarar:
  *   "Kim kimi oluşturuyor?" sorusunun cevabı tek yerde dursun diye. ViewModel'ler ihtiyaç
@@ -15,6 +17,8 @@
  * Kullandığı dosyalar:
  *   - data/local/ExpenseDatabase.kt -> getDatabase(context) ile veritabanını açar, expenseDao() ile DAO'yu alır
  *   - data/ExpenseRepository.kt     -> DAO'yu vererek Repository'yi oluşturur
+ *   - data/receipt/ClaudeReceiptScanner.kt -> API anahtarını (BuildConfig.ANTHROPIC_API_KEY) vererek oluşturur
+ *   - data/receipt/ImageLoader.kt   -> Context'i vererek oluşturur
  *
  * Bu dosyayı kullananlar:
  *   - SmartExpenseApplication.kt -> uygulama açılınca bir tane AppContainer oluşturur
@@ -25,6 +29,9 @@ package com.eren.smartexpense
 import android.content.Context
 import com.eren.smartexpense.data.ExpenseRepository
 import com.eren.smartexpense.data.local.ExpenseDatabase
+import com.eren.smartexpense.data.receipt.ClaudeReceiptScanner
+import com.eren.smartexpense.data.receipt.ImageLoader
+import com.eren.smartexpense.data.receipt.ReceiptScanner
 
 // context: Android'in "bağlam" nesnesi. Veritabanı dosyasının telefonda nereye yazılacağını bilmek için gerekli.
 class AppContainer(context: Context) {
@@ -39,5 +46,16 @@ class AppContainer(context: Context) {
     // Repository'ye veritabanının DAO'sunu veriyoruz. Bu da by lazy: ilk istendiğinde oluşur.
     val expenseRepository: ExpenseRepository by lazy {
         ExpenseRepository(database.expenseDao())
+    }
+
+    // Dönüş tipi ReceiptScanner (sözleşme): kullanan taraf Claude'u bilmez, testte sahte okuyucu verilebilir.
+    // BuildConfig.ANTHROPIC_API_KEY: local.properties'ten derleme sırasında gelen anahtar (boşsa scan NoApiKey fırlatır).
+    val receiptScanner: ReceiptScanner by lazy {
+        ClaudeReceiptScanner(BuildConfig.ANTHROPIC_API_KEY)
+    }
+
+    // Fotoğrafı okumak için Context gerekiyor; ilk istendiğinde oluşur.
+    val imageLoader: ImageLoader by lazy {
+        ImageLoader(context)
     }
 }

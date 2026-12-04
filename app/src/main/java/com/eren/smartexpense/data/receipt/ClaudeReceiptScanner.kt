@@ -1,14 +1,173 @@
+/*
+ * ClaudeReceiptScanner.kt
+ * ------------------------------------------------------------
+ * Ne yapar:
+ *   Fiş fotoğrafını Claude API'ye gönderir, cevabı ScannedReceipt'e çevirir. ReceiptScanner
+ *   sözleşmesinin gerçek (internete çıkan) uygulaması.
+ *
+ * Ne işe yarar:
+ *   Uygulamanın "fiş fotoğrafından tutar, tarih, mağaza ve kategori oku" özelliğinin kalbi.
+ *   Adımlar: anahtar var mı bak -> fotoğrafı + Türkçe talimatı gönder -> Claude'dan JSON şemasına
+ *   uyan bir cevap iste -> parseReceiptJson ile çöz -> hata olursa 4 hata türünden birine çevir.
+ *
+ * Kullandığı dosyalar:
+ *   - data/receipt/ReceiptScanner.kt  -> uyguladığı sözleşme ve fırlattığı hata türleri
+ *   - data/receipt/ReceiptParser.kt   -> parseReceiptJson: Claude'un JSON metnini ScannedReceipt'e çevirir
+ *   - data/receipt/ScannedReceipt.kt  -> döndürdüğü paket
+ *   - data/model/Category.kt          -> şemadaki izin verilen kategori listesi (Category.entries)
+ *   - Anthropic Java SDK              -> API isteği (com.anthropic.*)
+ *
+ * Bu dosyayı kullananlar:
+ *   - AppContainer.kt -> BuildConfig.ANTHROPIC_API_KEY ile tek bir tane oluşturur
+ *   - test/.../data/receipt/ClaudeReceiptScannerTest.kt -> anahtar kontrolünü dener
+ *     (gerçek istek anahtar ve internet ister, testte denenmez)
+ */
 package com.eren.smartexpense.data.receipt
+
+import com.anthropic.client.AnthropicClient
+import com.anthropic.client.okhttp.AnthropicOkHttpClient
+import com.anthropic.core.JsonValue
+import com.anthropic.errors.AnthropicIoException
+import com.anthropic.errors.AnthropicServiceException
+import com.anthropic.errors.PermissionDeniedException
+import com.anthropic.errors.UnauthorizedException
+import com.anthropic.models.messages.Base64ImageSource
+import com.anthropic.models.messages.ContentBlockParam
+import com.anthropic.models.messages.ImageBlockParam
+import com.anthropic.models.messages.JsonOutputFormat
+import com.anthropic.models.messages.MessageCreateParams
+import com.anthropic.models.messages.OutputConfig
+import com.anthropic.models.messages.StopReason
+import com.anthropic.models.messages.TextBlockParam
+import com.eren.smartexpense.data.model.Category
+import java.util.Base64
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 // ": ReceiptScanner" -> bu sınıf ReceiptScanner sözleşmesini kabul ediyor, scan'i yazmak zorunda.
 // private val apiKey: anahtarı dışarıdan alıyor (AppContainer, BuildConfig.ANTHROPIC_API_KEY'i verecek).
 class ClaudeReceiptScanner(private val apiKey: String) : ReceiptScanner {
+
+    // by lazy: istemci (HTTP bağlantı havuzu) ilk istekte bir kez kurulur, sonra hep aynısı kullanılır.
+    // Anahtar boşken scan zaten hata fırlattığı için o durumda hiç kurulmaz.
+    private val client: AnthropicClient by lazy {
+        AnthropicOkHttpClient.builder().apiKey(apiKey).build()
+    }
 
     // override: "sözleşmedeki scan fonksiyonunu ben şöyle yazıyorum".
     override suspend fun scan(jpeg: ByteArray): ScannedReceipt {
         // Anahtar yoksa internete hiç çıkma: istek nasılsa reddedilirdi. isBlank: boş ya da sadece boşluk.
         if (apiKey.isBlank()) throw ReceiptScanException.NoApiKey()
 
-        TODO("Claude isteği bir sonraki parçada yazılacak")
+        // withContext(Dispatchers.IO): SDK'nın create çağrısı cevap gelene kadar bekleyen (bloklayan) bir
+        // çağrıdır. Ana iş parçacığında çalışsaydı ekran donardı; IO, bekleme işleri için ayrılmış havuzdur.
+        return withContext(Dispatchers.IO) {
+            try {
+                val message = client.messages().create(buildParams(jpeg))
+
+                // Önce neden durduğuna bak: Claude cevap vermeyi reddettiyse içerikte okunacak JSON yoktur.
+                if (message.stopReason().orElse(null) == StopReason.REFUSAL) {
+                    throw ReceiptScanException.Unreadable()
+                }
+
+                // Cevap birkaç bloktan oluşabilir; metin bloklarını birleştiriyoruz.
+                // (mapNotNull: Optional boşsa, yani blok metin değilse, o bloğu atla.)
+                val text = message.content()
+                    .mapNotNull { block -> block.text().orElse(null)?.text() }
+                    .joinToString("")
+
+                // parseReceiptJson JSON nesnesi değilse null döner -> okunamadı.
+                parseReceiptJson(text) ?: throw ReceiptScanException.Unreadable()
+            } catch (e: ReceiptScanException) {
+                // Kendi fırlattığımız hatalar aşağıdaki "diğer hata" yakalayıcılarına takılmasın.
+                throw e
+            } catch (e: UnauthorizedException) { // 401: anahtar geçersiz
+                throw ReceiptScanException.InvalidKey()
+            } catch (e: PermissionDeniedException) { // 403: anahtarın izni yok
+                throw ReceiptScanException.InvalidKey()
+            } catch (e: AnthropicIoException) { // internet yok / bağlantı koptu
+                throw ReceiptScanException.Network()
+            } catch (e: AnthropicServiceException) { // sunucunun verdiği diğer hatalar (aşırı yük, 400 vb.)
+                throw ReceiptScanException.Unreadable()
+            }
+        }
+    }
+
+    // İstek paketini kurar: model, talimat, fotoğraf, cevap şeması.
+    private fun buildParams(jpeg: ByteArray): MessageCreateParams {
+        // Fotoğraf JSON içinde gidebilsin diye baytları metne (base64) çeviriyoruz.
+        val imageBlock = ContentBlockParam.ofImage(
+            ImageBlockParam.builder()
+                .source(
+                    Base64ImageSource.builder()
+                        .data(Base64.getEncoder().encodeToString(jpeg))
+                        .mediaType(Base64ImageSource.MediaType.IMAGE_JPEG)
+                        .build()
+                )
+                .build()
+        )
+        val textBlock = ContentBlockParam.ofText(
+            TextBlockParam.builder().text(buildInstruction()).build()
+        )
+
+        return MessageCreateParams.builder()
+            .model("claude-opus-5-5")
+            .maxTokens(4000L)
+            // effort LOW: fiş okumak basit bir iş, uzun düşünmeye gerek yok; daha hızlı ve ucuz olur.
+            // (Bu modelde budget_tokens kullanılmaz; düşünme miktarı effort ile ayarlanır.)
+            .outputConfig(
+                OutputConfig.builder()
+                    .effort(OutputConfig.Effort.LOW)
+                    .format(buildOutputFormat())
+                    .build()
+            )
+            .addUserMessageOfContentBlockParams(listOf(imageBlock, textBlock))
+            // Sunucu tarafı yedek model: asıl model aşırı yüklüyse sunucu isteği kendisi yedeğe yönlendirir,
+            // böylece geçici yoğunlukta kullanıcıya hata göstermeyiz. Bu özellik beta olduğu için başlık gerekir.
+            .putAdditionalHeader("anthropic-beta", "server-side-fallback-2026-07-01")
+            .putAdditionalBodyProperty("fallbacks", JsonValue.from("default"))
+            .build()
+    }
+
+    // Claude'a ne istediğimizi anlatan Türkçe talimat. Kategori listesi koddan gelir: yeni kategori
+    // eklenince talimat ve şema kendiliğinden güncellenir.
+    private fun buildInstruction(): String {
+        val categories = Category.entries.joinToString(", ") { it.name }
+        return "Bu bir market/alışveriş fişi fotoğrafı. Şu bilgileri oku: " +
+            "storeName (mağaza adı), total (toplam tutar), date (tarih), category (kategori). " +
+            "Toplam tutarı sadece rakam olarak yaz, ondalık ayırıcı nokta olsun, binlik ayırıcı ve para birimi simgesi olmasın " +
+            "(örnek: \"1250.90\"). " +
+            "Tarihi YYYY-MM-DD biçiminde yaz. " +
+            "Okuyamadığın ya da emin olmadığın her alan için null ver, tahmin etme. " +
+            "Kategoriyi şu listeden seç: $categories."
+    }
+
+    // JSON şeması: Claude'un cevabının şekli. Sunucu cevabı bu şemaya uymaya zorlar,
+    // bu yüzden parseReceiptJson'a hep düzgün bir JSON gelir.
+    private fun buildOutputFormat(): JsonOutputFormat {
+        // Her alan "string ya da null" olabilir (okunamayan alan null kalsın diye).
+        val stringOrNull = mapOf("type" to listOf("string", "null"))
+        // Kategori: Category sabitlerinin adları + null.
+        val categoryProperty = mapOf(
+            "type" to listOf("string", "null"),
+            "enum" to Category.entries.map { it.name } + listOf(null),
+        )
+        val schema = JsonOutputFormat.Schema.builder()
+            .putAdditionalProperty("type", JsonValue.from("object"))
+            .putAdditionalProperty(
+                "properties",
+                JsonValue.from(
+                    mapOf(
+                        "storeName" to stringOrNull,
+                        "total" to stringOrNull,
+                        "date" to stringOrNull,
+                        "category" to categoryProperty,
+                    )
+                )
+            )
+            .putAdditionalProperty("required", JsonValue.from(listOf("storeName", "total", "date", "category")))
+            .putAdditionalProperty("additionalProperties", JsonValue.from(false))
+            .build()
+        return JsonOutputFormat.builder().schema(schema).build()
     }
 }
