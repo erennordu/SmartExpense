@@ -40,6 +40,7 @@ import com.eren.smartexpense.data.receipt.ReceiptScanException
 import com.eren.smartexpense.data.receipt.ReceiptScanner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,13 +72,21 @@ class ReceiptScanViewModel(
     // state: ekrana açılan sadece-okunur hali. Ekran dinler ama değiştiremez.
     val state: StateFlow<ReceiptScanState> = _state.asStateFlow()
 
+    // Çalışan tarama işi. Elimizde tutuyoruz ki gerektiğinde iptal edebilelim.
+    // Neden gerekli: kullanıcı fotoğraf seçip (iş ~5 sn sürer) geri dönüp "Elle gir"e basarsa,
+    // eski iş sonradan bitip boş formu eski fişin bilgileriyle doldurmasın. Aynı şekilde art arda
+    // iki tarama başlarsa yavaş kalan ilki ikincinin sonucunu ezmesin.
+    private var scanJob: Job? = null
+
     // Fotoğrafı okutmaya başlar. Sonuç state'e yazılır; fonksiyon hemen döner.
     fun scan(uri: Uri) {
         // Loading'i coroutine başlamadan, burada ayarlıyoruz: ekran bir sonraki karede
         // "okunuyor" görsün, arada Idle görünüp titremesin.
         _state.value = ReceiptScanState.Loading
 
-        viewModelScope.launch {
+        // Önceki iş hâlâ sürüyorsa iptal et; sadece en yeni tarama sonuç yazabilsin.
+        scanJob?.cancel()
+        scanJob = viewModelScope.launch {
             try {
                 // withContext(Dispatchers.IO): loadJpeg dosya okur, resmi çözer (yavaş ve bloklayıcı).
                 // Ana iş parçacığında yapılırsa ekran donar; bu yüzden arka plan (IO) havuzuna alıyoruz.
@@ -97,6 +106,8 @@ class ReceiptScanViewModel(
 
     // Durumu başa alır (Idle). Hata mesajı kapatılınca ya da tarama sonucu kullanılınca çağrılır.
     fun reset() {
+        // Önce çalışan taramayı iptal et, yoksa sonradan bitip Idle'ın üstüne Success yazar.
+        scanJob?.cancel()
         _state.value = ReceiptScanState.Idle
     }
 
