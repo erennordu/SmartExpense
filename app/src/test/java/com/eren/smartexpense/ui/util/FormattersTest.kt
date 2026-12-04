@@ -2,10 +2,11 @@
  * FormattersTest.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   ui/util/Formatters.kt içindeki iki fonksiyonu dener:
+ *   ui/util/Formatters.kt içindeki fonksiyonları dener:
  *   - parseAmountToKurus: kullanıcının yazdığı tutarı ("50,25") kuruşa (5025) çevirir.
  *     Farklı girdiler verip sonucun beklediğimiz gibi olup olmadığını kontrol ederiz.
  *   - formatAmountForInput: kuruşu düzenleme formundaki kutu için yazıya çevirir ("45,90").
+ *   - formatFullDate: tarihi yıl dahil Türkçe yazar ("3 Aralık 2026").
  *
  * Ne işe yarar:
  *   Fonksiyonu her değiştirdiğimizde emülatörü açıp elle denemek yerine
@@ -26,6 +27,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 class FormattersTest {
 
@@ -158,5 +160,11 @@ class FormattersTest {
         assertFalse(isAmountIncomplete("50"))
         assertFalse(isAmountIncomplete("-5,"))
         assertFalse(isAmountIncomplete(""))
+    }
+
+    @Test
+    fun `tarih yıl dahil Türkçe yazılır`() {
+        // formatDayMonth yılı yazmaz; tarih seçici alanında yıl da görünmeli.
+        assertEquals("3 Aralık 2026", formatFullDate(LocalDate.of(2026, 12, 3)))
     }
 }

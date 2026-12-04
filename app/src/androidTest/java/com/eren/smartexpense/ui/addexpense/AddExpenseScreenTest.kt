@@ -1,0 +1,109 @@
+/*
+ * AddExpenseScreenTest.kt
+ * ------------------------------------------------------------
+ * Ne yapar:
+ *   AddExpenseScreen'i emülatörde çizer ve fiş okuma ile ilgili dört durumu dener:
+ *     - Success: fişten okunan mağaza, tutar ve tarih kutulara dolar, "Kaydet" açılır
+ *     - Loading: "Fiş okunuyor…" yazısı görünür
+ *     - Error: hata mesajı görünür
+ *     - Ekran döndürülünce (saklanan durum geri yüklenince) kullanıcının sonradan yaptığı
+ *       düzenleme, fişten gelen değerle ezilmez
+ *
+ * Ne işe yarar:
+ *   Fiş sonucu forma bir kez uygulanmalı. Her çizimde uygulansaydı, kullanıcı mağaza adını
+ *   düzeltse bile telefon yan çevrilince eski (fişten gelen) ad geri gelirdi. Bu test o hatayı yakalar.
+ *
+ * Kullandığı dosyalar:
+ *   - main/.../ui/addexpense/AddExpenseScreen.kt -> test edilen ekran
+ *   - main/.../ui/scan/ReceiptScanState.kt       -> ekrana verilen tarama durumu
+ *   - main/.../data/receipt/ScannedReceipt.kt    -> fişten okunan değerler
+ *   - main/.../ui/theme/Theme.kt                 -> SmartExpenseTheme
+ *   - res/values/strings.xml                     -> metinler (testte de koddan okunuyor)
+ *
+ * Bu dosyayı kullanan:
+ *   - Uygulama kullanmıyor. Emülatör açıkken cihaz testleriyle birlikte çalışıyor.
+ */
+package com.eren.smartexpense.ui.addexpense
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.eren.smartexpense.R
+import com.eren.smartexpense.data.model.Category
+import com.eren.smartexpense.data.receipt.ScannedReceipt
+import com.eren.smartexpense.ui.scan.ReceiptScanState
+import com.eren.smartexpense.ui.theme.SmartExpenseTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.LocalDate
+
+@RunWith(AndroidJUnit4::class)
+class AddExpenseScreenTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    // Metinleri strings.xml'den okuyoruz; metin değişirse test de kendiliğinden uyar.
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private val receipt = ScannedReceipt(
+        storeName = "Migros",
+        amountInKurus = 24_590,
+        date = LocalDate.of(2026, 12, 3),
+        category = Category.GROCERY,
+    )
+
+    private fun showForm(scanState: ReceiptScanState) {
+        composeRule.setContent {
+            SmartExpenseTheme {
+                AddExpenseScreen(onSave = {}, scanState = scanState)
+            }
+        }
+    }
+
+    @Test
+    fun success_fills_fields() {
+        showForm(ReceiptScanState.Success(receipt))
+        composeRule.onNodeWithText("Migros").assertIsDisplayed()
+        composeRule.onNodeWithText("245,90").assertIsDisplayed()
+        composeRule.onNodeWithText("3 Aralık 2026").assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.add_expense_save)).assertIsEnabled()
+    }
+
+    @Test
+    fun loading_shows_message() {
+        showForm(ReceiptScanState.Loading)
+        composeRule.onNodeWithText(context.getString(R.string.scan_loading)).assertIsDisplayed()
+    }
+
+    @Test
+    fun error_shows_message() {
+        showForm(ReceiptScanState.Error(R.string.scan_error_no_key))
+        composeRule.onNodeWithText(context.getString(R.string.scan_error_no_key)).assertIsDisplayed()
+    }
+
+    @Test
+    fun rotation_keeps_user_edit_after_scan() {
+        // StateRestorationTester: ekran döndürmeyi taklit eder. Ekranın rememberSaveable
+        // değerleri kaydedilir, ekran baştan kurulur ve değerler geri yüklenir.
+        val restorationTester = StateRestorationTester(composeRule)
+        restorationTester.setContent {
+            SmartExpenseTheme {
+                AddExpenseScreen(onSave = {}, scanState = ReceiptScanState.Success(receipt))
+            }
+        }
+        composeRule.onNodeWithText("Migros").performTextReplacement("Şok")
+
+        restorationTester.emulateSavedInstanceStateRestore()
+
+        // Fiş sonucu hâlâ "Success" ama ikinci kez uygulanmamalı: "Şok" kalmalı, "Migros" dönmemeli.
+        composeRule.onNodeWithText("Şok").assertIsDisplayed()
+        composeRule.onNodeWithText("Migros").assertDoesNotExist()
+    }
+}

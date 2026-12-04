@@ -2,9 +2,10 @@
  * Formatters.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Para ve tarih için beş küçük fonksiyon içerir:
+ *   Para ve tarih için altı küçük fonksiyon içerir:
  *     formatAmount         -> 84750 (kuruş)      =>  "₺847,50"   (ekranda göstermek için)
  *     formatDayMonth       -> 2026-11-21 (tarih) =>  "21 Kasım"
+ *     formatFullDate       -> 2026-12-03 (tarih) =>  "3 Aralık 2026" (formdaki tarih alanı için)
  *     parseAmountToKurus   -> "847,50" (yazı)    =>  84750       (geçersizse null; "1.250" = bin iki yüz elli)
  *     isAmountIncomplete   -> "50," (yazı)       =>  true        (yazılmaya devam ediyor, hata gösterme)
  *     formatAmountForInput -> 84750 (kuruş)      =>  "847,50"    (düzenleme formundaki tutar kutusu için)
@@ -22,8 +23,9 @@
  *   - ui/home/HomeScreen.kt -> formatAmount ve formatDayMonth: toplamı, kartların tutarını ve tarihini yazarken
  *   - ui/addexpense/AddExpenseScreen.kt -> parseAmountToKurus: tutar kutusundaki yazıyı kuruşa çevirirken;
  *                                         isAmountIncomplete: yarım yazılmış tutarda hatayı gizlerken;
- *                                         formatAmountForInput: düzenlemede kutuyu eski tutarla doldururken
- *   - test/.../ui/util/FormattersTest.kt -> parseAmountToKurus, isAmountIncomplete ve formatAmountForInput'un
+ *                                         formatAmountForInput: düzenlemede kutuyu eski tutarla doldururken;
+ *                                         formatFullDate: tarih alanında seçili günü yazarken
+ *   - test/.../ui/util/FormattersTest.kt -> parseAmountToKurus, isAmountIncomplete ve formatAmountForInput ve formatFullDate'in
  *                                          birim testleri
  *
  * Not: Bu dosyada sınıf yok. Fonksiyonlar dosyanın en üst seviyesinde (top-level) duruyor,
@@ -47,6 +49,9 @@ private val currencyFormat: NumberFormat = NumberFormat.getCurrencyInstance(turk
 // "d MMMM" kalıbı: d = gün (başına 0 koymadan), MMMM = ayın tam adı.
 private val dayMonthFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", turkishLocale)
 
+// "d MMMM yyyy" kalıbı: yyyy = dört haneli yıl. Tarih seçici alanında yıl da görünsün diye.
+private val fullDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", turkishLocale)
+
 // Kuruşu TL'ye çevirmek için 100'e bölüyoruz.
 // 100 değil 100.0 yazmamızın sebebi: iki tam sayı bölünürse küsurat atılır (23425 / 100 = 234 olurdu).
 /** 84750 kuruş -> "₺847,50" */
@@ -54,6 +59,9 @@ fun formatAmount(amountInKurus: Long): String = currencyFormat.format(amountInKu
 
 /** 2026-11-21 -> "21 Kasım" */
 fun formatDayMonth(date: LocalDate): String = date.format(dayMonthFormatter)
+
+/** 2026-12-03 -> "3 Aralık 2026" */
+fun formatFullDate(date: LocalDate): String = date.format(fullDateFormatter)
 
 // Tutarın iki kabul edilen şekli var (Regex = düzenli ifade, metnin "şekli" için bir kural).
 // Üç tırnakla yazılan metin ham yazıdır (raw string): içindeki ters bölüler olduğu gibi kalır.

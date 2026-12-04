@@ -50,6 +50,10 @@
     <string name="add_expense_amount_error">Geçerli bir tutar gir (ör. 125,50)</string>
     <string name="add_expense_category_label">Kategori</string>
     <string name="add_expense_save">Kaydet</string>
+    <string name="add_expense_date_label">Tarih</string>
+    <!-- Tarih seçici penceresinin butonları (AddExpenseScreen) -->
+    <string name="date_picker_ok">Tamam</string>
+    <string name="date_picker_cancel">Vazgeç</string>
     <!-- Aynı form düzenleme modunda açılınca başlık bu olur (AddExpenseScreen, expenseToEdit dolu) -->
     <string name="edit_expense_title">Harcamayı Düzenle</string>
 
