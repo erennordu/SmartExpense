@@ -18,6 +18,7 @@
  *   - AndroidManifest.xml      -> android:name=".SmartExpenseApplication" ile Android'e tanıtılır.
  *                                 Bu satır olmazsa Android bu sınıfı hiç oluşturmaz!
  *   - ui/home/HomeViewModel.kt -> Factory içinde APPLICATION_KEY ile bu nesneye ulaşıp container'ı alır
+ *   - ui/summary/SummaryViewModel.kt -> Factory içinde APPLICATION_KEY ile bu nesneye ulaşıp container'ı alır
  */
 package com.eren.smartexpense
 

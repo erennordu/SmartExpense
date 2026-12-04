@@ -21,16 +21,18 @@ package com.eren.smartexpense.ui.summary
 import androidx.compose.ui.graphics.Color
 import com.eren.smartexpense.data.model.Category
 
-// Color(0xFF2E7D32): 0x = onaltılık sayı. FF = tam opak, sonraki 6 hane = kırmızı-yeşil-mavi (RRGGBB).
+// Color(0xFFAB47BC): 0x = onaltılık sayı. FF = tam opak, sonraki 6 hane = kırmızı-yeşil-mavi (RRGGBB).
+// Orta tonlar (Material 400-500) seçildi: koyu tonlar (700-900) karanlık temada arka planla karışıp
+// görünmez oluyor, çok açık tonlar da açık temada siliniyor. Orta tonlar iki temada da okunuyor.
 // when'i bir enum üzerinde "else" olmadan yazdık: yeni bir Category eklenirse derleyici burayı
 // da güncellememizi zorunlu kılar (renksiz kategori kalamaz).
 fun categoryColor(category: Category): Color = when (category) {
-    Category.GROCERY -> Color(0xFF2E7D32)       // yeşil
-    Category.FOOD -> Color(0xFFEF6C00)          // turuncu
-    Category.TRANSPORT -> Color(0xFF1565C0)     // mavi
-    Category.BILLS -> Color(0xFF6A1B9A)         // mor
-    Category.SHOPPING -> Color(0xFFC2185B)      // pembe
-    Category.HEALTH -> Color(0xFFC62828)        // kırmızı
-    Category.ENTERTAINMENT -> Color(0xFF00838F) // turkuaz
-    Category.OTHER -> Color(0xFF616161)         // gri
+    Category.GROCERY -> Color(0xFF66BB6A)       // yeşil
+    Category.FOOD -> Color(0xFFFFA726)          // turuncu
+    Category.TRANSPORT -> Color(0xFF42A5F5)     // mavi
+    Category.BILLS -> Color(0xFFAB47BC)         // mor
+    Category.SHOPPING -> Color(0xFFEC407A)      // pembe
+    Category.HEALTH -> Color(0xFFEF5350)        // kırmızı
+    Category.ENTERTAINMENT -> Color(0xFF26C6DA) // turkuaz
+    Category.OTHER -> Color(0xFF9E9E9E)         // gri
 }

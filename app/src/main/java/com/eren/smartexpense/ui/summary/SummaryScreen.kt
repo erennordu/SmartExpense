@@ -94,7 +94,7 @@ fun SummaryScreen(
     Scaffold(
         modifier = modifier,
         topBar = {
-            // TopAppBar: üstteki başlık çubuğu. title = ortadaki yazı, navigationIcon = soldaki buton.
+            // TopAppBar: üstteki başlık çubuğu. title = çubuğun solundaki başlık yazısı, navigationIcon = başlığın önündeki geri butonu.
             TopAppBar(
                 title = { Text(stringResource(R.string.summary_title)) },
                 navigationIcon = {
