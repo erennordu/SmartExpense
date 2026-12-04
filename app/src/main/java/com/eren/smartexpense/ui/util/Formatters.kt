@@ -2,10 +2,11 @@
  * Formatters.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Para ve tarih için dört küçük çeviri fonksiyonu içerir:
+ *   Para ve tarih için beş küçük fonksiyon içerir:
  *     formatAmount         -> 84750 (kuruş)      =>  "₺847,50"   (ekranda göstermek için)
  *     formatDayMonth       -> 2026-11-21 (tarih) =>  "21 Kasım"
- *     parseAmountToKurus   -> "847,50" (yazı)    =>  84750       (geçersizse null)
+ *     parseAmountToKurus   -> "847,50" (yazı)    =>  84750       (geçersizse null; "1.250" = bin iki yüz elli)
+ *     isAmountIncomplete   -> "50," (yazı)       =>  true        (yazılmaya devam ediyor, hata gösterme)
  *     formatAmountForInput -> 84750 (kuruş)      =>  "847,50"    (düzenleme formundaki tutar kutusu için)
  *
  * Ne işe yarar:
@@ -20,8 +21,10 @@
  * Bu dosyayı kullanan:
  *   - ui/home/HomeScreen.kt -> formatAmount ve formatDayMonth: toplamı, kartların tutarını ve tarihini yazarken
  *   - ui/addexpense/AddExpenseScreen.kt -> parseAmountToKurus: tutar kutusundaki yazıyı kuruşa çevirirken;
+ *                                         isAmountIncomplete: yarım yazılmış tutarda hatayı gizlerken;
  *                                         formatAmountForInput: düzenlemede kutuyu eski tutarla doldururken
- *   - test/.../ui/util/FormattersTest.kt -> parseAmountToKurus ve formatAmountForInput'un birim testleri
+ *   - test/.../ui/util/FormattersTest.kt -> parseAmountToKurus, isAmountIncomplete ve formatAmountForInput'un
+ *                                          birim testleri
  *
  * Not: Bu dosyada sınıf yok. Fonksiyonlar dosyanın en üst seviyesinde (top-level) duruyor,
  * o yüzden başka dosyalardan import edilip doğrudan formatAmount(...) diye çağrılabiliyor.
@@ -52,39 +55,70 @@ fun formatAmount(amountInKurus: Long): String = currencyFormat.format(amountInKu
 /** 2026-11-21 -> "21 Kasım" */
 fun formatDayMonth(date: LocalDate): String = date.format(dayMonthFormatter)
 
-// Geçerli tutarın kalıbı (Regex = düzenli ifade, metnin "şekli" için bir kural):
-//   \d{1,9}      -> 1 ile 9 arası rakam (TL kısmı; en fazla 999.999.999 TL, Long'a rahatça sığar)
+// Tutarın iki kabul edilen şekli var (Regex = düzenli ifade, metnin "şekli" için bir kural).
+// Üç tırnakla yazılan metin ham yazıdır (raw string): içindeki ters bölüler olduğu gibi kalır.
+//
+// 1) Düz tutar: "1250", "45,90", "12.5"
+//   \d{1,9}      -> 1 ile 9 arası rakam (TL kısmı; en fazla 999.999.999 TL)
 //   ([.,]\d+)?   -> isteğe bağlı: bir virgül ya da nokta, ardından en az bir rakam (kuruş kısmı)
-// Bu kalıba uymayanlar baştan reddedilir: "abc", "-10", "+5", "1e5", "1.250,50", 10+ basamaklı sayılar.
-// Üç tırnakla yazılan metin ham yazıdır (raw string): içindeki ters bölüler olduğu gibi kalır,
-// her birini iki kez yazmak gerekmez.
 private val amountPattern = Regex("""\d{1,9}([.,]\d+)?""")
+
+// 2) Binlik noktalı tutar: "1.250", "12.345.678", "1.250,50"
+//   [1-9]\d{0,2} -> ilk grup: 1-3 rakam, 0 ile başlamaz ("0.500" binlik değil, yarım lira)
+//   (\.\d{3}){1,2} -> bir ya da iki kez "nokta + tam 3 rakam" (en fazla 999.999.999)
+//   (,\d+)?      -> isteğe bağlı kuruş, sadece VİRGÜLLE
+// "Akıllı kural" bu: noktadan sonra tam 3 rakam varsa Türkçedeki gibi binlik ayırıcı sayılır.
+// 1-2 rakam varsa (ör. "12.5") nokta kuruş ayırıcıdır; klavyesinde virgül olmayanlar kuruş yazabilsin diye.
+private val thousandsPattern = Regex("""[1-9]\d{0,2}(\.\d{3}){1,2}(,\d+)?""")
+
+// Kaydedilebilecek en büyük tutar: 999.999.999,99 TL. Long'a rahatça sığar.
+private const val MAX_AMOUNT_IN_KURUS = 99_999_999_999L
 
 // formatAmount'ın tersi: kullanıcının yazdığı tutarı kuruşa çevirir.
 // Long?: ya kuruş döner ya da null. null = "bu geçerli bir tutar değil" (boş, harf, 0, eksi, çok büyük).
 // Çağıran yer null gelirse kaydetmeye izin vermemeli.
-/** "50,25" -> 5025 kuruş. Geçerli bir tutar değilse null. */
+/** "50,25" -> 5025, "1.250" -> 125000 kuruş. Geçerli bir tutar değilse null. */
 fun parseAmountToKurus(text: String): Long? {
     // trim: baştaki ve sondaki boşlukları atar (" 50 " -> "50").
     val cleaned = text.trim()
 
-    // matches: metnin TAMAMI kalıba uyuyor mu? Uymuyorsa hemen null dön (erken çıkış).
-    if (!amountPattern.matches(cleaned)) return null
+    // BigDecimal'in anlayacağı hale getir: binlik noktalar atılır, kuruş virgülü noktaya döner.
+    // when: sırayla koşullara bakar, ilk doğru olanın sonucunu verir. Binlik şekli ÖNCE kontrol
+    //   ediliyor, çünkü "1.250" iki kalıba da uyar ve biz binlik anlamını istiyoruz.
+    // matches: metnin TAMAMI kalıba uyuyor mu? Hiçbirine uymuyorsa null dön (erken çıkış).
+    val normalized = when {
+        thousandsPattern.matches(cleaned) -> cleaned.replace(".", "").replace(',', '.') // "1.250,50" -> "1250.50"
+        amountPattern.matches(cleaned) -> cleaned.replace(',', '.')                     // "45,90" -> "45.90"
+        else -> return null
+    }
 
-    // replace: Türkçede ondalık virgül, BigDecimal ise nokta bekliyor ("50,25" -> "50.25").
-    // toBigDecimal: kesin ondalıklı sayı (Double'ın yuvarlama hataları yok). Kalıp kontrolünden geçtiği
-    //   için yazı kesin bir sayı; toBigDecimalOrNull'a gerek yok.
+    // toBigDecimal: kesin ondalıklı sayı (Double'ın yuvarlama hataları yok).
     // movePointRight(2): virgülü 2 basamak sağa kaydırır, yani 100 ile çarpar (50.25 -> 5025).
     // setScale(0, HALF_UP): kuruşun küsuratı olmaz, en yakın tam sayıya yuvarla (5025.5 -> 5026).
-    // toLong: Expense.amountInKurus Long olduğu için. En fazla 9 basamak TL olduğundan taşma olmaz.
-    val kurus = cleaned.replace(',', '.').toBigDecimal()
+    val kurus = normalized.toBigDecimal()
         .movePointRight(2)
         .setScale(0, RoundingMode.HALF_UP)
         .toLong()
 
-    // Sıfırı yuvarlamadan SONRA kontrol ediyoruz: "0,001" kalıba uyar ama 0 kuruşa yuvarlanır.
-    return if (kurus > 0) kurus else null
+    // Sınırları yuvarlamadan SONRA kontrol ediyoruz:
+    //  - "0,001" kalıba uyar ama 0 kuruşa yuvarlanır -> reddedilmeli.
+    //  - "999999999,995" kalıba uyar ama 1.000.000.000,00'a yuvarlanır -> sınır aşılır, reddedilmeli.
+    //    (Eskiden kaydediliyordu ve düzenleme formu bu tutarı geçersiz sayıp açamıyordu.)
+    return if (kurus in 1..MAX_AMOUNT_IN_KURUS) kurus else null
 }
+
+// Kullanıcının yazmayı henüz bitirmediği tutarlar: "50," "1.250," "1.250." "1.250.0".
+// Bunlar geçerli tutar değil (parseAmountToKurus null verir) ama hata da sayılmamalı:
+// kullanıcı bir sonraki rakamı yazacak. Form, kırmızı hatayı bu durumda göstermiyor.
+//   \d{1,9}[.,]                 -> rakamlar + sonda ayırıcı ("50,", "12.")
+//   [1-9]\d{0,2}(\.\d{3}){1,2}, -> binlik noktalı + sonda virgül ("1.250,")
+//   [1-9]\d{0,2}\.\d{3}\.\d{0,2} -> ikinci binlik grubu yazılıyor ("1.250.", "1.250.00")
+// | : "ya da" demek; üç şekilden biri yeterli.
+private val incompleteAmountPattern =
+    Regex("""\d{1,9}[.,]|[1-9]\d{0,2}(\.\d{3}){1,2},|[1-9]\d{0,2}\.\d{3}\.\d{0,2}""")
+
+/** "50," -> true (yazılmaya devam ediyor), "abc" -> false. */
+fun isAmountIncomplete(text: String): Boolean = incompleteAmountPattern.matches(text.trim())
 
 // parseAmountToKurus'un tersi: düzenleme formunda tutar kutusunu doldurmak için.
 // formatAmount'tan farkı: "₺" işareti ve binlik noktası YOK ("₺1.250,50" değil "1250,50").

@@ -162,7 +162,7 @@ SmartExpense/
 
 | Dosya | Ne yapar | Kullanan |
 |---|---|---|
-| `ui/util/Formatters.kt` | `formatAmount(84750)` → `"₺847,50"` · `formatDayMonth(tarih)` → `"21 Kasım"` · `parseAmountToKurus("50,25")` → `5025` (geçersizse `null`) · `formatAmountForInput(4590)` → `"45,90"` (form kutusu için). Projedeki başka dosyaya bağlı değil | `HomeScreen`, `AddExpenseScreen`, `FormattersTest` |
+| `ui/util/Formatters.kt` | `formatAmount(84750)` → `"₺847,50"` · `formatDayMonth(tarih)` → `"21 Kasım"` · `parseAmountToKurus("50,25")` → `5025` (geçersizse `null`; noktadan sonra tam 3 rakam binlik ayırıcıdır: `"1.250"` → `125000`) · `isAmountIncomplete("50,")` → `true` (yarım yazılmış, hata gösterilmez) · `formatAmountForInput(4590)` → `"45,90"` (form kutusu için). Projedeki başka dosyaya bağlı değil | `HomeScreen`, `AddExpenseScreen`, `FormattersTest` |
 | `ui/theme/Theme.kt` | `SmartExpenseTheme`: açık/koyu tema, Android 12+ için duvar kâğıdından renk | `MainActivity`, Preview'lar |
 | `ui/theme/Color.kt`, `Type.kt` | Renkler ve yazı tipleri | `Theme.kt` |
 | `res/values/strings.xml` | Ekrandaki **bütün** metinler (`home_...`, `add_expense_...`, `category_...`) | Ekranlar, `Category`, `Manifest` |
@@ -300,7 +300,7 @@ Uygulama ayarları (`app/build.gradle.kts`): paket `com.eren.smartexpense`, **mi
 
 | Dosya | Ne test ediyor |
 |---|---|
-| `test/.../ui/util/FormattersTest.kt` | `parseAmountToKurus`: tam sayı, virgül, nokta, harf, sıfır/eksi, yuvarlama, 0 kuruşa yuvarlanan, çok büyük, bilimsel yazım, boşluk; `formatAmountForInput` ve gidiş-dönüş (12 test) |
+| `test/.../ui/util/FormattersTest.kt` | `parseAmountToKurus`: tam sayı, virgül, nokta, harf, sıfır/eksi, yuvarlama, 0 kuruşa yuvarlanan, çok büyük, bilimsel yazım, boşluk, binlik nokta (akıllı kural), yuvarlanınca sınır aşımı; `isAmountIncomplete`; `formatAmountForInput` ve gidiş-dönüş (17 test) |
 | `test/.../data/local/ConvertersTest.kt` | Tarih ↔ yazı çevirisi, artık yıl (3 test) |
 | `test/.../ExampleUnitTest.kt` | Hazır gelen örnek (2 + 2 = 4) |
 | `androidTest/.../data/local/ExpenseDaoTest.kt` | Bellekte (RAM) açılan gerçek Room ile: ekle-oku, farklı id, tarih sırası, silme, güncelleme (5 test, emülatör ister) |

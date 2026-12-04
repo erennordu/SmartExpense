@@ -104,7 +104,10 @@ fun HomeScreen(
         // Küçük harfli modifier: MainActivity'den gelen padding'i kullanmak için.
         // Büyük harfli Modifier yazsaydık o boşluk kaybolur, yazılar saatin altına girerdi.
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(16.dp), // listenin tamamının kenarlardan boşluğu
+        // Listenin kenarlardan boşluğu. Altta daha fazla (88dp = "+" butonu 56dp + kenar boşluğu 16dp
+        // + 16dp): sağ alttaki "+" butonu listenin üstünde yüzüyor. Bu boşluk olmasaydı en alttaki
+        // kartın çöp kutusu butonun altında kalır, basınca silme yerine ekleme formu açılırdı.
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp), // satırlar arasında 8dp boşluk
     ) {
         // item { }: listeye TEK bir eleman ekler (burada başlık).

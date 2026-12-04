@@ -66,6 +66,7 @@ import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
 import com.eren.smartexpense.ui.util.formatAmountForInput
+import com.eren.smartexpense.ui.util.isAmountIncomplete
 import com.eren.smartexpense.ui.util.parseAmountToKurus
 import java.time.LocalDate
 
@@ -113,7 +114,10 @@ fun AddExpenseScreen(
 
     // Hata sadece bir şey yazılmışsa ve geçerli bir tutar değilse gösterilir.
     // Boş kutuda göstermiyoruz: kullanıcı daha yazmadan form kırmızı açılmasın.
-    val showAmountError = amountText.isNotBlank() && amountInKurus == null
+    // Yarım yazılmış tutarda da göstermiyoruz ("50," gibi; Formatters.kt -> isAmountIncomplete):
+    // kullanıcı bir sonraki rakamı yazmak üzere, her virgülde kutunun kızarması rahatsız eder.
+    // "Kaydet" yine kapalı kalır, çünkü amountInKurus o an null.
+    val showAmountError = amountText.isNotBlank() && amountInKurus == null && !isAmountIncomplete(amountText)
 
     Column(
         modifier = modifier

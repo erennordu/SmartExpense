@@ -22,7 +22,9 @@
 package com.eren.smartexpense.ui.util
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FormattersTest {
@@ -109,5 +111,52 @@ class FormattersTest {
         for (kurus in listOf(1L, 99L, 4_590L, 125_050L, 99_999_999_999L)) {
             assertEquals(kurus, parseAmountToKurus(formatAmountForInput(kurus)))
         }
+    }
+
+    // "Akıllı kural": noktadan sonra tam 3 rakam (doğru gruplanmış) varsa nokta binlik ayırıcıdır.
+    // Türkçede "1.250" bin iki yüz elli demek; eskiden ₺1,25 olarak kaydediliyordu.
+    @Test
+    fun `noktadan sonra 3 rakam binlik ayırıcı sayılır`() {
+        assertEquals(125_000L, parseAmountToKurus("1.250"))
+        assertEquals(1_234_567_800L, parseAmountToKurus("12.345.678"))
+        assertEquals(125_050L, parseAmountToKurus("1.250,50")) // binlik nokta + kuruş virgülü
+        assertEquals(99_999_999_999L, parseAmountToKurus("999.999.999,99"))
+    }
+
+    @Test
+    fun `noktadan sonra 1-2 rakam kuruş sayılır`() {
+        // Klavyesinde sadece nokta olanlar kuruş yazabilsin diye.
+        assertEquals(1_250L, parseAmountToKurus("12.5"))
+        assertEquals(125L, parseAmountToKurus("1.25"))
+        // İlk grup 0 ile başlayınca binlik olamaz: "0.500" yarım lira.
+        assertEquals(50L, parseAmountToKurus("0.500"))
+    }
+
+    @Test
+    fun `hatalı gruplama ve sınır üstü binlik reddedilir`() {
+        assertNull(parseAmountToKurus("1.000.000.000")) // 1 milyar: sınırın üstünde
+        assertNull(parseAmountToKurus("12.34.567"))     // ortadaki grup 3 rakam değil
+    }
+
+    @Test
+    fun `yuvarlanınca sınırı aşan tutar reddedilir`() {
+        // 999.999.999,995 TL yuvarlanınca 1.000.000.000,00 olur: sınır (999.999.999,99) aşılır.
+        // Sınır yuvarlamadan SONRA kontrol edilmeli; yoksa düzenleme formu bu tutarı açamıyor.
+        assertNull(parseAmountToKurus("999999999,995"))
+        assertEquals(99_999_999_999L, parseAmountToKurus("999999999,994"))
+    }
+
+    @Test
+    fun `yarım yazılmış tutar tamamlanmamış sayılır`() {
+        // Kullanıcı yazmaya devam ediyor: hata göstermenin zamanı değil.
+        assertTrue(isAmountIncomplete("50,"))
+        assertTrue(isAmountIncomplete("1.250,"))
+        assertTrue(isAmountIncomplete("1.250."))
+        assertTrue(isAmountIncomplete("1.250.0"))
+        // Bunlar yarım değil: ya tamam ya da düpedüz geçersiz.
+        assertFalse(isAmountIncomplete("abc"))
+        assertFalse(isAmountIncomplete("50"))
+        assertFalse(isAmountIncomplete("-5,"))
+        assertFalse(isAmountIncomplete(""))
     }
 }
