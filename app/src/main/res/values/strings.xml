@@ -16,7 +16,8 @@
       - AndroidManifest.xml               -> app_name (uygulamanın telefondaki adı)
       - data/model/Category.kt            -> category_... (kategori adları)
       - ui/home/HomeScreen.kt             -> home_... (ana sayfa yazıları), delete_dialog_... (silme onayı)
-      - MainActivity.kt                   -> home_add_expense_description ("+" butonu orada çiziliyor)
+      - MainActivity.kt                   -> home_add_expense_description ("+" butonu orada çiziliyor),
+                                             add_menu_... ("+" a basınca açılan 3 seçenekli menü)
       - ui/addexpense/AddExpenseScreen.kt -> add_expense_... (harcama formu), edit_expense_title
 
     Kural: Aynı name iki kez kullanılamaz, yoksa "Duplicate resources" hatası çıkar.
@@ -42,6 +43,11 @@
     <string name="home_empty_list">Henüz harcama yok. Eklemek için sağ alttaki + butonuna dokun.</string>
     <!-- Ekranda görünmez. Ekran okuyucu (TalkBack) "+" butonunu bu sözle okur (MainActivity). -->
     <string name="home_add_expense_description">Harcama ekle</string>
+
+    <!-- "+" butonuna basınca altta açılan menünün 3 seçeneği (MainActivity). -->
+    <string name="add_menu_camera">Fotoğraf çek</string>
+    <string name="add_menu_gallery">Galeriden seç</string>
+    <string name="add_menu_manual">Elle gir</string>
 
     <!-- Harcama ekleme formu (AddExpenseScreen) -->
     <string name="add_expense_title">Harcama Ekle</string>

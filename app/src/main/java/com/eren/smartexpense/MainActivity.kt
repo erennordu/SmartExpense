@@ -20,17 +20,29 @@
  *                                          uiState ana sayfaya gider, addExpense / updateExpense /
  *                                          deleteExpense formdan ve ana sayfadan gelen istekleri alır
  *   - ui/home/HomeUiState.kt            -> uiState'in tipi (liste + toplam)
+ *   - ui/scan/ReceiptScanViewModel.kt   -> viewModel(factory = ReceiptScanViewModel.Factory) ile istenir;
+ *                                          scan(uri) seçilen fotoğrafı okutur, reset() eski sonucu siler,
+ *                                          state formu doldurur (AddExpenseScreen'e scanState olarak gider)
+ *   - ui/scan/ReceiptScanState.kt       -> state'in tipi (Idle / Loading / Success / Error)
+ *   - res/xml/file_paths.xml + AndroidManifest.xml (FileProvider) -> kameranın fotoğrafı yazacağı
+ *                                          cache/receipts/receipt.jpg için güvenli content:// adresi
+ *   - activity-compose kütüphanesi      -> galeri (PickVisualMedia) ve kamera (TakePicture) sonuç alıcıları, BackHandler
  *   - navigation-compose kütüphanesi    -> NavHost, composable, rememberNavController, navArgument
- *   - material-icons-core kütüphanesi   -> "+" butonundaki ikon (Icons.Default.Add)
- *   - res/values/strings.xml            -> home_add_expense_description ("+" butonunun ekran okuyucudaki adı)
+ *   - material-icons-core kütüphanesi   -> "+" butonundaki ve menüdeki ikonlar (Icons.Default.*)
+ *   - res/values/strings.xml            -> home_add_expense_description ("+" butonunun ekran okuyucudaki adı),
+ *                                          add_menu_camera / add_menu_gallery / add_menu_manual (menü yazıları)
  *
  * Bu dosyayı kullanan:
  *   - AndroidManifest.xml -> MainActivity'yi "uygulama açılınca bu çalışsın" diye tanıtıyor
  *
  * Veri yolu: Room (ExpenseDao.getAll) -> ExpenseRepository -> HomeViewModel (uiState) -> MainActivity
  *            -> HomeScreen
- * Gezinme:   "+" -> navigate("add_expense") -> boş form açılır
- * Olay yolu: form "Kaydet" -> onSave(expense) -> homeViewModel.addExpense() -> popBackStack() -> ana sayfa
+ * Gezinme:   "+" -> alttan 3 seçenekli menü açılır:
+ *              "Elle gir"      -> scanViewModel.reset() -> navigate("add_expense") -> boş form
+ *              "Galeriden seç" -> galeri açılır -> fotoğraf seçilince scanViewModel.scan(uri) -> navigate("add_expense")
+ *              "Fotoğraf çek"  -> kamera açılır -> çekim onaylanınca scanViewModel.scan(uri) -> navigate("add_expense")
+ *            Form açılır; tarama sürerken/bitince scanState'ten dolar (ReceiptScanViewModel -> AddExpenseScreen).
+ * Olay yolu: form "Kaydet" -> onSave(expense) -> homeViewModel.addExpense() -> scanViewModel.reset() -> popBackStack() -> ana sayfa
  *            addExpense -> ExpenseRepository.addExpense -> ExpenseDao.insert (veritabanına yazılır)
  *            -> Room getAll() akışından yeni listeyi gönderir -> uiState değişir -> ana sayfa yeniden çizilir
  * Düzenleme: karta dokun -> navigate("edit_expense/5") -> NavHost id'yi (5) adresten okur -> uiState'teki
@@ -46,20 +58,40 @@ package com.eren.smartexpense
 // import: başka bir yerde yazılmış kodu bu dosyada kullanabilmek için çağırır.
 // android.* ve androidx.* ile başlayanlar Google'ın hazır kodları,
 // com.eren.smartexpense.* ile başlayanlar bizim kendi dosyalarımız.
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -70,7 +102,9 @@ import androidx.navigation.navArgument
 import com.eren.smartexpense.ui.addexpense.AddExpenseScreen
 import com.eren.smartexpense.ui.home.HomeScreen
 import com.eren.smartexpense.ui.home.HomeViewModel
+import com.eren.smartexpense.ui.scan.ReceiptScanViewModel
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
+import java.io.File
 
 // Ekranların adresleri (route). Adresi her yerde elle "home" diye yazsaydık, bir yerde
 // "Home" ya da "hom" gibi yanlış yazınca uygulama çalışırken çökerdi.
@@ -96,6 +130,10 @@ private object Routes {
 // Ekranın açılması, kapanması, arka plana gitmesi gibi işleri hazır olarak oradan alıyoruz.
 class MainActivity : ComponentActivity() {
 
+    // @OptIn: ModalBottomSheet Material 3'te "deneysel" işaretli. Bunu bilerek kullandığımızı söylüyoruz;
+    // yoksa derleyici hata verir.
+    @OptIn(ExperimentalMaterial3Api::class)
+
     // onCreate: ekran ilk oluşturulduğunda Android bu fonksiyonu kendisi çağırır.
     // override: ComponentActivity'deki aynı isimli fonksiyonu kendimize göre yeniden yazıyoruz.
     // savedInstanceState: ekran yeniden kurulursa eski durumdan kalan bilgiler. Şimdilik kullanmıyoruz.
@@ -114,9 +152,49 @@ class MainActivity : ComponentActivity() {
             // her değiştiğinde onu okuyan ekranlar yeniden çizilir; uygulama arka plandayken dinleme durur.
             val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
 
+            // Fiş tarama ViewModel'i de NavHost'un DIŞINDA: "+" menüsü (ana sayfa) taramayı başlatıyor,
+            // form (başka adres) sonucu gösteriyor. İkisi aynı ViewModel'i görmeli.
+            val scanViewModel: ReceiptScanViewModel = viewModel(factory = ReceiptScanViewModel.Factory)
+            val scanState by scanViewModel.state.collectAsStateWithLifecycle()
+
             // Ekran geçmişini (back stack) tutan nesne: şu an hangi ekrandayız, geri tuşunda nereye dönülecek.
             // remember'lı versiyonu: Compose setContent'i tekrar çalıştırınca geçmiş sıfırlanmasın diye.
             val navController = rememberNavController()
+
+            // "+" menüsü açık mı? rememberSaveable: ekran döndürülünce menü kapanmasın.
+            var showAddSheet by rememberSaveable { mutableStateOf(false) }
+            // Kamera fotoğrafı çekerken telefon bizim uygulamayı arka planda bırakır ve bellek azsa
+            // Activity'yi öldürüp sonra yeniden kurabilir. Uri'yi yazı (String) olarak rememberSaveable'da
+            // tutuyoruz ki dönüşte "fotoğrafı nereye çekmiştik?" bilgisi kaybolmasın (Uri doğrudan saklanamaz).
+            var cameraUriString by rememberSaveable { mutableStateOf<String?>(null) }
+            val context = LocalContext.current
+
+            // Fotoğraf (galeri ya da kamera) hazır olunca ortak adım: önce taramayı başlat, sonra formu aç.
+            // Sıra önemli: form açıldığında ViewModel zaten Loading durumunda olmalı.
+            // Ana sayfada değilsek (çift dokunma / geç gelen sonuç) tekrar gezinmiyoruz.
+            val startScanAndOpenForm: (Uri) -> Unit = { uri ->
+                scanViewModel.scan(uri)
+                if (navController.currentDestination?.route == Routes.HOME) {
+                    navController.navigate(Routes.ADD_EXPENSE)
+                }
+            }
+
+            // Galeri: PickVisualMedia sistemin kendi fotoğraf seçicisini açar; izin gerektirmez.
+            // Kullanıcı vazgeçerse uri null gelir, hiçbir şey yapmayız.
+            val galleryLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.PickVisualMedia(),
+            ) { uri: Uri? ->
+                if (uri != null) startScanAndOpenForm(uri)
+            }
+
+            // Kamera: TakePicture, çekilen fotoğrafı bizim verdiğimiz adrese yazar ve çekim kaydedildiyse
+            // true döner. CAMERA izni gerekmez: fotoğrafı kendi uygulamamız değil sistemin kamera uygulaması çeker.
+            val cameraLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.TakePicture(),
+            ) { saved: Boolean ->
+                val uriString = cameraUriString
+                if (saved && uriString != null) startScanAndOpenForm(Uri.parse(uriString))
+            }
 
             // Uygulamanın renklerini ve yazı tiplerini içindeki her şeye uygular.
             SmartExpenseTheme {
@@ -137,11 +215,8 @@ class MainActivity : ComponentActivity() {
                             floatingActionButton = {
                                 FloatingActionButton(
                                     onClick = {
-                                        // Sadece hâlâ ana sayfadaysak git. Butona çok hızlı iki kez basılırsa
-                                        // ikinci basışta zaten formdayız, form iki kez üst üste açılmasın.
-                                        if (navController.currentDestination?.route == Routes.HOME) {
-                                            navController.navigate(Routes.ADD_EXPENSE) // formu aç (geçmişe eklenir)
-                                        }
+                                        // Artık doğrudan forma gitmiyoruz: önce 3 seçenekli menüyü açıyoruz.
+                                        showAddSheet = true
                                     },
                                 ) {
                                     // Butonun içi: Material'ın hazır "+" ikonu (material-icons-core kütüphanesi).
@@ -171,19 +246,87 @@ class MainActivity : ComponentActivity() {
                                 // içerik durum çubuğunun (saat/pil) altında kalmasın.
                                 modifier = Modifier.padding(innerPadding),
                             )
+
+                            // ModalBottomSheet: ekranın altından kayarak açılan menü. Dışına dokunulunca
+                            // ya da aşağı çekilince onDismissRequest çalışır. Sadece ana sayfa adresinde
+                            // çizilir, böylece form açıkken menü görünmez.
+                            if (showAddSheet) {
+                                ModalBottomSheet(onDismissRequest = { showAddSheet = false }) {
+                                    // Seçeneklerden biri seçilince önce menüyü kapatıyoruz, sonra işi yapıyoruz.
+                                    // containerColor saydam: ListItem kendi arka planını çizmesin, menünün rengi görünsün.
+                                    ListItem(
+                                        headlineContent = { Text(stringResource(R.string.add_menu_camera)) },
+                                        leadingContent = { Icon(Icons.Default.AccountBox, contentDescription = null) },
+                                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                        modifier = Modifier.clickable {
+                                            showAddSheet = false
+                                            // Fotoğrafın yazılacağı dosya: cache/receipts/receipt.jpg.
+                                            // Hep aynı ad: eski fiş fotoğrafları birikmesin, üzerine yazılsın.
+                                            // mkdirs(): klasör yoksa oluşturur (ilk kullanımda yok).
+                                            val dir = File(context.cacheDir, "receipts").apply { mkdirs() }
+                                            val file = File(dir, "receipt.jpg")
+                                            // FileProvider.getUriForFile: dosya yolunu kamera uygulamasının yazabileceği
+                                            // content:// adresine çevirir. authority, AndroidManifest'teki ile aynı olmalı.
+                                            val uri = FileProvider.getUriForFile(
+                                                context,
+                                                "${context.packageName}.fileprovider",
+                                                file,
+                                            )
+                                            cameraUriString = uri.toString()
+                                            cameraLauncher.launch(uri)
+                                        },
+                                    )
+                                    ListItem(
+                                        headlineContent = { Text(stringResource(R.string.add_menu_gallery)) },
+                                        leadingContent = { Icon(Icons.Default.List, contentDescription = null) },
+                                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                        modifier = Modifier.clickable {
+                                            showAddSheet = false
+                                            // ImageOnly: galeride sadece fotoğraflar (video değil) görünsün.
+                                            galleryLauncher.launch(
+                                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                            )
+                                        },
+                                    )
+                                    ListItem(
+                                        headlineContent = { Text(stringResource(R.string.add_menu_manual)) },
+                                        leadingContent = { Icon(Icons.Default.Edit, contentDescription = null) },
+                                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                        modifier = Modifier.clickable {
+                                            showAddSheet = false
+                                            // Önceki taramadan kalan sonuç forma dolmasın: boş form istiyoruz.
+                                            scanViewModel.reset()
+                                            // Çift dokunma koruması (eski "+" butonundaki gibi).
+                                            if (navController.currentDestination?.route == Routes.HOME) {
+                                                navController.navigate(Routes.ADD_EXPENSE)
+                                            }
+                                        },
+                                    )
+                                }
+                            }
                         }
                     }
 
                     // ---------- Adres 2: harcama ekleme formu ----------
                     composable(Routes.ADD_EXPENSE) {
+                        // Geri tuşuyla formdan çıkılırsa tarama sonucunu da sil; yoksa bir sonraki
+                        // "Elle gir"de eski fişin bilgileri görünürdü. DisposableEffect yerine BackHandler:
+                        // ekran döndürülünce de "dispose" çalışır ve devam eden taramayı yanlışlıkla silerdi.
+                        BackHandler {
+                            scanViewModel.reset()
+                            navController.popBackStack()
+                        }
                         Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                             AddExpenseScreen(
+                                // Tarama durumu: Loading / Success / Error'a göre form kendini doldurur ya da uyarı gösterir.
+                                scanState = scanState,
                                 // Form "Kaydet"e basılınca hazırladığı harcamayla burayı çağırıyor.
                                 onSave = { expense ->
                                     // Sadece hâlâ formdaysak kaydet. "Kaydet"e çok hızlı iki kez basılırsa
                                     // aynı harcama iki kez eklenmesin, geri dönüş de iki kez yapılmasın.
                                     if (navController.currentDestination?.route == Routes.ADD_EXPENSE) {
                                         homeViewModel.addExpense(expense) // veritabanına kaydet (id'yi Room veriyor)
+                                        scanViewModel.reset()             // tarama sonucu işini bitirdi, temizle
                                         navController.popBackStack()      // formu kapat, ana sayfaya dön
                                     }
                                 },
