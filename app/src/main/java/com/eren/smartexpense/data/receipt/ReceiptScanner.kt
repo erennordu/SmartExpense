@@ -1,0 +1,47 @@
+/*
+ * ReceiptScanner.kt
+ * ------------------------------------------------------------
+ * Ne yapar:
+ *   İki şey tanımlar:
+ *     - ReceiptScanner: "fiş fotoğrafını ver, okunan bilgileri al" sözleşmesi (interface)
+ *     - ReceiptScanException: okuma başarısız olunca fırlatılan 4 hata türü
+ *
+ * Ne işe yarar:
+ *   Fişi kimin okuduğunu (Claude mu, testteki sahte okuyucu mu, ileride bir sunucu mu) gizler.
+ *   ViewModel sadece bu sözleşmeyi bilir; arkadaki sınıfı değiştirmek ViewModel'i ve ekranı etkilemez.
+ *   Hata türleri ayrı olduğu için ekran her duruma uygun Türkçe mesajı seçebilir
+ *   ("anahtar yok" başka, "internet yok" başka).
+ *
+ * Kullandığı dosyalar:
+ *   - data/receipt/ScannedReceipt.kt -> scan'in döndürdüğü paket
+ *
+ * Bu dosyayı kullananlar:
+ *   - data/receipt/ClaudeReceiptScanner.kt -> sözleşmeyi Claude API ile yerine getiren sınıf
+ *   - test/.../data/receipt/ClaudeReceiptScannerTest.kt -> hata türlerini kontrol eder
+ *   - (ileride) AppContainer ve ReceiptScanViewModel
+ */
+package com.eren.smartexpense.data.receipt
+
+// interface: sadece "ne" yapılacağını söyler, "nasıl" yapılacağını söylemez (gövdesi yok).
+// Bu sözleşmeyi kabul eden her sınıf (": ReceiptScanner" yazan) scan fonksiyonunu kendisi yazmak zorunda.
+interface ReceiptScanner {
+
+    // suspend: bu fonksiyon zaman alabilir (internet isteği birkaç saniye sürer). suspend fonksiyonlar
+    // beklerken ekranı dondurmaz; ancak bir coroutine içinden çağrılabilir (Room'daki insert gibi).
+    // ByteArray: fotoğrafın ham hali, baytların (0-255 arası küçük sayıların) listesi. JPEG dosyası
+    // diskte de böyle durur.
+    // Başarısız olursa ReceiptScanException türlerinden birini fırlatır.
+    suspend fun scan(jpeg: ByteArray): ScannedReceipt
+}
+
+// Exception (istisna): "bir şeyler ters gitti" diye fırlatılan nesne. Fırlatılınca (throw) fonksiyon
+// orada durur; çağıran yer try/catch ile yakalayıp ne yapacağına karar verir.
+// sealed class: alt türleri SADECE bu dosyada tanımlanabilen sınıf. Böylece Kotlin bütün türleri bilir;
+// ileride "when" ile her türe bir mesaj seçerken birini unutursak derleyici uyarır.
+sealed class ReceiptScanException(message: String) : Exception(message) {
+    // Alt türler: her biri ayrı bir sınıf. Fırlatırken yeni bir tane oluşturuyoruz: throw NoApiKey()
+    class NoApiKey : ReceiptScanException("Claude API anahtarı tanımlı değil")         // local.properties'te yok
+    class InvalidKey : ReceiptScanException("Claude API anahtarı geçersiz")             // Anthropic reddetti (401/403)
+    class Network : ReceiptScanException("İnternet bağlantısı kurulamadı")              // istek gidemedi
+    class Unreadable : ReceiptScanException("Fiş okunamadı")                            // cevap gelmedi ya da anlaşılmadı
+}
