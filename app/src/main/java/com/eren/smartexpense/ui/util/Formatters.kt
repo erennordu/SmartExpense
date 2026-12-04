@@ -2,7 +2,7 @@
  * Formatters.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Para ve tarih için yedi küçük fonksiyon içerir:
+ *   Para ve tarih için sekiz küçük fonksiyon içerir:
  *     formatAmount         -> 84750 (kuruş)      =>  "₺847,50"   (ekranda göstermek için)
  *     formatDayMonth       -> 2026-11-21 (tarih) =>  "21 Kasım"
  *     formatFullDate       -> 2026-12-03 (tarih) =>  "3 Aralık 2026" (formdaki tarih alanı için)
@@ -10,6 +10,7 @@
  *     isAmountIncomplete   -> "50," (yazı)       =>  true        (yazılmaya devam ediyor, hata gösterme)
  *     formatAmountForInput -> 84750 (kuruş)      =>  "847,50"    (düzenleme formundaki tutar kutusu için)
  *     formatMonthYear      -> 2026-12 (ay)       =>  "Aralık 2026" (aylık özet ekranının ay başlığı)
+ *     formatDifference     -> 32000 / -8000 / 0  =>  "+₺320,00" / "−₺80,00" / "₺0,00" (geçen ayla fark)
  *
  * Ne işe yarar:
  *   UI katmanının yardımcısı. Para ve tarih yazımı her ekranda aynı görünsün diye tek bir yerde duruyor;
@@ -22,13 +23,14 @@
  *
  * Bu dosyayı kullanan:
  *   - ui/home/HomeScreen.kt -> formatAmount ve formatDayMonth: toplamı, kartların tutarını ve tarihini yazarken
- *   - ui/summary/SummaryScreen.kt -> formatAmount: toplam ve kategori tutarları; formatMonthYear: ay başlığı
+ *   - ui/summary/SummaryScreen.kt -> formatAmount: toplam ve kategori tutarları; formatMonthYear: ay başlığı;
+ *                                  formatDifference: geçen ayla fark yazısı
  *   - ui/addexpense/AddExpenseScreen.kt -> parseAmountToKurus: tutar kutusundaki yazıyı kuruşa çevirirken;
  *                                         isAmountIncomplete: yarım yazılmış tutarda hatayı gizlerken;
  *                                         formatAmountForInput: düzenlemede kutuyu eski tutarla doldururken;
  *                                         formatFullDate: tarih alanında seçili günü yazarken
  *   - test/.../ui/util/FormattersTest.kt -> parseAmountToKurus, isAmountIncomplete ve formatAmountForInput ve formatFullDate'in
- *                                          birim testleri
+ *                                          birim testleri; ayrıca formatMonthYear ve formatDifference testleri
  *
  * Not: Bu dosyada sınıf yok. Fonksiyonlar dosyanın en üst seviyesinde (top-level) duruyor,
  * o yüzden başka dosyalardan import edilip doğrudan formatAmount(...) diye çağrılabiliyor.
@@ -76,6 +78,21 @@ fun formatFullDate(date: LocalDate): String = date.format(fullDateFormatter)
 /** 2026-12 -> "Aralık 2026" */
 fun formatMonthYear(month: YearMonth): String =
     month.format(monthYearFormatter).replaceFirstChar { it.titlecase(turkishLocale) }
+
+// Gerçek eksi işareti (U+2212). Klavyedeki tire (-) kısa çizgidir; eksi işareti "+" ile aynı
+// genişlikte ve hizada durur, sayının önünde daha düzgün görünür.
+// "−": Kotlin'de Unicode karakter yazma şekli (\u + 4 haneli onaltılık kod).
+private const val MINUS_SIGN = "−"
+
+// Geçen ayla farkı işaretli yazar: pozitife "+", negatife eksi işareti koyar ve tutarı hep
+// pozitif (mutlak değer) yazar; çünkü işareti kendimiz ekliyoruz. Sıfırda işaret yok: "değişmedi".
+// when: sırayla koşullara bakar, ilk doğru olanı seçer.
+/** 32000 -> "+₺320,00", -8000 -> "−₺80,00", 0 -> "₺0,00" */
+fun formatDifference(differenceInKurus: Long): String = when {
+    differenceInKurus > 0 -> "+" + formatAmount(differenceInKurus)
+    differenceInKurus < 0 -> MINUS_SIGN + formatAmount(-differenceInKurus)
+    else -> formatAmount(0)
+}
 
 // Tutarın iki kabul edilen şekli var (Regex = düzenli ifade, metnin "şekli" için bir kural).
 // Üç tırnakla yazılan metin ham yazıdır (raw string): içindeki ters bölüler olduğu gibi kalır.

@@ -99,4 +99,10 @@
     <string name="summary_empty">Bu ay harcama yok</string>
     <!-- %%: yüzde işaretinin kendisi (tek % biçim komutu sayılır). %1$d = tam sayı. Sonuç örneği: "%75" -->
     <string name="summary_percent">%%%1$d</string>
+    <!-- Geçen ayla karşılaştırma. %1$s = işaretli fark (formatDifference), örn. "+₺320,00". Ok: artış ↑, azalış ↓ -->
+    <string name="summary_compare">Geçen aya göre %1$s</string>
+    <string name="summary_difference_up">%1$s ↑</string>
+    <string name="summary_difference_down">%1$s ↓</string>
+    <!-- Geçen ay hiç harcanmamış, bu ay harcanmış kategori -->
+    <string name="summary_new">Yeni</string>
 </resources>

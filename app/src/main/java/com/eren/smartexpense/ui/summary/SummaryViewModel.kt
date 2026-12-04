@@ -84,7 +84,7 @@ class SummaryViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         // İlk liste gelene kadar: boş özet + yükleniyor. canGoNext false: ay bu ay, ileri gidilemez.
         initialValue = SummaryUiState(
-            summary = MonthlySummary(selectedMonth.value, 0L, emptyList()),
+            summary = MonthlySummary(selectedMonth.value, 0L, emptyList(), 0L),
             canGoNext = false,
         ),
     )

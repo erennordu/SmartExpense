@@ -4,7 +4,9 @@
  * Ne yapar:
  *   ui/summary/MonthlySummary.kt içindeki buildMonthlySummary fonksiyonunu dener:
  *   sadece seçilen ayın harcamalarının sayılması, kategori toplamları, büyükten küçüğe sıralama,
- *   yüzde hesabı, boş ay ve artık gün (29 Şubat).
+ *   yüzde hesabı, boş ay ve artık gün (29 Şubat); ayrıca geçen ayla karşılaştırma:
+ *   kategori başına geçen ay tutarı, fark, "yeni" kategori, sadece geçen ay olan kategori,
+ *   ocak-aralık yıl geçişi ve toplam fark.
  *
  * Ne işe yarar:
  *   Hesap hatası bir ekranda "yanlış rakam" olarak görünür ve emülatörde fark etmesi zordur.
@@ -23,6 +25,7 @@ package com.eren.smartexpense.ui.summary
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -111,5 +114,93 @@ class MonthlySummaryTest {
         )
         val summary = buildMonthlySummary(expenses, YearMonth.of(2026, 12))
         assertEquals(listOf(Category.GROCERY, Category.FOOD), summary.categories.map { it.category })
+    }
+
+    // --- Geçen ayla karşılaştırma ---
+
+    @Test
+    fun `previous month amounts are attached per category`() {
+        val expenses = listOf(
+            expense(1000, LocalDate.of(2026, 11, 15), Category.GROCERY),
+            expense(1500, LocalDate.of(2026, 12, 10), Category.GROCERY),
+        )
+        val grocery = buildMonthlySummary(expenses, YearMonth.of(2026, 12)).categories.single()
+        assertEquals(1000L, grocery.previousAmountInKurus)
+        assertEquals(500L, grocery.differenceInKurus)
+        assertFalse(grocery.isNew)
+    }
+
+    @Test
+    fun `category only in current month is new`() {
+        val expenses = listOf(expense(700, LocalDate.of(2026, 12, 10), Category.TRANSPORT))
+        val transport = buildMonthlySummary(expenses, YearMonth.of(2026, 12)).categories.single()
+        assertEquals(0L, transport.previousAmountInKurus)
+        assertTrue(transport.isNew)
+    }
+
+    @Test
+    fun `category only in previous month is listed with zero current`() {
+        val expenses = listOf(
+            expense(800, LocalDate.of(2026, 11, 20), Category.FOOD),
+            expense(300, LocalDate.of(2026, 12, 10), Category.GROCERY),
+        )
+        val summary = buildMonthlySummary(expenses, YearMonth.of(2026, 12))
+        val food = summary.categories.first { it.category == Category.FOOD }
+        assertEquals(0L, food.amountInKurus)
+        assertEquals(-800L, food.differenceInKurus)
+        assertEquals(0, food.percent)
+        assertFalse(food.isNew)
+        // Bu ayki tutarı büyük olan önce gelir: GROCERY (300) sonra FOOD (0).
+        assertEquals(listOf(Category.GROCERY, Category.FOOD), summary.categories.map { it.category })
+    }
+
+    @Test
+    fun `equal current amounts are ordered by previous amount then enum order`() {
+        val expenses = listOf(
+            expense(100, LocalDate.of(2026, 11, 5), Category.TRANSPORT),
+            expense(900, LocalDate.of(2026, 11, 5), Category.BILLS),
+            expense(100, LocalDate.of(2026, 11, 5), Category.GROCERY),
+        )
+        // Bu ay hiçbir harcama yok: hepsi 0; geçen ay tutarı büyük olan önce, eşitse enum sırası.
+        val summary = buildMonthlySummary(expenses, YearMonth.of(2026, 12))
+        assertEquals(
+            listOf(Category.BILLS, Category.GROCERY, Category.TRANSPORT),
+            summary.categories.map { it.category },
+        )
+    }
+
+    @Test
+    fun `january compares with december of previous year`() {
+        val expenses = listOf(
+            expense(2000, LocalDate.of(2026, 12, 31), Category.BILLS),
+            expense(2500, LocalDate.of(2027, 1, 1), Category.BILLS),
+        )
+        val summary = buildMonthlySummary(expenses, YearMonth.of(2027, 1))
+        assertEquals(2000L, summary.previousTotalInKurus)
+        assertEquals(2000L, summary.categories.single().previousAmountInKurus)
+    }
+
+    @Test
+    fun `total difference is current minus previous`() {
+        val expenses = listOf(
+            expense(1000, LocalDate.of(2026, 11, 15), Category.GROCERY),
+            expense(400, LocalDate.of(2026, 11, 16), Category.FOOD),
+            expense(1500, LocalDate.of(2026, 12, 10), Category.GROCERY),
+        )
+        val summary = buildMonthlySummary(expenses, YearMonth.of(2026, 12))
+        assertEquals(1400L, summary.previousTotalInKurus)
+        assertEquals(1500L, summary.totalInKurus)
+        assertEquals(100L, summary.totalDifferenceInKurus)
+    }
+
+    @Test
+    fun `empty current month with non-empty previous month still lists categories`() {
+        val expenses = listOf(expense(800, LocalDate.of(2026, 11, 20), Category.FOOD))
+        val summary = buildMonthlySummary(expenses, YearMonth.of(2026, 12))
+        assertEquals(0L, summary.totalInKurus)
+        assertEquals(800L, summary.previousTotalInKurus)
+        assertEquals(-800L, summary.totalDifferenceInKurus)
+        assertEquals(listOf(Category.FOOD), summary.categories.map { it.category })
+        assertEquals(0, summary.categories.single().percent)
     }
 }

@@ -5,8 +5,8 @@
  *   categoryColor(category): her kategori için sabit bir renk verir (Market yeşil, Faturalar mor...).
  *
  * Ne işe yarar:
- *   Halka grafikteki dilim ile listedeki renkli nokta aynı renkte olsun diye. İleride "geçen aya göre"
- *   karşılaştırmasında da aynı kategori hep aynı renkte görünecek. Renk kategoriye bağlı sabit olduğu
+ *   Halka grafikteki dilim ile listedeki renkli nokta aynı renkte olsun diye. Listedeki geçen aya göre
+ *   karşılaştırma satırlarında da aynı kategori hep aynı renkte görünür. Renk kategoriye bağlı sabit olduğu
  *   için bir kategori ayın listesinde sıra değiştirse de rengi değişmez.
  *
  * Kullandığı dosyalar:

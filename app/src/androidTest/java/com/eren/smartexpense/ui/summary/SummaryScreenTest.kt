@@ -5,6 +5,8 @@
  *   SummaryScreen'i veritabanı olmadan, elle hazırlanmış SummaryUiState paketleriyle çizer ve kontrol eder:
  *     - toplam ve kategori satırları (ad, yüzde) görünüyor mu
  *     - harcamasız ayda "Bu ay harcama yok" yazısı çıkıyor mu
+ *     - artış farkı ve "Yeni" etiketi görünüyor mu
+ *     - bu ay boş ama geçen ay dolu ise liste hâlâ geçen ayın kategorilerini düşüşle gösteriyor mu
  *     - canGoNext = false iken "sonraki ay" oku kapalı mı
  *
  * Ne işe yarar:
@@ -34,6 +36,7 @@ import com.eren.smartexpense.R
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
 import com.eren.smartexpense.ui.util.formatAmount
+import com.eren.smartexpense.ui.util.formatDifference
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,9 +71,10 @@ class SummaryScreenTest {
             month = month,
             totalInKurus = 200_000,
             categories = listOf(
-                CategoryTotal(Category.GROCERY, 150_000, 75),
-                CategoryTotal(Category.FOOD, 50_000, 25),
+                CategoryTotal(Category.GROCERY, 150_000, 75, previousAmountInKurus = 150_000),
+                CategoryTotal(Category.FOOD, 50_000, 25, previousAmountInKurus = 50_000),
             ),
+            previousTotalInKurus = 200_000,
         )
         showSummary(SummaryUiState(summary, canGoNext = false, isLoading = false))
 
@@ -84,15 +88,61 @@ class SummaryScreenTest {
 
     @Test
     fun empty_month_shows_empty_message() {
-        val summary = MonthlySummary(month, 0L, emptyList())
+        val summary = MonthlySummary(month, 0L, emptyList(), 0L)
         showSummary(SummaryUiState(summary, canGoNext = false, isLoading = false))
 
         composeRule.onNodeWithText(context.getString(R.string.summary_empty)).assertIsDisplayed()
     }
 
     @Test
+    fun shows_increase_and_new_labels() {
+        val summary = MonthlySummary(
+            month = month,
+            totalInKurus = 2_200,
+            categories = listOf(
+                CategoryTotal(Category.GROCERY, 1_500, 68, previousAmountInKurus = 1_000),
+                CategoryTotal(Category.TRANSPORT, 700, 32, previousAmountInKurus = 0),
+            ),
+            previousTotalInKurus = 1_000,
+        )
+        showSummary(SummaryUiState(summary, canGoNext = false, isLoading = false))
+
+        // Market: 1000 -> 1500, fark +500 ve artış oku.
+        composeRule.onNodeWithText(context.getString(R.string.summary_difference_up, formatDifference(500)))
+            .assertIsDisplayed()
+        // Ulaşım geçen ay yoktu: fark yerine "Yeni".
+        composeRule.onNodeWithText(context.getString(R.string.summary_new)).assertIsDisplayed()
+        // Toplam: 1000 -> 2200, fark +1200 (iki kez görünebilir: sadece üstteki satırı kontrol ediyoruz).
+        composeRule.onNodeWithText(
+            context.getString(
+                R.string.summary_compare,
+                context.getString(R.string.summary_difference_up, formatDifference(1_200)),
+            ),
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun empty_current_month_still_lists_previous_categories() {
+        val summary = MonthlySummary(
+            month = month,
+            totalInKurus = 0L,
+            categories = listOf(
+                CategoryTotal(Category.FOOD, 0L, 0, previousAmountInKurus = 800),
+            ),
+            previousTotalInKurus = 800,
+        )
+        showSummary(SummaryUiState(summary, canGoNext = false, isLoading = false))
+
+        composeRule.onNodeWithText(context.getString(R.string.summary_empty)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(Category.FOOD.labelRes)).assertIsDisplayed()
+        // Düşüş: -800 ve aşağı ok (satırda).
+        composeRule.onNodeWithText(context.getString(R.string.summary_difference_down, formatDifference(-800)))
+            .assertIsDisplayed()
+    }
+
+    @Test
     fun next_arrow_disabled_when_canGoNext_is_false() {
-        val summary = MonthlySummary(month, 0L, emptyList())
+        val summary = MonthlySummary(month, 0L, emptyList(), 0L)
         showSummary(SummaryUiState(summary, canGoNext = false, isLoading = false))
 
         composeRule.onNodeWithContentDescription(context.getString(R.string.summary_next_month_description))

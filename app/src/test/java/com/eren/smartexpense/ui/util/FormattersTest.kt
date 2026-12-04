@@ -8,6 +8,7 @@
  *   - formatAmountForInput: kuruşu düzenleme formundaki kutu için yazıya çevirir ("45,90").
  *   - formatFullDate: tarihi yıl dahil Türkçe yazar ("3 Aralık 2026").
  *   - formatMonthYear: ayı Türkçe yazar ("Aralık 2026"; aylık özet başlığı için).
+ *   - formatDifference: farkı işaretli yazar ("+₺320,00", "−₺80,00", "₺0,00"; geçen ayla karşılaştırma için).
  *
  * Ne işe yarar:
  *   Fonksiyonu her değiştirdiğimizde emülatörü açıp elle denemek yerine
@@ -174,5 +175,14 @@ class FormattersTest {
     fun `month and year are written in Turkish with capital letter`() {
         assertEquals("Aralık 2026", formatMonthYear(YearMonth.of(2026, 12)))
         assertEquals("Ocak 2027", formatMonthYear(YearMonth.of(2027, 1)))
+    }
+
+    @Test
+    fun `difference is written with sign`() {
+        // Beklenen yazıyı formatAmount ile kuruyoruz: para biçimi görünmez boşluk karakteri içerebilir.
+        assertEquals("+" + formatAmount(32_000), formatDifference(32_000))
+        // Eksi işareti: U+2212 (gerçek eksi), tireyle (-) aynı karakter değil.
+        assertEquals("−" + formatAmount(8_000), formatDifference(-8_000))
+        assertEquals(formatAmount(0), formatDifference(0))
     }
 }
