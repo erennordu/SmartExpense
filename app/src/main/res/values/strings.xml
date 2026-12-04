@@ -48,6 +48,8 @@
     <string name="add_menu_camera">Fotoğraf çek</string>
     <string name="add_menu_gallery">Galeriden seç</string>
     <string name="add_menu_manual">Elle gir</string>
+    <!-- Cihazda kamera uygulaması yoksa Toast olarak gösterilir (MainActivity). -->
+    <string name="add_menu_camera_unavailable">Kamera uygulaması bulunamadı</string>
 
     <!-- Harcama ekleme formu (AddExpenseScreen) -->
     <string name="add_expense_title">Harcama Ekle</string>

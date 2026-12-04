@@ -28,7 +28,9 @@
  *                                          cache/receipts/receipt.jpg için güvenli content:// adresi
  *   - activity-compose kütüphanesi      -> galeri (PickVisualMedia) ve kamera (TakePicture) sonuç alıcıları, BackHandler
  *   - navigation-compose kütüphanesi    -> NavHost, composable, rememberNavController, navArgument
- *   - material-icons-core kütüphanesi   -> "+" butonundaki ve menüdeki ikonlar (Icons.Default.*)
+ *   - material-icons-core kütüphanesi   -> "+" butonundaki ve "Elle gir" ikonu (Icons.Default.Add / Edit)
+ *   - res/drawable/ic_photo_camera.xml, ic_photo_library.xml -> menüdeki kamera ve galeri ikonları
+ *                                          (büyük material-icons-extended yerine kendi vector drawable'larımız)
  *   - res/values/strings.xml            -> home_add_expense_description ("+" butonunun ekran okuyucudaki adı),
  *                                          add_menu_camera / add_menu_gallery / add_menu_manual (menü yazıları)
  *
@@ -58,8 +60,10 @@ package com.eren.smartexpense
 // import: başka bir yerde yazılmış kodu bu dosyada kullanabilmek için çağırır.
 // android.* ve androidx.* ile başlayanlar Google'ın hazır kodları,
 // com.eren.smartexpense.* ile başlayanlar bizim kendi dosyalarımız.
+import android.content.ActivityNotFoundException
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -71,10 +75,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -90,6 +92,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -256,7 +259,7 @@ class MainActivity : ComponentActivity() {
                                     // containerColor saydam: ListItem kendi arka planını çizmesin, menünün rengi görünsün.
                                     ListItem(
                                         headlineContent = { Text(stringResource(R.string.add_menu_camera)) },
-                                        leadingContent = { Icon(Icons.Default.AccountBox, contentDescription = null) },
+                                        leadingContent = { Icon(painterResource(R.drawable.ic_photo_camera), contentDescription = null) },
                                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                                         modifier = Modifier.clickable {
                                             showAddSheet = false
@@ -273,12 +276,23 @@ class MainActivity : ComponentActivity() {
                                                 file,
                                             )
                                             cameraUriString = uri.toString()
-                                            cameraLauncher.launch(uri)
+                                            // Telefonda hiç kamera uygulaması yoksa launch() ActivityNotFoundException
+                                            // fırlatır ve uygulama çökerdi (bazı tablet/emülatörlerde olur).
+                                            // Çökmek yerine kullanıcıya kısa bir uyarı gösteriyoruz.
+                                            try {
+                                                cameraLauncher.launch(uri)
+                                            } catch (e: ActivityNotFoundException) {
+                                                Toast.makeText(
+                                                    context,
+                                                    R.string.add_menu_camera_unavailable,
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
+                                            }
                                         },
                                     )
                                     ListItem(
                                         headlineContent = { Text(stringResource(R.string.add_menu_gallery)) },
-                                        leadingContent = { Icon(Icons.Default.List, contentDescription = null) },
+                                        leadingContent = { Icon(painterResource(R.drawable.ic_photo_library), contentDescription = null) },
                                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                                         modifier = Modifier.clickable {
                                             showAddSheet = false
