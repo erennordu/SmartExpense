@@ -13,8 +13,12 @@
         Material.Light = açık renkli; NoActionBar = Android'in eski üst başlık çubuğu olmasın,
         çünkü ekranın tamamını Compose çiziyor.
 
+      Bu dosya AÇIK MOD içindir. Telefon karanlık moddaysa Android aynı adlı temayı
+      res/values-night/themes.xml dosyasından alır (açılışta beyaz parlama olmasın diye).
+
     Bu dosyayı kullanan:
       - AndroidManifest.xml -> application ve MainActivity'de @style/Theme.SmartExpense
+      - Karanlık mod sürümü: res/values-night/themes.xml
 -->
 <resources>
 

@@ -63,6 +63,8 @@ class HomeViewModel(private val repository: ExpenseRepository) : ViewModel() {
                 expenses = expenses,
                 // Toplam burada hesaplanıyor; ekran sadece sonucu gösteriyor.
                 totalInKurus = expenses.sumOf { it.amountInKurus },
+                // Buraya geldiysek veritabanı cevap verdi: liste boş olsa bile bu artık GERÇEK durum.
+                isLoading = false,
             )
         }
         .stateIn(
@@ -72,7 +74,8 @@ class HomeViewModel(private val repository: ExpenseRepository) : ViewModel() {
             // bekle, sonra dur. Telefon yan çevrilirken ekran ~1 saniye dinlemeyi bırakır; 5 saniye sayesinde
             // bu arada veritabanı sorgusu boşuna kapanıp yeniden açılmaz.
             started = SharingStarted.WhileSubscribed(5_000),
-            // Veritabanından ilk liste gelene kadar (birkaç milisaniye) ekranın göreceği boş paket.
+            // Veritabanından ilk liste gelene kadar (birkaç milisaniye) ekranın göreceği paket.
+            // HomeUiState() varsayılan olarak isLoading = true; ekran bu sırada "Henüz harcama yok" demiyor.
             initialValue = HomeUiState(),
         )
 

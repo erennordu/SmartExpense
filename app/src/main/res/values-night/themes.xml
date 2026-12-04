@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    values-night/themes.xml
+    ============================================================
+    Ne yapar:
+      Theme.SmartExpense temasının KARANLIK MOD sürümünü tanımlar.
+
+    Ne işe yarar:
+      Android kaynak klasörlerini "niteleyici" (qualifier) ile seçer: klasör adına eklenen -night,
+      "bu dosyayı sadece telefon karanlık moddayken kullan" demek. Telefon karanlık moddaysa Android
+      values/themes.xml yerine bu dosyadaki aynı adlı temayı alır; açık moddaysa bu dosyaya hiç bakmaz.
+      Kodda hiçbir şey değişmiyor: Manifest yine @style/Theme.SmartExpense diyor, doğru sürümü Android seçiyor.
+
+      Neden gerekli? Uygulama açılırken Android, Compose daha çizmeden önce pencereyi bu temanın arka
+      plan rengiyle açar. Eskiden tek tema vardı ve açık renkliydi (Material.Light); karanlık modda
+      açılışta bir an BEYAZ ekran parlıyordu, sonra Compose koyu ekranı çiziyordu.
+      parent: Material.NoActionBar = Android'in hazır KOYU teması (Light yok), eski başlık çubuğu yok.
+
+    Bu dosyayı kullanan:
+      - AndroidManifest.xml -> @style/Theme.SmartExpense (karanlık modda Android bu dosyayı seçer)
+      - Açık mod sürümü: res/values/themes.xml
+-->
+<resources>
+
+    <style name="Theme.SmartExpense" parent="android:Theme.Material.NoActionBar" />
+</resources>

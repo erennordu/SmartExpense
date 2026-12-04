@@ -96,10 +96,13 @@ SmartExpense/
         │   │           ├─ Theme.kt
         │   │           ├─ Color.kt
         │   │           └─ Type.kt
-        │   └─ res/values/
-        │       ├─ strings.xml   ekrandaki bütün metinler
-        │       ├─ colors.xml
-        │       └─ themes.xml
+        │   └─ res/
+        │       ├─ values/
+        │       │   ├─ strings.xml   ekrandaki bütün metinler
+        │       │   ├─ colors.xml
+        │       │   └─ themes.xml    pencere teması (açık mod)
+        │       └─ values-night/
+        │           └─ themes.xml    pencere teması (karanlık mod)
         ├─ test/                 birim testleri (bilgisayarda çalışır, hızlı)
         │   └─ java/com/eren/smartexpense/
         │       ├─ ExampleUnitTest.kt
@@ -108,7 +111,8 @@ SmartExpense/
         └─ androidTest/          telefonda/emülatörde çalışan testler
             └─ java/com/eren/smartexpense/
                 ├─ ExampleInstrumentedTest.kt
-                └─ data/local/ExpenseDaoTest.kt
+                ├─ data/local/ExpenseDaoTest.kt
+                └─ ui/home/HomeScreenTest.kt
 ```
 
 **Klasör kuralı:** `data/` = veri ve modeller, `ui/` = ekranlar. Her ekranın kendi klasörü var (`ui/home/`, `ui/addexpense/`).
@@ -148,14 +152,14 @@ SmartExpense/
 
 | Dosya | Ne yapar | Kullandığı | Kullanan |
 |---|---|---|---|
-| `ui/home/HomeUiState.kt` | Ana sayfanın "tepsisi": `expenses` + `totalInKurus`. Sadece veri taşır (`data class`) | `Expense` | `HomeViewModel`, `HomeScreen`, `MainActivity` |
-| `ui/home/HomeViewModel.kt` | `repository.expenses.map { HomeUiState(...) }.stateIn(...)` ile `uiState` üretir (toplam burada hesaplanır). `addExpense()` / `deleteExpense()` / `updateExpense()` → `viewModelScope.launch { repository.... }`. `Factory` Repository'yi Application'dan alır | `ExpenseRepository`, `HomeUiState`, `Expense`, `SmartExpenseApplication` | `MainActivity` (`viewModel(factory = HomeViewModel.Factory)`) |
+| `ui/home/HomeUiState.kt` | Ana sayfanın "tepsisi": `expenses` + `totalInKurus` + `isLoading` (veritabanı henüz cevap vermediyse `true`; varsayılanı `true`). Sadece veri taşır (`data class`) | `Expense` | `HomeViewModel`, `HomeScreen`, `MainActivity` |
+| `ui/home/HomeViewModel.kt` | `repository.expenses.map { HomeUiState(..., isLoading = false) }.stateIn(...)` ile `uiState` üretir (toplam burada hesaplanır; `initialValue` "yükleniyor" paketi). `addExpense()` / `deleteExpense()` / `updateExpense()` → `viewModelScope.launch { repository.... }`. `Factory` Repository'yi Application'dan alır | `ExpenseRepository`, `HomeUiState`, `Expense`, `SmartExpenseApplication` | `MainActivity` (`viewModel(factory = HomeViewModel.Factory)`) |
 
 ### Ekranlar (UI)
 
 | Dosya | Ne yapar | Kullandığı | Kullanan |
 |---|---|---|---|
-| `ui/home/HomeScreen.kt` | Ana sayfayı çizer: `HomeHeader` (selam + toplam), liste boşsa yönlendirme yazısı, her harcama için `ExpenseItem` kartı (çöp kutusu ikonlu), `DeleteExpenseDialog` onay penceresi. Silmeyi kendisi yapmaz, `onDeleteExpense(expense)` ile haber verir; karta dokununca `onExpenseClick(expense)` ile haber verir. **Hesap yapmaz** | `HomeUiState`, `Expense`, `Formatters`, `strings.xml` | `MainActivity` ("home" adresi) |
+| `ui/home/HomeScreen.kt` | Ana sayfayı çizer: `HomeHeader` (selam + toplam), liste boşsa yönlendirme yazısı (sadece yükleme bitince: `!isLoading`), her harcama için `ExpenseItem` kartı (çöp kutusu ikonlu), `DeleteExpenseDialog` onay penceresi. Silmeyi kendisi yapmaz, `onDeleteExpense(expense)` ile haber verir; karta dokununca `onExpenseClick(expense)` ile haber verir. **Hesap yapmaz** | `HomeUiState`, `Expense`, `Formatters`, `strings.xml` | `MainActivity` ("home" adresi) |
 | `ui/addexpense/AddExpenseScreen.kt` | Formu çizer: mağaza, tutar, kategori çipleri, "Kaydet". Yazılanları `rememberSaveable` ile tutar. Kaydet'te `onSave(Expense)` ile dışarı haber verir. İçerik sığmazsa (yatay ekran) kaydırılabilir. `expenseToEdit` doluysa düzenleme modu: kutular dolu açılır, Kaydet'te `copy` ile aynı id'li (ve aynı tarihli) kopya üretilir. **Harcamanın nereye gittiğini bilmez** | `Expense`, `Category`, `Formatters` (`parseAmountToKurus`, `formatAmountForInput`), `strings.xml` | `MainActivity` ("add_expense" ve "edit_expense/{expenseId}" adresleri) |
 
 ### Yardımcılar ve tema
@@ -166,6 +170,7 @@ SmartExpense/
 | `ui/theme/Theme.kt` | `SmartExpenseTheme`: açık/koyu tema, Android 12+ için duvar kâğıdından renk | `MainActivity`, Preview'lar |
 | `ui/theme/Color.kt`, `Type.kt` | Renkler ve yazı tipleri | `Theme.kt` |
 | `res/values/strings.xml` | Ekrandaki **bütün** metinler (`home_...`, `add_expense_...`, `category_...`) | Ekranlar, `Category`, `Manifest` |
+| `res/values/themes.xml`, `res/values-night/themes.xml` | Pencere teması `Theme.SmartExpense`: Compose çizmeden önceki açılış arka planı. Açık modda `Material.Light`, karanlık modda `Material` (koyu); Android klasör adındaki `-night` ile doğru dosyayı kendisi seçer (karanlık modda beyaz parlama olmasın diye) | `AndroidManifest.xml` |
 
 ---
 
@@ -181,7 +186,7 @@ Android → AndroidManifest.xml
           → Factory: application.container.expenseRepository
                → (ilk erişim) ExpenseDatabase.getDatabase() → smart_expense.db açılır
           → HomeViewModel(repository) oluşturulur
-     → collectAsStateWithLifecycle()   uiState dinlenmeye başlar (önce boş HomeUiState)
+     → collectAsStateWithLifecycle()   uiState dinlenmeye başlar (önce "yükleniyor" paketi: isLoading = true, "Henüz harcama yok" yazısı gösterilmez)
           → stateIn çalışır → dao.getAll() sorgusu → liste gelir → map → yeni HomeUiState → ekran çizilir
      → rememberNavController()  ekran geçmişi: boş
      → SmartExpenseTheme
@@ -304,6 +309,7 @@ Uygulama ayarları (`app/build.gradle.kts`): paket `com.eren.smartexpense`, **mi
 | `test/.../data/local/ConvertersTest.kt` | Tarih ↔ yazı çevirisi, artık yıl (3 test) |
 | `test/.../ExampleUnitTest.kt` | Hazır gelen örnek (2 + 2 = 4) |
 | `androidTest/.../data/local/ExpenseDaoTest.kt` | Bellekte (RAM) açılan gerçek Room ile: ekle-oku, farklı id, tarih sırası, silme, güncelleme (5 test, emülatör ister) |
+| `androidTest/.../ui/home/HomeScreenTest.kt` | Compose testi: yükleniyorken "Henüz harcama yok" yazısı görünmez, yükleme bitip liste boşsa görünür (2 test, emülatör ister) |
 | `androidTest/.../ExampleInstrumentedTest.kt` | Hazır gelen örnek (paket adı kontrolü, emülatör ister) |
 
 Çalıştırma: birim testleri `./gradlew test`; cihaz testleri emülatör açıkken `./gradlew connectedDebugAndroidTest`; ya da sınıfın yanındaki yeşil ▶.

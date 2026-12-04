@@ -34,6 +34,8 @@
  *   - MainActivity.kt -> NavHost'taki "home" adresinde HomeScreen'i çiziyor,
  *                        onDeleteExpense'e homeViewModel.deleteExpense'i bağlıyor,
  *                        onExpenseClick'te düzenleme formunu ("edit_expense/{id}") açıyor
+ *   - androidTest/.../ui/home/HomeScreenTest.kt -> "Henüz harcama yok" yazısının yükleme
+ *                        sırasında görünmediğini test ediyor
  */
 package com.eren.smartexpense.ui.home
 
@@ -116,7 +118,10 @@ fun HomeScreen(
         }
 
         // Hiç harcama yoksa bir yönlendirme yazısı göster; kullanıcı boş ekranı "bozuk mu?" sanmasın.
-        if (uiState.expenses.isEmpty()) {
+        // !uiState.isLoading şartı: uygulama açılırken veritabanı cevap verene kadar liste bir an boş
+        // geliyor. O anda bu yazıyı gösterirsek harcaması olan kullanıcı bile yazının yanıp söndüğünü görür.
+        // ! = "değil": "yüklenmiyorsa VE liste boşsa".
+        if (!uiState.isLoading && uiState.expenses.isEmpty()) {
             item {
                 Text(
                     text = stringResource(R.string.home_empty_list), // "Henüz harcama yok..."
@@ -283,6 +288,7 @@ private fun HomeScreenPreview() {
             uiState = HomeUiState(
                 expenses = SampleData.expenses,
                 totalInKurus = 228_665,
+                isLoading = false,
             ),
             onDeleteExpense = {}, // önizlemede silme yok: boş fonksiyon
             onExpenseClick = {},  // önizlemede düzenleme yok
@@ -295,6 +301,7 @@ private fun HomeScreenPreview() {
 @Composable
 private fun HomeScreenEmptyPreview() {
     SmartExpenseTheme {
-        HomeScreen(uiState = HomeUiState(), onDeleteExpense = {}, onExpenseClick = {}) // boş paket: liste yok, toplam 0
+        // isLoading = false: yükleme bitmiş ve liste gerçekten boş -> "Henüz harcama yok" yazısı görünür.
+        HomeScreen(uiState = HomeUiState(isLoading = false), onDeleteExpense = {}, onExpenseClick = {})
     }
 }
