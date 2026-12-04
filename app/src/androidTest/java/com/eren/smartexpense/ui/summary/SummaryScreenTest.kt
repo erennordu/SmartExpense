@@ -6,6 +6,7 @@
  *     - toplam ve kategori satırları (ad, yüzde) görünüyor mu
  *     - harcamasız ayda "Bu ay harcama yok" yazısı çıkıyor mu
  *     - artış farkı ve "Yeni" etiketi görünüyor mu
+ *     - kısa (yatay telefon gibi) alanda kategori satırlarına kaydırılarak ulaşılabiliyor mu
  *     - bu ay boş ama geçen ay dolu ise liste hâlâ geçen ayın kategorilerini düşüşle gösteriyor mu
  *     - canGoNext = false iken "sonraki ay" oku kapalı mı
  *
@@ -25,11 +26,18 @@
  */
 package com.eren.smartexpense.ui.summary
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.eren.smartexpense.R
@@ -138,6 +146,38 @@ class SummaryScreenTest {
         // Düşüş: -800 ve aşağı ok (satırda).
         composeRule.onNodeWithText(context.getString(R.string.summary_difference_down, formatDifference(-800)))
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun category_rows_visible_in_short_landscape_like_space() {
+        val summary = MonthlySummary(
+            month = month,
+            totalInKurus = 200_000,
+            categories = listOf(
+                CategoryTotal(Category.GROCERY, 150_000, 75, previousAmountInKurus = 100_000),
+                CategoryTotal(Category.FOOD, 50_000, 25, previousAmountInKurus = 60_000),
+            ),
+            previousTotalInKurus = 160_000,
+        )
+        // Yatay telefon gibi kısa bir alan: üst çubuk, ay satırı, toplam ve halka grafik neredeyse
+        // bütün yüksekliği doldurur. Ekran tek kaydırılabilir liste ise son satıra kaydırılıp ulaşılır.
+        composeRule.setContent {
+            SmartExpenseTheme {
+                Box(Modifier.size(width = 800.dp, height = 360.dp)) {
+                    SummaryScreen(
+                        uiState = SummaryUiState(summary, canGoNext = false, isLoading = false),
+                        onPreviousMonth = {},
+                        onNextMonth = {},
+                        onBack = {},
+                    )
+                }
+            }
+        }
+
+        // hasScrollAction: kaydırılabilen düğüm (LazyColumn). Hiçbiri yoksa (ekran kaydırılamıyorsa) test kırılır.
+        composeRule.onNode(hasScrollAction())
+            .performScrollToNode(hasText(context.getString(Category.FOOD.labelRes)))
+        composeRule.onNodeWithText(context.getString(Category.FOOD.labelRes)).assertIsDisplayed()
     }
 
     @Test
