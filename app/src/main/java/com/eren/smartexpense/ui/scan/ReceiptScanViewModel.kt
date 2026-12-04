@@ -1,0 +1,116 @@
+/*
+ * ReceiptScanViewModel.kt
+ * ------------------------------------------------------------
+ * Ne yapar:
+ *   Seçilen fiş fotoğrafının Uri'sini alır; ImageLoader ile küçültülmüş JPEG'e çevirir, ReceiptScanner
+ *   (Claude) ile okutur ve sonucu ReceiptScanState olarak yayınlar (Idle -> Loading -> Success/Error).
+ *   scanErrorMessage: bir hatayı kullanıcıya gösterilecek Türkçe mesajın (string kaynağı) numarasına çevirir.
+ *
+ * Ne işe yarar:
+ *   Ekranlar ile tarayıcı arasındaki köprü (MVVM'deki ViewModel). Ekran sadece "şu fotoğrafı tara" der
+ *   ve state'i dinler; yavaş işi (dosya okuma, internet) ve hata yönetimini burası üstlenir.
+ *   Telefon yan çevrilince ViewModel silinmez, devam eden tarama kaybolmaz.
+ *
+ * Kullandığı dosyalar:
+ *   - data/receipt/ReceiptScanner.kt     -> fotoğrafı okutan sözleşme + hata türleri
+ *   - data/receipt/ImageLoader.kt        -> Uri'den JPEG baytlarını çıkarır
+ *   - data/receipt/ScannedReceipt.kt     -> okunan bilgiler (Success içinde)
+ *   - ui/scan/ReceiptScanState.kt        -> yayınlanan durumlar
+ *   - SmartExpenseApplication.kt         -> Factory, scanner ve imageLoader'ı AppContainer'dan alıyor
+ *   - res/values/strings.xml             -> hata mesajları (scan_error_*)
+ *
+ * Bu dosyayı kullanan(lar):
+ *   - ui/scan/ScanErrorMessageTest.kt (test) -> scanErrorMessage'ı kontrol eder
+ *   - (ileride) MainActivity ve tarama ekranları -> viewModel(factory = ReceiptScanViewModel.Factory)
+ */
+package com.eren.smartexpense.ui.scan
+
+import android.net.Uri
+import androidx.annotation.StringRes
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.eren.smartexpense.R
+import com.eren.smartexpense.SmartExpenseApplication
+import com.eren.smartexpense.data.receipt.ImageLoader
+import com.eren.smartexpense.data.receipt.ReceiptScanException
+import com.eren.smartexpense.data.receipt.ReceiptScanner
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+// Hata -> mesaj eşlemesi. Sınıfın dışında (top-level) tanımlı: ViewModel olmadan, Android olmadan
+// test edilebilsin diye. Dönen Int bir strings.xml kaynağının numarasıdır (@StringRes).
+@StringRes
+fun scanErrorMessage(error: Throwable): Int = when (error) {
+    // when: "şuysa şunu yap" listesi. ReceiptScanException sealed olduğu için 4 türü de yazdık;
+    // biri eksik kalsa derleyici (başka bir sınıf eklenirse) bizi uyarırdı.
+    is ReceiptScanException.NoApiKey -> R.string.scan_error_no_key
+    is ReceiptScanException.InvalidKey -> R.string.scan_error_invalid_key
+    is ReceiptScanException.Network -> R.string.scan_error_network
+    is ReceiptScanException.Unreadable -> R.string.scan_error_unreadable
+    // Beklenmeyen her hata (ör. resim açılamadı) için genel mesaj.
+    else -> R.string.scan_error_unreadable
+}
+
+class ReceiptScanViewModel(
+    private val scanner: ReceiptScanner,
+    private val imageLoader: ImageLoader,
+) : ViewModel() {
+
+    // _state: sadece bu sınıfın değiştirebildiği (Mutable) durum kutusu. Başlangıçta Idle.
+    private val _state = MutableStateFlow<ReceiptScanState>(ReceiptScanState.Idle)
+
+    // state: ekrana açılan sadece-okunur hali. Ekran dinler ama değiştiremez.
+    val state: StateFlow<ReceiptScanState> = _state.asStateFlow()
+
+    // Fotoğrafı okutmaya başlar. Sonuç state'e yazılır; fonksiyon hemen döner.
+    fun scan(uri: Uri) {
+        // Loading'i coroutine başlamadan, burada ayarlıyoruz: ekran bir sonraki karede
+        // "okunuyor" görsün, arada Idle görünüp titremesin.
+        _state.value = ReceiptScanState.Loading
+
+        viewModelScope.launch {
+            try {
+                // withContext(Dispatchers.IO): loadJpeg dosya okur, resmi çözer (yavaş ve bloklayıcı).
+                // Ana iş parçacığında yapılırsa ekran donar; bu yüzden arka plan (IO) havuzuna alıyoruz.
+                val jpeg = withContext(Dispatchers.IO) { imageLoader.loadJpeg(uri) }
+                // scanner.scan suspend: internet isteğini kendi içinde bekler, ekranı dondurmaz.
+                val receipt = scanner.scan(jpeg)
+                _state.value = ReceiptScanState.Success(receipt)
+            } catch (e: CancellationException) {
+                // İptal (ör. ViewModel silindi) bir "hata" değil, coroutine'in normal durma yolu.
+                // Yutarsak iptal sistemi bozulur; bu yüzden aynen yukarı fırlatıyoruz.
+                throw e
+            } catch (e: Exception) {
+                _state.value = ReceiptScanState.Error(scanErrorMessage(e))
+            }
+        }
+    }
+
+    // Durumu başa alır (Idle). Hata mesajı kapatılınca ya da tarama sonucu kullanılınca çağrılır.
+    fun reset() {
+        _state.value = ReceiptScanState.Idle
+    }
+
+    companion object {
+        // HomeViewModel.Factory ile aynı kalıp: viewModel() parametreli ViewModel'i kendisi kuramaz,
+        // tarifi burada veriyoruz. Gerekenleri AppContainer'dan alıyoruz.
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val application = this[APPLICATION_KEY] as SmartExpenseApplication
+                ReceiptScanViewModel(
+                    scanner = application.container.receiptScanner,
+                    imageLoader = application.container.imageLoader,
+                )
+            }
+        }
+    }
+}

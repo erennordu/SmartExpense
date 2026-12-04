@@ -64,4 +64,11 @@
     <string name="delete_dialog_message">%1$s (%2$s) kalıcı olarak silinecek.</string>
     <string name="delete_dialog_confirm">Sil</string>
     <string name="delete_dialog_cancel">Vazgeç</string>
+
+    <!-- Fiş tarama (ReceiptScanViewModel durumları ve hata mesajları) -->
+    <string name="scan_loading">Fiş okunuyor…</string>
+    <string name="scan_error_no_key">Claude API anahtarı henüz eklenmedi. Harcamayı elle girebilirsin.</string>
+    <string name="scan_error_invalid_key">Claude API anahtarı geçersiz.</string>
+    <string name="scan_error_network">İnternet bağlantısı yok. Tekrar dene ya da elle gir.</string>
+    <string name="scan_error_unreadable">Fiş okunamadı. Bilgileri elle girebilirsin.</string>
 </resources>
