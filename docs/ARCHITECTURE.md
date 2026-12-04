@@ -1,6 +1,6 @@
 # SmartExpense — Mimari Notları
 
-> Son güncelleme: 3 Aralık 2026 (Room + harcama silme + düzenleme)
+> Son güncelleme: 4 Aralık 2026 (Room + silme + düzenleme + fiş okuma)
 > Bu dosya projenin **şu anki** halini anlatır. Kod değiştikçe burası da güncellenmeli.
 
 ---
@@ -19,10 +19,12 @@ Kotlin + Jetpack Compose + Material 3 ile yazılıyor ve **MVVM** mimarisini kul
 - Liste boşken "Henüz harcama yok..." yazısı
 - Harcama silme: kartın sağındaki çöp kutusu → "Harcama silinsin mi?" onay penceresi → Sil
 - Harcama düzenleme: karta dokun → form dolu açılır ("Harcamayı Düzenle") → Kaydet
+- **Fiş okuma:** "+" → alttan menü (Fotoğraf çek / Galeriden seç / Elle gir). Fotoğraf Claude API'ye gönderilir, mağaza/tutar/tarih/kategori forma kendiliğinden dolar. Formda tarih seçici de var. API anahtarı henüz eklenmediği için şu an "anahtar eklenmedi" uyarısı görünür; harcama elle girilebilir.
 
-Henüz olmayanlar: fiş okuma (Claude API), grafikler, aylık karşılaştırma.
+Henüz olmayanlar: grafikler, aylık karşılaştırma, doğal dilde soru.
 
 Room'un bütün detayları: **[ROOM-GUIDE.md](ROOM-GUIDE.md)**
+Fiş okumanın bütün detayları: **[RECEIPT-GUIDE.md](RECEIPT-GUIDE.md)**
 
 ---
 
@@ -34,14 +36,18 @@ Room'un bütün detayları: **[ROOM-GUIDE.md](ROOM-GUIDE.md)**
 │                     MainActivity.kt (ekranları birbirine bağlar)  │
 ├──────────────────────────────────────────────────────────────────┤
 │ ViewModel           HomeViewModel.kt  +  HomeUiState.kt          │  veriyi tutar, hesaplar
+│                     ReceiptScanViewModel.kt + ReceiptScanState.kt│  fiş okuma durumu
 ├──────────────────────────────────────────────────────────────────┤
 │ Repository          ExpenseRepository.kt                         │  verinin nereden geldiğini gizler
 ├──────────────────────────────────────────────────────────────────┤
 │ Veri kaynağı (Room) ExpenseDao.kt, ExpenseDatabase.kt,           │  telefondaki smart_expense.db
 │                     Converters.kt                                │
+│ Veri kaynağı (Claude) ReceiptScanner.kt (sözleşme),              │  internet: Claude API
+│                     ClaudeReceiptScanner.kt, ImageLoader.kt,     │
+│                     ReceiptParser.kt, ScannedReceipt.kt          │
 │ Model               Expense.kt (@Entity = tablo), Category.kt    │
 └──────────────────────────────────────────────────────────────────┘
-        Bağlayıcılar: SmartExpenseApplication.kt → AppContainer.kt (veritabanı + repository'nin tek kopyası)
+        Bağlayıcılar: SmartExpenseApplication.kt → AppContainer.kt (veritabanı, repository, fiş okuyucu ve ImageLoader'ın tek kopyası)
         Yardımcılar:  Formatters.kt (para/tarih çevirileri)
         Tema:         Theme.kt, Color.kt, Type.kt
 ```
@@ -61,6 +67,7 @@ SmartExpense/
 ├─ docs/
 │   ├─ ARCHITECTURE.md           bu dosya
 │   ├─ ROOM-GUIDE.md             Room'un baştan sona anlatımı
+│   ├─ RECEIPT-GUIDE.md          fiş okumanın baştan sona anlatımı
 │   └─ SmartExpense-Test-1.pdf   öğrenme testi
 ├─ gradle/
 │   └─ libs.versions.toml        Version Catalog: bütün kütüphaneler ve sürümleri
@@ -76,6 +83,12 @@ SmartExpense/
         │   │   ├─ data/
         │   │   │   ├─ ExpenseRepository.kt
         │   │   │   ├─ SampleData.kt          (sadece Preview için)
+        │   │   │   ├─ receipt/
+        │   │   │   │   ├─ ReceiptScanner.kt        (sözleşme + 4 hata türü)
+        │   │   │   │   ├─ ClaudeReceiptScanner.kt  (Claude API'ye istek)
+        │   │   │   │   ├─ ImageLoader.kt           (fotoğrafı küçültüp JPEG yapar)
+        │   │   │   │   ├─ ReceiptParser.kt         (Claude'un JSON'u -> ScannedReceipt)
+        │   │   │   │   └─ ScannedReceipt.kt        (okunan fiş paketi)
         │   │   │   ├─ local/
         │   │   │   │   ├─ ExpenseDao.kt
         │   │   │   │   ├─ ExpenseDatabase.kt
@@ -90,6 +103,9 @@ SmartExpense/
         │   │       │   └─ HomeViewModel.kt
         │   │       ├─ addexpense/
         │   │       │   └─ AddExpenseScreen.kt
+        │   │       ├─ scan/
+        │   │       │   ├─ ReceiptScanState.kt
+        │   │       │   └─ ReceiptScanViewModel.kt
         │   │       ├─ util/
         │   │       │   └─ Formatters.kt
         │   │       └─ theme/
@@ -97,6 +113,11 @@ SmartExpense/
         │   │           ├─ Color.kt
         │   │           └─ Type.kt
         │   └─ res/
+        │       ├─ drawable/
+        │       │   ├─ ic_photo_camera.xml   "+" menüsündeki kamera ikonu
+        │       │   └─ ic_photo_library.xml  "+" menüsündeki galeri ikonu
+        │       ├─ xml/
+        │       │   └─ file_paths.xml        FileProvider'ın paylaşabileceği klasör (kamera)
         │       ├─ values/
         │       │   ├─ strings.xml   ekrandaki bütün metinler
         │       │   ├─ colors.xml
@@ -107,15 +128,20 @@ SmartExpense/
         │   └─ java/com/eren/smartexpense/
         │       ├─ ExampleUnitTest.kt
         │       ├─ data/local/ConvertersTest.kt
+        │       ├─ data/receipt/ReceiptParserTest.kt
+        │       ├─ data/receipt/ImageLoaderTest.kt
+        │       ├─ data/receipt/ClaudeReceiptScannerTest.kt
+        │       ├─ ui/scan/ScanErrorMessageTest.kt
         │       └─ ui/util/FormattersTest.kt
         └─ androidTest/          telefonda/emülatörde çalışan testler
             └─ java/com/eren/smartexpense/
                 ├─ ExampleInstrumentedTest.kt
                 ├─ data/local/ExpenseDaoTest.kt
+                ├─ ui/addexpense/AddExpenseScreenTest.kt
                 └─ ui/home/HomeScreenTest.kt
 ```
 
-**Klasör kuralı:** `data/` = veri ve modeller, `ui/` = ekranlar. Her ekranın kendi klasörü var (`ui/home/`, `ui/addexpense/`).
+**Klasör kuralı:** `data/` = veri ve modeller, `ui/` = ekranlar. Her ekranın kendi klasörü var (`ui/home/`, `ui/addexpense/`, fiş okuma durumu için `ui/scan/`); Claude ile ilgili veri kodu `data/receipt/` içinde.
 **Test ayna kuralı:** test dosyası, test ettiği dosyayla **aynı paket yolunda** durur ve adının sonuna `Test` eklenir.
 
 ---
@@ -126,10 +152,10 @@ SmartExpense/
 
 | Dosya | Ne yapar | Kullandığı | Kullanan |
 |---|---|---|---|
-| `AndroidManifest.xml` | Uygulamayı Android'e tanıtır: adı, simgesi, Application sınıfı (`android:name`), açılınca hangi Activity çalışacak | `strings.xml` (app_name), `SmartExpenseApplication`, `MainActivity` | Android sistemi |
+| `AndroidManifest.xml` | Uygulamayı Android'e tanıtır: adı, simgesi, Application sınıfı (`android:name`), açılınca hangi Activity çalışacak. `INTERNET` izni (Claude'a istek için) ve `FileProvider` (kamera fotoğrafı için; `CAMERA` izni istenmez) burada | `strings.xml` (app_name), `SmartExpenseApplication`, `MainActivity`, `file_paths.xml` | Android sistemi |
 | `SmartExpenseApplication.kt` | Uygulama başlarken (her ekrandan önce) oluşur, `onCreate`'te `AppContainer`'ı kurar | `AppContainer` | `AndroidManifest.xml`, `HomeViewModel.Factory` |
-| `AppContainer.kt` | Veritabanını ve `ExpenseRepository`'yi `by lazy` ile bir kez oluşturup saklar | `ExpenseDatabase`, `ExpenseRepository` | `SmartExpenseApplication` |
-| `MainActivity.kt` | Temayı kurar, ViewModel'i `HomeViewModel.Factory` ile ister, `NavHost` ile üç adresi bağlar ("home", "add_expense", "edit_expense/{expenseId}"). "+" → boş forma git, karta dokun → dolu forma git, "Kaydet" → ViewModel'e ekle/güncelle + geri dön | `HomeViewModel`, `HomeScreen`, `AddExpenseScreen`, `SmartExpenseTheme`, `strings.xml`, navigation + icons kütüphaneleri | `AndroidManifest.xml` |
+| `AppContainer.kt` | Veritabanını, `ExpenseRepository`'yi, `receiptScanner` (`ClaudeReceiptScanner(BuildConfig.ANTHROPIC_API_KEY)`) ve `imageLoader`'ı `by lazy` ile bir kez oluşturup saklar | `ExpenseDatabase`, `ExpenseRepository`, `ClaudeReceiptScanner`, `ImageLoader`, `BuildConfig` | `SmartExpenseApplication`, `ReceiptScanViewModel.Factory` |
+| `MainActivity.kt` | Temayı kurar, iki ViewModel'i (`HomeViewModel`, `ReceiptScanViewModel`) Factory'leriyle ister, `NavHost` ile üç adresi bağlar ("home", "add_expense", "edit_expense/{expenseId}"). "+" → alttan menü (`ModalBottomSheet`): Fotoğraf çek (`TakePicture` + `FileProvider`) / Galeriden seç (`PickVisualMedia`) / Elle gir. Fotoğraf hazır olunca `scanViewModel.scan(uri)` + forma git. Karta dokun → dolu forma git, "Kaydet" → ViewModel'e ekle/güncelle + geri dön | `HomeViewModel`, `ReceiptScanViewModel`, `file_paths.xml`, `HomeScreen`, `AddExpenseScreen`, `SmartExpenseTheme`, `strings.xml`, navigation + icons kütüphaneleri | `AndroidManifest.xml` |
 
 ### Model (verinin şekli)
 
@@ -148,28 +174,42 @@ SmartExpense/
 | `data/ExpenseRepository.kt` | `expenses: Flow<List<Expense>>`, `suspend addExpense()`, `suspend deleteExpense()`, `suspend updateExpense()`. ViewModel'in tek veri kapısı | `ExpenseDao` | `AppContainer`, `HomeViewModel` |
 | `data/SampleData.kt` | 6 sahte harcama (`object`). **Sadece Preview için** | `Expense`, `Category` | `HomeScreen` (Preview) |
 
+### Fiş okuma veri katmanı (`data/receipt/`)
+
+| Dosya | Ne yapar | Kullandığı | Kullanan |
+|---|---|---|---|
+| `data/receipt/ScannedReceipt.kt` | Okunan fişin paketi (`data class`): `storeName?`, `amountInKurus?`, `date?`, `category?`. Okunamayan alan `null` | `Category` | `ReceiptParser`, `ClaudeReceiptScanner`, `ReceiptScanState`, `AddExpenseScreen` |
+| `data/receipt/ReceiptScanner.kt` | `interface ReceiptScanner { suspend fun scan(jpeg: ByteArray): ScannedReceipt }` sözleşmesi + `sealed class ReceiptScanException` (4 tür: `NoApiKey`, `InvalidKey`, `Network`, `Unreadable`) | `ScannedReceipt` | `ClaudeReceiptScanner`, `AppContainer`, `ReceiptScanViewModel` |
+| `data/receipt/ClaudeReceiptScanner.kt` | Sözleşmenin gerçek uygulaması. Anahtar boşsa `NoApiKey`; değilse `Dispatchers.IO` içinde Anthropic Java SDK ile isteği gönderir (model `claude-opus-5-5`, effort LOW, JSON şeması, base64 JPEG + Türkçe talimat). SDK hatalarını 4 `ReceiptScanException`'dan birine çevirir | `ReceiptScanner`, `ReceiptParser`, `Category`, Anthropic SDK | `AppContainer` |
+| `data/receipt/ReceiptParser.kt` | `parseReceiptJson(json): ScannedReceipt?`: Claude'un JSON metnini (Jackson ile) pakete çevirir; bozuk alan `null` olur, bilinmeyen kategori `OTHER` | `parseAmountToKurus`, `Category`, `ScannedReceipt` | `ClaudeReceiptScanner`, `ReceiptParserTest` |
+| `data/receipt/ImageLoader.kt` | `ImageLoader.loadJpeg(uri): ByteArray`: fotoğrafı Uri'den okur, uzun kenarı en çok 1568 piksele küçültür, JPEG'e (kalite 85) sıkıştırır. `calculateInSampleSize` saf hesap fonksiyonu | `Context.contentResolver` | `AppContainer`, `ReceiptScanViewModel`, `ImageLoaderTest` |
+
 ### ViewModel
 
 | Dosya | Ne yapar | Kullandığı | Kullanan |
 |---|---|---|---|
 | `ui/home/HomeUiState.kt` | Ana sayfanın "tepsisi": `expenses` + `totalInKurus` + `isLoading` (veritabanı henüz cevap vermediyse `true`; varsayılanı `true`). Sadece veri taşır (`data class`) | `Expense` | `HomeViewModel`, `HomeScreen`, `MainActivity` |
 | `ui/home/HomeViewModel.kt` | `repository.expenses.map { HomeUiState(..., isLoading = false) }.stateIn(...)` ile `uiState` üretir (toplam burada hesaplanır; `initialValue` "yükleniyor" paketi). `addExpense()` / `deleteExpense()` / `updateExpense()` → `viewModelScope.launch { repository.... }`. `Factory` Repository'yi Application'dan alır | `ExpenseRepository`, `HomeUiState`, `Expense`, `SmartExpenseApplication` | `MainActivity` (`viewModel(factory = HomeViewModel.Factory)`) |
+| `ui/scan/ReceiptScanState.kt` | Fiş okumanın durumları (`sealed interface`): `Idle`, `Loading`, `Success(receipt)`, `Error(@StringRes messageRes)` | `ScannedReceipt` | `ReceiptScanViewModel`, `AddExpenseScreen`, `MainActivity` |
+| `ui/scan/ReceiptScanViewModel.kt` | `state: StateFlow<ReceiptScanState>`. `scan(uri)`: Loading, sonra (`Dispatchers.IO`'da `imageLoader.loadJpeg`), sonra `scanner.scan`, sonra Success ya da Error. Eski işi iptal eder (`scanJob`). `reset()`: Idle'a döner. Üst seviye `scanErrorMessage(e)`: hata türü → `strings.xml` numarası. `Factory` her şeyi `AppContainer`'dan alır | `ReceiptScanner`, `ImageLoader`, `ReceiptScanState`, `ReceiptScanException`, `AppContainer` | `MainActivity`, `ScanErrorMessageTest` |
 
 ### Ekranlar (UI)
 
 | Dosya | Ne yapar | Kullandığı | Kullanan |
 |---|---|---|---|
 | `ui/home/HomeScreen.kt` | Ana sayfayı çizer: `HomeHeader` (selam + toplam), liste boşsa yönlendirme yazısı (sadece yükleme bitince: `!isLoading`), her harcama için `ExpenseItem` kartı (çöp kutusu ikonlu), `DeleteExpenseDialog` onay penceresi. Silmeyi kendisi yapmaz, `onDeleteExpense(expense)` ile haber verir; karta dokununca `onExpenseClick(expense)` ile haber verir. **Hesap yapmaz** | `HomeUiState`, `Expense`, `Formatters`, `strings.xml` | `MainActivity` ("home" adresi) |
-| `ui/addexpense/AddExpenseScreen.kt` | Formu çizer: mağaza, tutar, kategori çipleri, "Kaydet". Yazılanları `rememberSaveable` ile tutar. Kaydet'te `onSave(Expense)` ile dışarı haber verir. İçerik sığmazsa (yatay ekran) kaydırılabilir. `expenseToEdit` doluysa düzenleme modu: kutular dolu açılır, Kaydet'te `copy` ile aynı id'li (ve aynı tarihli) kopya üretilir. **Harcamanın nereye gittiğini bilmez** | `Expense`, `Category`, `Formatters` (`parseAmountToKurus`, `formatAmountForInput`), `strings.xml` | `MainActivity` ("add_expense" ve "edit_expense/{expenseId}" adresleri) |
+| `ui/addexpense/AddExpenseScreen.kt` | Formu çizer: mağaza, tutar, kategori çipleri, "Kaydet". Yazılanları `rememberSaveable` ile tutar. Kaydet'te `onSave(Expense)` ile dışarı haber verir. İçerik sığmazsa (yatay ekran) kaydırılabilir. `expenseToEdit` doluysa düzenleme modu: kutular dolu açılır, Kaydet'te `copy` ile aynı id'li (ve aynı tarihli) kopya üretilir. Tarih alanı (salt okunur kutu + `DatePickerDialog`, UTC çevirisiyle) ve `scanState` parametresi: `Loading`'de "Fiş okunuyor…", `Error`'da kırmızı mesaj, `Success`'te `LaunchedEffect` ile kutuları bir kez doldurur (`scanApplied` bayrağı). **Harcamanın nereye gittiğini bilmez** | `Expense`, `Category`, `ReceiptScanState`, `ScannedReceipt`, `Formatters` (`parseAmountToKurus`, `formatAmountForInput`, `formatFullDate`), `strings.xml` | `MainActivity` ("add_expense" ve "edit_expense/{expenseId}" adresleri) |
 
 ### Yardımcılar ve tema
 
 | Dosya | Ne yapar | Kullanan |
 |---|---|---|
-| `ui/util/Formatters.kt` | `formatAmount(84750)` → `"₺847,50"` · `formatDayMonth(tarih)` → `"21 Kasım"` · `parseAmountToKurus("50,25")` → `5025` (geçersizse `null`; noktadan sonra tam 3 rakam binlik ayırıcıdır: `"1.250"` → `125000`) · `isAmountIncomplete("50,")` → `true` (yarım yazılmış, hata gösterilmez) · `formatAmountForInput(4590)` → `"45,90"` (form kutusu için). Projedeki başka dosyaya bağlı değil | `HomeScreen`, `AddExpenseScreen`, `FormattersTest` |
+| `ui/util/Formatters.kt` | `formatAmount(84750)` → `"₺847,50"` · `formatDayMonth(tarih)` → `"21 Kasım"` · `parseAmountToKurus("50,25")` → `5025` (geçersizse `null`; noktadan sonra tam 3 rakam binlik ayırıcıdır: `"1.250"` → `125000`) · `isAmountIncomplete("50,")` → `true` (yarım yazılmış, hata gösterilmez) · `formatAmountForInput(4590)` → `"45,90"` (form kutusu için) · `formatFullDate(tarih)` → `"3 Aralık 2026"` (tarih alanı için). Projedeki başka dosyaya bağlı değil | `HomeScreen`, `AddExpenseScreen`, `FormattersTest` |
 | `ui/theme/Theme.kt` | `SmartExpenseTheme`: açık/koyu tema, Android 12+ için duvar kâğıdından renk | `MainActivity`, Preview'lar |
 | `ui/theme/Color.kt`, `Type.kt` | Renkler ve yazı tipleri | `Theme.kt` |
-| `res/values/strings.xml` | Ekrandaki **bütün** metinler (`home_...`, `add_expense_...`, `category_...`) | Ekranlar, `Category`, `Manifest` |
+| `res/values/strings.xml` | Ekrandaki **bütün** metinler (`home_...`, `add_expense_...`, `category_...`, `add_menu_...`, `scan_...`, `date_picker_...`) | Ekranlar, `Category`, `Manifest` |
+| `res/xml/file_paths.xml` | `FileProvider`'a "sadece cache içindeki `receipts/` klasörünü paylaş" der; kamera fotoğrafı oraya yazılır | `AndroidManifest.xml`, `MainActivity` |
+| `res/drawable/ic_photo_camera.xml`, `ic_photo_library.xml` | "+" menüsündeki iki ikon (vektör çizim) | `MainActivity` |
 | `res/values/themes.xml`, `res/values-night/themes.xml` | Pencere teması `Theme.SmartExpense`: Compose çizmeden önceki açılış arka planı. Açık modda `Material.Light`, karanlık modda `Material` (koyu); Android klasör adındaki `-night` ile doğru dosyayı kendisi seçer (karanlık modda beyaz parlama olmasın diye) | `AndroidManifest.xml` |
 
 ---
@@ -237,6 +277,24 @@ Telefonun **geri tuşu** 8. adımı kaydetmeden yapar (back stack'ten formu kald
 9. Room              tablo değişti → getAll() yeni listeyi gönderir → kart yeni değerlerle çizilir
 ```
 
+### 5.2d Fişten harcama ekleme (galeri örneği)
+```
+1. MainActivity          "+" → showAddSheet = true → ModalBottomSheet açılır
+2. MainActivity          "Galeriden seç" → galleryLauncher.launch(PickVisualMedia.ImageOnly)
+3. Android (sistem)      fotoğraf seçici açılır; seçilince Uri ile geri döner
+4. MainActivity          startScanAndOpenForm(uri): ÖNCE scanViewModel.scan(uri), SONRA navigate("add_expense")
+5. ReceiptScanViewModel  state = Loading → viewModelScope.launch { ... }
+6. ImageLoader           (Dispatchers.IO) loadJpeg(uri): küçült + JPEG baytları
+7. ClaudeReceiptScanner  scan(jpeg): anahtar boşsa NoApiKey; değilse SDK ile isteği gönderir (Dispatchers.IO)
+8. ReceiptParser         parseReceiptJson(cevap) → ScannedReceipt
+9. ReceiptScanViewModel  state = Success(receipt)   (hata olursa Error(scanErrorMessage(e)))
+10. AddExpenseScreen     scanState değişti → LaunchedEffect: dolu alanlar kutulara yazılır (Error ise kırmızı mesaj)
+11. Kullanıcı kontrol eder / düzeltir → "Kaydet" → 5.2'deki yol; ayrıca scanViewModel.reset()
+```
+"Fotoğraf çek": 2. adım yerine `FileProvider` ile `cache/receipts/receipt.jpg` için `content://` adresi üretilir ve `TakePicture` başlatılır; sonrası aynı. "Elle gir": `scanViewModel.reset()` + boş forma git.
+
+Anahtar `BuildConfig.ANTHROPIC_API_KEY`'den gelir. `app/build.gradle.kts` onu derlerken şu sırayla bulur: `-PANTHROPIC_API_KEY=...` → `local.properties` içindeki `ANTHROPIC_API_KEY=...` satırı → boş yazı. Boşsa `NoApiKey` hatası ("anahtar henüz eklenmedi"), uygulama çökmez.
+
 ### 5.3 Ekran döndürülünce
 ```
 Activity yıkılır ve baştan kurulur
@@ -261,6 +319,9 @@ Tekrar açılınca 5.1'deki yol çalışır ve liste veritabanından gelir.
 | Formdaki mağaza / tutar / kategori | `AddExpenseScreen` içinde `rememberSaveable` | Sadece formu ilgilendiren geçici durum; döndürmede kalmalı |
 | Silme penceresi hangi harcama için açık | `HomeScreen` içinde `rememberSaveable` (`expenseIdToDelete: Long?`) | Ekranın geçici durumu; Bundle Expense saklayamadığı için id tutuluyor |
 | Hangi ekrandayız | `NavController` (back stack) | Navigation kütüphanesinin işi |
+| Fiş okuma durumu (Idle/Loading/Success/Error) | `ReceiptScanViewModel.state` (`StateFlow`) | Ana sayfa (taramayı başlatır) ve form (sonucu gösterir) aynı kopyayı görmeli; döndürmede tarama kaybolmamalı |
+| "Fiş sonucu forma uygulandı mı" bayrağı, seçili tarih (gün numarası), takvim açık mı | `AddExpenseScreen` içinde `rememberSaveable` | Döndürmede kullanıcının düzeltmesi fişteki eski bilgiyle ezilmesin |
+| "+" menüsü açık mı, kamera fotoğrafının adresi | `MainActivity` içinde `rememberSaveable` | Kamera açıkken Activity ölüp yeniden kurulabilir |
 | Tutar geçerli mi, hata var mı, buton açık mı | **Saklanmıyor**, her çizimde `amountText`'ten yeniden hesaplanıyor | Tek doğruluk kaynağı: `parseAmountToKurus`. Saklasaydık birbiriyle çelişebilirdi |
 
 **Kural:** Kullanıcının yazdığı geçici şey → `rememberSaveable` · Uygulamanın verisi → ViewModel (kalıcı olacaksa Room) · Başka bir değerden hesaplanabilen şey → saklanmaz, hesaplanır.
@@ -293,6 +354,7 @@ Tekrar açılınca 5.1'deki yol çalışır ve liste veritabanından gelir.
 | room-runtime / room-ktx | 2.8.5 | Room veritabanı; ktx: `suspend` ve `Flow` desteği |
 | room-compiler (`ksp`) | 2.8.5 | Derlemede DAO ve Database'in gövdelerini üretir |
 | KSP eklentisi | 2.3.14 | Kod üretme aracı (room-compiler'ı çalıştırır) |
+| anthropic-java | 3.3.0 | Claude API'ye istek (içinde OkHttp ve Jackson gelir) |
 | junit | 4.13.2 | Birim testleri |
 
 Uygulama ayarları (`app/build.gradle.kts`): paket `com.eren.smartexpense`, **minSdk 26** (Android 8.0), targetSdk 37.
@@ -305,14 +367,21 @@ Uygulama ayarları (`app/build.gradle.kts`): paket `com.eren.smartexpense`, **mi
 
 | Dosya | Ne test ediyor |
 |---|---|
-| `test/.../ui/util/FormattersTest.kt` | `parseAmountToKurus`: tam sayı, virgül, nokta, harf, sıfır/eksi, yuvarlama, 0 kuruşa yuvarlanan, çok büyük, bilimsel yazım, boşluk, binlik nokta (akıllı kural), yuvarlanınca sınır aşımı; `isAmountIncomplete`; `formatAmountForInput` ve gidiş-dönüş (17 test) |
+| `test/.../ui/util/FormattersTest.kt` | `parseAmountToKurus`: tam sayı, virgül, nokta, harf, sıfır/eksi, yuvarlama, 0 kuruşa yuvarlanan, çok büyük, bilimsel yazım, boşluk, binlik nokta (akıllı kural), yuvarlanınca sınır aşımı; `isAmountIncomplete`; `formatAmountForInput` ve gidiş-dönüş; `formatFullDate` (18 test) |
+| `test/.../data/receipt/ReceiptParserTest.kt` | Claude'un JSON'u → `ScannedReceipt`: tam fiş, bozuk tarih, null alanlar, bozuk tutar + bilinmeyen kategori (`OTHER`), Türkçe yazılmış tutar, boşluk temizliği, JSON olmayan cevap (7 test) |
+| `test/.../data/receipt/ImageLoaderTest.kt` | `calculateInSampleSize`: küçük resim küçülmez, 12 MP → 2, çok büyük → 4 (3 test) |
+| `test/.../data/receipt/ClaudeReceiptScannerTest.kt` | Anahtar boş ya da sadece boşluksa internete çıkmadan `NoApiKey` (2 test). Gerçek istek anahtar ve internet ister, testte denenmez |
+| `test/.../ui/scan/ScanErrorMessageTest.kt` | `scanErrorMessage`: 4 hata türü + beklenmeyen hata → doğru `strings.xml` mesajı (5 test) |
 | `test/.../data/local/ConvertersTest.kt` | Tarih ↔ yazı çevirisi, artık yıl (3 test) |
 | `test/.../ExampleUnitTest.kt` | Hazır gelen örnek (2 + 2 = 4) |
 | `androidTest/.../data/local/ExpenseDaoTest.kt` | Bellekte (RAM) açılan gerçek Room ile: ekle-oku, farklı id, tarih sırası, silme, güncelleme (5 test, emülatör ister) |
+| `androidTest/.../ui/addexpense/AddExpenseScreenTest.kt` | Compose testi: `Success` kutuları doldurur, `Loading` "Fiş okunuyor…" gösterir, `Error` mesajı gösterir, döndürmeden sonra kullanıcının düzeltmesi fişle ezilmez (4 test, emülatör ister) |
 | `androidTest/.../ui/home/HomeScreenTest.kt` | Compose testi: yükleniyorken "Henüz harcama yok" yazısı görünmez, yükleme bitip liste boşsa görünür (2 test, emülatör ister) |
 | `androidTest/.../ExampleInstrumentedTest.kt` | Hazır gelen örnek (paket adı kontrolü, emülatör ister) |
 
-Çalıştırma: birim testleri `./gradlew test`; cihaz testleri emülatör açıkken `./gradlew connectedDebugAndroidTest`; ya da sınıfın yanındaki yeşil ▶.
+**Toplam:** 39 birim testi (7 sınıf), 12 cihaz testi (4 sınıf), hepsi geçiyor; `lintDebug` 0 hata.
+
+Çalıştırma: birim testleri `./gradlew test`; cihaz testleri emülatör açıkken `./gradlew installDebug installDebugAndroidTest` sonra `adb shell am instrument -w com.eren.smartexpense.test/androidx.test.runner.AndroidJUnitRunner` (bu ortamda `connectedDebugAndroidTest` çalışmıyor); ya da sınıfın yanındaki yeşil ▶.
 
 ---
 
@@ -334,9 +403,9 @@ Uygulama ayarları (`app/build.gradle.kts`): paket `com.eren.smartexpense`, **mi
 | ✅ 1 | **Room + Repository** | Tamamlandı (2 Aralık 2026). Ayrıntılar: [ROOM-GUIDE.md](ROOM-GUIDE.md) |
 | ✅ 2a | Harcama silme | Tamamlandı (2 Aralık 2026): `@Delete` → Repository → ViewModel → çöp kutusu + onay penceresi |
 | ✅ 2b | Harcama düzenleme | Tamamlandı (3 Aralık 2026): `@Update` → Repository → ViewModel → karta dokun → `edit_expense/{id}` → aynı form dolu açılır |
-| 3 | Fişten okuma (Claude API) | Kamera/galeri, ağ isteği, anahtar `local.properties`'te |
+| ✅ 3 | Fişten okuma (Claude API) | Kod tamamlandı (4 Aralık 2026): kamera/galeri, ağ isteği, form doldurma, tarih seçici. **Bekleyen tek şey gerçek anahtar** (`local.properties`'e `ANTHROPIC_API_KEY=...`); geçersiz anahtarla isteğin Anthropic'e ulaştığı denendi. Ayrıntılar: [RECEIPT-GUIDE.md](RECEIPT-GUIDE.md) |
 | 4 | Aylık özet, grafikler, geçen ayla kategori karşılaştırması | Yeni ekran(lar) ve ViewModel(ler) |
 | 5 | Doğal dilde soru ("Bu ay markete ne kadar harcadım?") | Claude API + veritabanı sorguları |
 | 6 | Çoklu dil, karanlık tema ayarı | `values-en/strings.xml` vb. |
 
-**Bilinen geçici şeyler:** `SampleData` sadece Preview için · veritabanı `version = 1`, tabloya sütun eklenirse migration gerekecek · harcama tarihi formda hep "bugün" · `HomeScreenPreview`'daki toplam elle yazılmış (`228_665`).
+**Bilinen geçici şeyler:** `SampleData` sadece Preview için · veritabanı `version = 1`, tabloya sütun eklenirse migration gerekecek · harcama tarihi formda varsayılan "bugün" (tarih seçiciyle değişir) · gerçek anahtarla fiş okuma henüz denenmedi · `HomeScreenPreview`'daki toplam elle yazılmış (`228_665`).
