@@ -81,7 +81,7 @@ fun formatMonthYear(month: YearMonth): String =
 
 // Gerçek eksi işareti (U+2212). Klavyedeki tire (-) kısa çizgidir; eksi işareti "+" ile aynı
 // genişlikte ve hizada durur, sayının önünde daha düzgün görünür.
-// "−": Kotlin'de Unicode karakter yazma şekli (\u + 4 haneli onaltılık kod).
+// "\u2212": Kotlin'de Unicode karakter yazma şekli (\u + 4 haneli onaltılık kod). Ekranda "−" olarak görünür.
 private const val MINUS_SIGN = "\u2212"
 
 // Geçen ayla farkı işaretli yazar: pozitife "+", negatife eksi işareti koyar ve tutarı hep

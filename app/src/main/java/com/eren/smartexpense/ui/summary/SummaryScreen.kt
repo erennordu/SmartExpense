@@ -12,7 +12,8 @@
  *       olmayan kategoriler de ₺0,00 ve düşüşle listelenir. İki ay da boşsa sadece "Bu ay harcama yok".
  *
  * Ne işe yarar:
- *   MVVM'deki "UI" katmanı. Sadece çizer; hesap yapmaz, gezinmez, ayı kendisi değiştirmez.
+ *   MVVM'deki "UI" katmanı. Bütün içerik tek bir kaydırılabilir listede (LazyColumn): yatay ekranda ya da
+ *   büyük yazı boyutunda da kategori satırlarına kaydırarak ulaşılır. Sadece çizer; hesap yapmaz, gezinmez, ayı kendisi değiştirmez.
  *   Ne gösterileceği SummaryUiState'ten gelir; oklara basılınca onPreviousMonth / onNextMonth ile
  *   sadece "basıldı" diye haber verir. Bu sayede aynı ekran sahte veriyle (testte, Preview'da)
  *   da gerçek veriyle de çalışır.
@@ -120,67 +121,80 @@ fun SummaryScreen(
         },
     ) { innerPadding ->
         // Scaffold'un verdiği boşluk: içerik üst çubuğun altında kalmasın.
-        Column(
+        // Bütün içerik TEK bir LazyColumn: ay satırı, toplam, grafik ve kategori satırları birlikte kayar.
+        // Üstteki parçalar ayrı, kaydırılmayan bir Column'da olsaydı, yatay ekranda ya da büyük yazı
+        // boyutunda alanın tamamını onlar kaplar, liste ise sıfır yükseklik alıp görünmez olurdu.
+        // item { }: listeye tek bir parça ekler. items(liste): listedeki her eleman için bir parça ekler.
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            MonthSelector(
-                month = summary.month,
-                canGoNext = uiState.canGoNext,
-                onPreviousMonth = onPreviousMonth,
-                onNextMonth = onNextMonth,
-            )
-            Text(
-                text = stringResource(R.string.summary_total, formatAmount(summary.totalInKurus)),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(top = 8.dp),
-            )
+            item {
+                MonthSelector(
+                    month = summary.month,
+                    canGoNext = uiState.canGoNext,
+                    onPreviousMonth = onPreviousMonth,
+                    onNextMonth = onNextMonth,
+                )
+            }
+            item {
+                Text(
+                    text = stringResource(R.string.summary_total, formatAmount(summary.totalInKurus)),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
 
             // Yükleniyorken "harcama yok" demiyoruz (HomeScreen'deki aynı kural): veritabanı henüz cevap vermedi.
             if (!uiState.isLoading) {
                 // İki ay da boşsa karşılaştıracak bir şey yok: sadece "Bu ay harcama yok".
                 // (Boş olmayan bir ay varsa liste de dolu olur; bu yüzden categories.isEmpty() bunu anlatıyor.)
                 if (summary.categories.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.summary_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(top = 32.dp),
-                    )
-                } else {
-                    // "Geçen aya göre ..." satırı: toplamın hemen altında, farkın rengiyle.
-                    val totalDifference = summary.totalDifferenceInKurus
-                    Text(
-                        text = stringResource(
-                            R.string.summary_compare,
-                            differenceText(totalDifference),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = differenceColor(totalDifference),
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
-                    if (summary.totalInKurus > 0) {
-                        DonutChart(
-                            categories = summary.categories,
-                            modifier = Modifier
-                                .padding(vertical = 16.dp)
-                                .size(200.dp),
-                        )
-                    } else {
-                        // Bu ay harcama yok ama geçen ay var: halka çizilecek dilim yok, onun yerine yazı.
-                        // Liste (geçen ay harcanan kategoriler, ₺0,00 ve düşüşle) yine de altta görünür.
+                    item {
                         Text(
                             text = stringResource(R.string.summary_empty),
                             style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.padding(vertical = 16.dp),
+                            modifier = Modifier.padding(top = 32.dp),
                         )
                     }
-                    LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                        items(summary.categories, key = { it.category }) { categoryTotal ->
-                            CategoryRow(categoryTotal)
+                } else {
+                    // "Geçen aya göre ..." satırı: toplamın hemen altında, farkın rengiyle.
+                    // item { } bir @Composable kapsamı olduğu için differenceText / differenceColor burada çağrılabilir.
+                    item {
+                        val totalDifference = summary.totalDifferenceInKurus
+                        Text(
+                            text = stringResource(
+                                R.string.summary_compare,
+                                differenceText(totalDifference),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = differenceColor(totalDifference),
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                    }
+                    item {
+                        if (summary.totalInKurus > 0) {
+                            DonutChart(
+                                categories = summary.categories,
+                                modifier = Modifier
+                                    .padding(vertical = 16.dp)
+                                    .size(200.dp),
+                            )
+                        } else {
+                            // Bu ay harcama yok ama geçen ay var: halka çizilecek dilim yok, onun yerine yazı.
+                            // Liste (geçen ay harcanan kategoriler, ₺0,00 ve düşüşle) yine de altta görünür.
+                            Text(
+                                text = stringResource(R.string.summary_empty),
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(vertical = 16.dp),
+                            )
                         }
+                    }
+                    items(summary.categories, key = { it.category }) { categoryTotal ->
+                        CategoryRow(categoryTotal)
                     }
                 }
             }

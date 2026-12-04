@@ -144,7 +144,7 @@ private object Routes {
 // Ekranın açılması, kapanması, arka plana gitmesi gibi işleri hazır olarak oradan alıyoruz.
 class MainActivity : ComponentActivity() {
 
-    // @OptIn: ModalBottomSheet Material 3'te "deneysel" işaretli. Bunu bilerek kullandığımızı söylüyoruz;
+    // @OptIn: ModalBottomSheet ve TopAppBar Material 3'te "deneysel" işaretli. Bunu bilerek kullandığımızı söylüyoruz;
     // yoksa derleyici hata verir.
     @OptIn(ExperimentalMaterial3Api::class)
 
@@ -220,7 +220,7 @@ class MainActivity : ComponentActivity() {
                     composable(Routes.HOME) {
                         // Scaffold: ekranın iskeleti. Her adresin kendi iskeleti var, çünkü "+" butonu
                         // sadece ana sayfada olmalı, formda değil.
-                        // innerPadding: saat/pil çubuğu ve alt gezinme çubuğunun kapladığı alan.
+                        // innerPadding: saat/pil çubuğunun, üstteki TopAppBar'ın ve alt gezinme çubuğunun kapladığı alan.
                         // Scaffold bunu hesaplayıp bize veriyor.
                         Scaffold(
                             modifier = Modifier.fillMaxSize(),
@@ -394,7 +394,13 @@ class MainActivity : ComponentActivity() {
                             uiState = summaryState,
                             onPreviousMonth = summaryViewModel::previousMonth,
                             onNextMonth = summaryViewModel::nextMonth,
-                            onBack = { navController.popBackStack() },
+                            // Sadece hâlâ özet ekranındaysak geri dön. Geri oka çok hızlı iki kez basılırsa
+                            // ikinci pop ana sayfayı da kapatır ve boş ekran kalırdı.
+                            onBack = {
+                                if (navController.currentDestination?.route == Routes.SUMMARY) {
+                                    navController.popBackStack()
+                                }
+                            },
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
