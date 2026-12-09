@@ -7,6 +7,7 @@
  *     expenseRepository -> ExpenseRepository (veritabanının DAO'suyla kurulur)
  *     receiptScanner    -> ClaudeReceiptScanner (fişi Claude'a okutur; API anahtarını BuildConfig'ten alır)
  *     imageLoader       -> ImageLoader (fiş fotoğrafını küçültüp JPEG'e çevirir)
+ *     questionParser    -> ClaudeQuestionParser (yazılan soruyu Claude'a filtreli sorguya çevirtir)
  *
  * Ne işe yarar:
  *   "Kim kimi oluşturuyor?" sorusunun cevabı tek yerde dursun diye. ViewModel'ler ihtiyaç
@@ -19,6 +20,7 @@
  *   - data/ExpenseRepository.kt     -> DAO'yu vererek Repository'yi oluşturur
  *   - data/receipt/ClaudeReceiptScanner.kt -> API anahtarını (BuildConfig.ANTHROPIC_API_KEY) vererek oluşturur
  *   - data/receipt/ImageLoader.kt   -> Context'i vererek oluşturur
+ *   - data/ask/ClaudeQuestionParser.kt -> API anahtarını vererek oluşturur
  *
  * Bu dosyayı kullananlar:
  *   - SmartExpenseApplication.kt -> uygulama açılınca bir tane AppContainer oluşturur
@@ -30,6 +32,8 @@ package com.eren.smartexpense
 
 import android.content.Context
 import com.eren.smartexpense.data.ExpenseRepository
+import com.eren.smartexpense.data.ask.ClaudeQuestionParser
+import com.eren.smartexpense.data.ask.QuestionParser
 import com.eren.smartexpense.data.local.ExpenseDatabase
 import com.eren.smartexpense.data.receipt.ClaudeReceiptScanner
 import com.eren.smartexpense.data.receipt.ImageLoader
@@ -59,5 +63,11 @@ class AppContainer(context: Context) {
     // Fotoğrafı okumak için Context gerekiyor; ilk istendiğinde oluşur.
     val imageLoader: ImageLoader by lazy {
         ImageLoader(context)
+    }
+
+    // Soru sorma özelliğinin "anlama" adımı. Dönüş tipi QuestionParser (sözleşme): kullanan taraf Claude'u bilmez.
+    // Aynı API anahtarı kullanılır; boşsa parse NoApiKey fırlatır.
+    val questionParser: QuestionParser by lazy {
+        ClaudeQuestionParser(BuildConfig.ANTHROPIC_API_KEY)
     }
 }

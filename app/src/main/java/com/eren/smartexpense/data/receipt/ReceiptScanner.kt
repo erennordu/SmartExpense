@@ -19,6 +19,7 @@
  *   - data/receipt/ClaudeReceiptScanner.kt -> sözleşmeyi Claude API ile yerine getiren sınıf
  *   - test/.../data/receipt/ClaudeReceiptScannerTest.kt -> hata türlerini kontrol eder
  *   - AppContainer.kt -> ClaudeReceiptScanner'ı oluşturup receiptScanner olarak saklar
+ *   - data/ask/QuestionParser.kt ve ClaudeQuestionParser.kt -> soru sorma da aynı hata türlerini fırlatır
  *   - ui/scan/ReceiptScanViewModel.kt -> scan'i çağırır, fırlatılan hataları scanErrorMessage ile mesaja çevirir
  */
 package com.eren.smartexpense.data.receipt
@@ -41,6 +42,8 @@ interface ReceiptScanner {
 // else kolu olmayan bir "when (hata)" yazarsak ve yeni bir tür ekleyip o when'e eklemeyi unutursak
 // derleyici hata verir (scanErrorMessage'daki iç when böyle yazıldı).
 sealed class ReceiptScanException(message: String) : Exception(message) {
+    // Not: adı "Receipt" ile başlasa da bu 4 hata türü her Claude çağrısı için geçerli (fiş okuma, soru çözme):
+    // sorun hep aynı çeşitten; anahtar yok / geçersiz, internet yok, cevap anlaşılmadı.
     // Alt türler: her biri ayrı bir sınıf. Fırlatırken yeni bir tane oluşturuyoruz: throw NoApiKey()
     class NoApiKey : ReceiptScanException("Claude API anahtarı tanımlı değil")         // local.properties'te yok
     class InvalidKey : ReceiptScanException("Claude API anahtarı geçersiz")             // Anthropic reddetti (401/403)

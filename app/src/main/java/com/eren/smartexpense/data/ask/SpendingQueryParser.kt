@@ -17,6 +17,7 @@
  *   - Jackson kütüphanesi       -> JSON yazısını okumak için (ReceiptParser.kt ile aynı yöntem)
  *
  * Bu dosyayı kullananlar:
+ *   - data/ask/ClaudeQuestionParser.kt -> Claude'un cevap metnini bununla SpendingQuery'ye çevirir
  *   - test/.../data/ask/SpendingQueryParserTest.kt -> birim testleri
  */
 package com.eren.smartexpense.data.ask
