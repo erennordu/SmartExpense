@@ -81,4 +81,24 @@ class SpendingQueryParserTest {
         assertEquals(LocalDate.of(2026, 11, 1), query?.compareFrom)
         assertEquals(LocalDate.of(2026, 11, 30), query?.compareTo)
     }
+
+    @Test
+    fun `compare without compare range returns null`() {
+        assertNull(parseSpendingQueryJson("""{"type":"COMPARE","from":"2026-12-01","to":"2026-12-31"}"""))
+    }
+
+    @Test
+    fun `single day range from equals to`() {
+        val query = parseSpendingQueryJson("""{"type":"TOTAL","from":"2026-12-05","to":"2026-12-05"}""")
+        assertEquals(LocalDate.of(2026, 12, 5), query?.from)
+        assertEquals(LocalDate.of(2026, 12, 5), query?.to)
+    }
+
+    @Test
+    fun `non-text values become null`() {
+        val query = parseSpendingQueryJson("""{"type":"TOTAL","from":20261201,"store":5}""")
+        assertEquals(QueryType.TOTAL, query?.type)
+        assertNull(query?.from)
+        assertNull(query?.store)
+    }
 }

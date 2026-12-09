@@ -143,4 +143,32 @@ class SpendingAnswerTest {
             answerQuery(SpendingQuery(QueryType.UNSUPPORTED), listOf(expense(100, dec1))),
         )
     }
+
+    @Test
+    fun `store match works for ASCII uppercase I`() {
+        val answer = answerQuery(
+            SpendingQuery(QueryType.TOTAL, store = "migros"),
+            listOf(expense(500, dec1, store = "MIGROS JET")),
+        ) as SpendingAnswer.Total
+        assertEquals(1, answer.count)
+    }
+
+    @Test
+    fun `query with dotless i still matches`() {
+        val answer = answerQuery(
+            SpendingQuery(QueryType.TOTAL, store = "BIM"),
+            listOf(expense(500, dec1, store = "Bım"), expense(300, dec1, store = "bİm")),
+        ) as SpendingAnswer.Total
+        assertEquals(2, answer.count)
+    }
+
+    @Test
+    fun `top expense tie goes to newest date`() {
+        val newer = expense(900, dec31)
+        val answer = answerQuery(
+            SpendingQuery(QueryType.TOP_EXPENSE),
+            listOf(expense(900, dec1), newer),
+        ) as SpendingAnswer.TopExpense
+        assertEquals(newer, answer.expense)
+    }
 }

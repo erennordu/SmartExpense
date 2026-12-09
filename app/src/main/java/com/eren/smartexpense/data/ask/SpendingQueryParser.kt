@@ -53,6 +53,10 @@ fun parseSpendingQueryJson(json: String): SpendingQuery? {
     val (from, to) = orderedRange(tree.dateField("from"), tree.dateField("to"))
     val (compareFrom, compareTo) = orderedRange(tree.dateField("compareFrom"), tree.dateField("compareTo"))
 
+    // COMPARE'in karşılaştıracağı bir dönem yoksa "bütün zamanlarla" kıyaslamak anlamsız olurdu;
+    // soru anlaşılmadı sayılır (null).
+    if (type == QueryType.COMPARE && compareFrom == null && compareTo == null) return null
+
     return SpendingQuery(
         type = type,
         category = category,

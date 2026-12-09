@@ -104,6 +104,13 @@ fun answerQuery(query: SpendingQuery, expenses: List<Expense>): SpendingAnswer {
 // Türkçe kuralı: "İ" küçülünce "i" olur. Locale'siz lowercase() cihazın diline bağlı kalırdı.
 private val turkish: Locale = Locale.forLanguageTag("tr")
 
+// Arama için yazıyı eşitler. Türkçede iki ayrı I var: noktalı İ/i ve noktasız I/ı. Türkçe kuralıyla
+// "MIGROS" -> "mıgros" (noktasız ı) olur ve kullanıcının yazdığı "migros" ile eşleşmezdi; fişlerde de
+// sorularda da insanlar bu harfleri karıştırır. Bu yüzden küçülttükten sonra 'ı' harfini 'i' yaparız:
+// "MIGROS", "MİGROS", "Migros", "migros" hepsi "migros" olur.
+private fun normalizeForSearch(text: String): String =
+    text.lowercase(turkish).replace('ı', 'i')
+
 // Harcama tüm filtrelere uyuyor mu? null filtre "uygulama" demektir.
 // from..to iki ucu da dahil: from <= date <= to.
 private fun matches(
@@ -114,7 +121,7 @@ private fun matches(
     to: LocalDate?,
 ): Boolean {
     if (category != null && expense.category != category) return false
-    if (store != null && !expense.storeName.lowercase(turkish).contains(store.lowercase(turkish))) return false
+    if (store != null && !normalizeForSearch(expense.storeName).contains(normalizeForSearch(store))) return false
     if (from != null && expense.date < from) return false
     if (to != null && expense.date > to) return false
     return true
