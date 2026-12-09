@@ -7,6 +7,8 @@
  *
  * Ne işe yarar:
  *   Uygulamanın "fiş fotoğrafından tutar, tarih, mağaza ve kategori oku" özelliğinin kalbi.
+ *   Cevapta ayrıca "emin olmadığım alanlar" (uncertainFields) ve kısa neden (uncertaintyNote) de istenir;
+ *   form bunlarla sarı "⚠ Kontrol et" kartlarını çizer.
  *   Adımlar: anahtar var mı bak -> fotoğrafı + Türkçe talimatı gönder -> Claude'dan JSON şemasına
  *   uyan bir cevap iste -> parseReceiptJson ile çöz -> hata olursa 4 hata türünden birine çevir.
  *
@@ -136,7 +138,8 @@ class ClaudeReceiptScanner(private val apiKey: String) : ReceiptScanner {
 
     // Claude'a ne istediğimizi anlatan Türkçe talimat. Kategori listesi koddan gelir: yeni kategori
     // eklenince talimat ve şema kendiliğinden güncellenir.
-    private fun buildInstruction(): String {
+    // internal: aynı modülde (testlerde) görünür, dışarıya kapalı. Test talimatın güven kısmını kontrol ediyor.
+    internal fun buildInstruction(): String {
         val categories = Category.entries.joinToString(", ") { it.name }
         return "Bu bir market/alışveriş fişi fotoğrafı. Şu bilgileri oku: " +
             "storeName (mağaza adı), total (toplam tutar), date (tarih), category (kategori). " +
@@ -144,14 +147,19 @@ class ClaudeReceiptScanner(private val apiKey: String) : ReceiptScanner {
             "(örnek: \"1250.90\"). " +
             "Tarihi YYYY-MM-DD biçiminde yaz. " +
             "Bugünün tarihi: ${LocalDate.now()}. İki haneli yılları buna göre tamamla. " +
-            "Okuyamadığın ya da emin olmadığın her alan için null ver, tahmin etme. " +
+            "Okuyamadığın her alan için null ver. " +
+            "Bir alanı tahmin ettiysen ya da fişteki yazı net değilse, o alanın adını (storeName, total, date, category) " +
+            "uncertainFields listesine yaz; emin olduğun alanları yazma. " +
+            "uncertainFields boş değilse uncertaintyNote alanına nedeni tek kısa Türkçe cümleyle yaz " +
+            "(örnek: \"Fişteki tarih bulanık, ayı tahmin ettim.\"); liste boşsa uncertaintyNote null olsun. " +
             "Kategoriyi şu listeden seç: $categories."
     }
 
     // JSON şeması: Claude'un cevabının şekli. Sunucu cevabı bu şemaya uymaya zorlar; model normal şekilde
     // bitirdiğinde parseReceiptJson'a düzgün bir JSON gelir. Reddetme (refusal) ve uzunluk sınırı
     // (max_tokens) durumunda bu garanti yoktur; onları scan içinde ayrıca kontrol ediyoruz.
-    private fun buildOutputFormat(): JsonOutputFormat {
+    // (internal: test şemada uncertainFields olduğunu kontrol ediyor.)
+    internal fun buildOutputFormat(): JsonOutputFormat {
         // Her alan "string ya da null" olabilir (okunamayan alan null kalsın diye).
         val stringOrNull = mapOf("type" to listOf("string", "null"))
         // Kategori: Category sabitlerinin adları + null.
@@ -169,10 +177,21 @@ class ClaudeReceiptScanner(private val apiKey: String) : ReceiptScanner {
                         "total" to stringOrNull,
                         "date" to stringOrNull,
                         "category" to categoryProperty,
+                        // Güven alanları. uncertainFields: dört alan adından oluşan bir liste (boş olabilir).
+                        // "items" + "enum": listedeki her eleman sadece bu dört addan biri olabilir.
+                        "uncertainFields" to mapOf(
+                            "type" to "array",
+                            "items" to mapOf("type" to "string", "enum" to listOf("storeName", "total", "date", "category")),
+                        ),
+                        // uncertaintyNote: tek cümlelik neden ya da null.
+                        "uncertaintyNote" to stringOrNull,
                     )
                 )
             )
-            .putAdditionalProperty("required", JsonValue.from(listOf("storeName", "total", "date", "category")))
+            .putAdditionalProperty(
+                "required",
+                JsonValue.from(listOf("storeName", "total", "date", "category", "uncertainFields", "uncertaintyNote")),
+            )
             .putAdditionalProperty("additionalProperties", JsonValue.from(false))
             .build()
         return JsonOutputFormat.builder().schema(schema).build()

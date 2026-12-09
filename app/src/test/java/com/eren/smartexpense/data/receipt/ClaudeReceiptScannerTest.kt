@@ -21,6 +21,7 @@
 package com.eren.smartexpense.data.receipt
 
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ClaudeReceiptScannerTest {
@@ -43,5 +44,23 @@ class ClaudeReceiptScannerTest {
         runBlocking {
             ClaudeReceiptScanner(apiKey = "   ").scan(byteArrayOf(1))
         }
+    }
+
+    // --- Güven alanları: şema ve talimat, Claude'a "emin olmadığın alanı bildir" dediğimizi kanıtlar ---
+
+    @Test
+    fun `şema uncertainFields ve uncertaintyNote içerir`() {
+        val schema = ClaudeReceiptScanner(apiKey = "x").buildOutputFormat().toString()
+        assertTrue(schema, schema.contains("uncertainFields"))
+        assertTrue(schema, schema.contains("uncertaintyNote"))
+        // Dört alan adı şemada (enum olarak) geçmeli.
+        listOf("storeName", "total", "date", "category").forEach { assertTrue(schema, schema.contains(it)) }
+    }
+
+    @Test
+    fun `talimat güven alanlarını anlatır`() {
+        val instruction = ClaudeReceiptScanner(apiKey = "x").buildInstruction()
+        assertTrue(instruction.contains("uncertainFields"))
+        assertTrue(instruction.contains("uncertaintyNote"))
     }
 }

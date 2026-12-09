@@ -1,0 +1,343 @@
+/*
+ * ExpenseFormParts.kt
+ * ------------------------------------------------------------
+ * Ne yapar:
+ *   Harcama formunun (AddExpenseScreen) küçük, tekrar kullanılan parçalarını çizer:
+ *     - ScanBanner     : "✨ Yapay zekâ fişi okudu. Kaydetmeden önce sarı alanlara bak." kutusu
+ *     - FieldCard      : başlıklı alan kartı (Tutar, Mağaza, Tarih, Not). Sağ üstte güven etiketi çıkabilir:
+ *                        "✓ Emin" (yeşil) ya da "⚠ Kontrol et" (sarı kart + neden yazısı)
+ *     - CategoryPicker : kategori çipleri. Önce önerilen, sonra son kullanılanlar, sonra "Diğer ▾" menüsü
+ *     - FormBottomBar  : altta sabit "Vazgeç" ve "✓ Kaydet" butonları, üstünde küçük "yapay zekâ hata yapabilir" uyarısı
+ *   categoryChipOrder: hangi kategorilerin çip olarak, hangi sırayla görüneceğini hesaplayan saf fonksiyon.
+ *
+ * Ne işe yarar:
+ *   AddExpenseScreen'in uzun olmasını önler: ekranın durumu (yazılanlar, seçimler) orada, çizim ayrıntıları burada.
+ *   Güven fikri: yapay zekâ bir alandan emin değilse (ScannedReceipt.uncertainFields) o alanın kartı sarı olur
+ *   ve nedeni yazar; emin olduklarında yeşil "Emin" görünür. Yüzde yerine iki seviye kullanıyoruz.
+ *   Bu dosya renkleri sadece MaterialTheme.colorScheme ve MaterialTheme.extraColors'tan alır (sabit renk yok).
+ *
+ * Kullandığı dosyalar:
+ *   - data/model/Category.kt             -> kategori listesi ve adları (labelRes)
+ *   - ui/components/CategoryVisuals.kt   -> Category.emoji(): çipteki emoji
+ *   - ui/theme/Theme.kt                  -> MaterialTheme.extraColors (warn*, ai*, down, text2)
+ *   - res/values/strings_form.xml        -> form_... metinleri
+ *
+ * Bu dosyayı kullananlar:
+ *   - ui/addexpense/AddExpenseScreen.kt -> bu parçaları alt alta dizerek formu kurar
+ */
+package com.eren.smartexpense.ui.addexpense
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.eren.smartexpense.R
+import com.eren.smartexpense.data.model.Category
+import com.eren.smartexpense.ui.components.emoji
+import com.eren.smartexpense.ui.theme.extraColors
+
+// Bir alan kartının güven durumu.
+//   NONE  : etiket yok (elle giriş ve düzenleme: yapay zekâ karışmadı)
+//   SURE  : "✓ Emin"
+//   CHECK : "⚠ Kontrol et" (sarı kart)
+enum class FieldConfidence { NONE, SURE, CHECK }
+
+// Fiş okununca üstte çıkan mor (ai) kutu: küçük fiş resmi yerine 🧾 yer tutucusu + iki satır yazı.
+@Composable
+internal fun ScanBanner(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.extraColors.aiContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Fiş küçük resmi yer tutucusu. Süs olduğu için ekran okuyucudan gizli (clearAndSetSemantics).
+            Surface(
+                modifier = Modifier
+                    .size(width = 44.dp, height = 56.dp)
+                    .clearAndSetSemantics { },
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Box(contentAlignment = Alignment.Center) { Text("🧾", fontSize = 22.sp) }
+            }
+            Column {
+                Text(
+                    text = "✨ " + stringResource(R.string.form_banner_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.form_banner_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+    }
+}
+
+// Başlıklı alan kartı. content: kartın değeri (yazı kutusu ya da tarih yazısı); çağıran verir.
+// onClick verilirse bütün kart dokunulabilir olur (Tarih kartı takvimi böyle açar).
+// note: sarı kartta değerin altında çıkan neden yazısı (null ise çıkmaz).
+// content: @Composable () -> Unit = "içine çizim kodu alan parametre"; çağırırken süslü parantez içine yazılır.
+@Composable
+internal fun FieldCard(
+    label: String,
+    confidence: FieldConfidence,
+    modifier: Modifier = Modifier,
+    note: String? = null,
+    onClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    val isCheck = confidence == FieldConfidence.CHECK
+    val extra = MaterialTheme.extraColors
+    Surface(
+        // let: onClick varsa modifier'a clickable ekler, yoksa olduğu gibi bırakır. Role.Button ekran okuyucuya "düğme" der.
+        modifier = modifier
+            .fillMaxWidth()
+            .let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it },
+        shape = RoundedCornerShape(20.dp),
+        color = if (isCheck) extra.warnContainer else MaterialTheme.colorScheme.surface,
+        // Sarı kartta çerçeve daha kalın ve sarı; normal kartta ince gri çerçeve.
+        border = if (isCheck) BorderStroke(2.dp, extra.warnBorder)
+        else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isCheck) extra.warn else extra.text2,
+                    modifier = Modifier.weight(1f), // etiket kalan yeri doldurur; güven etiketi sağa yaslanır
+                )
+                when (confidence) {
+                    FieldConfidence.SURE -> Text(
+                        text = stringResource(R.string.form_confident),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = extra.down, // yeşil: "harcama azaldı" rengi burada "emin" anlamında da kullanılıyor
+                    )
+                    FieldConfidence.CHECK -> Text(
+                        text = stringResource(R.string.form_check),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = extra.warn,
+                    )
+                    FieldConfidence.NONE -> Unit
+                }
+            }
+            content()
+            if (isCheck && note != null) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = extra.warn,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Hangi kategoriler çip olarak, hangi sırayla görünür?
+ *   1) önerilen kategori (fişten gelen; yoksa atlanır)
+ *   2) son kullanılanlar (recent)
+ *   3) en az 4 çip olsun diye varsayılan sıradan tamamlama (yeni kullanıcının listesi boş kalmasın)
+ *   4) seçili kategori listede yoksa sona eklenir (seçim hep görünsün)
+ * "Diğer" (OTHER) çip olmaz; o, "Diğer ▾" menüsünde durur. İstisna: Claude "Diğer" önerdiyse onu da gösteririz.
+ * Aynı kategori iki kez girmez (distinct).
+ */
+internal fun categoryChipOrder(
+    suggested: Category?,
+    recent: List<Category>,
+    selected: Category,
+): List<Category> {
+    val result = mutableListOf<Category>()
+    suggested?.let { result.add(it) }
+    recent.filter { it != Category.OTHER }.forEach { if (it !in result) result.add(it) }
+    Category.entries.filter { it != Category.OTHER }.forEach {
+        if (result.size < 4 && it !in result) result.add(it)
+    }
+    if (selected != Category.OTHER && selected !in result) result.add(selected)
+    return result
+}
+
+// "Kategori" başlığı + çipler. Seçili çipte ✓ görünür.
+// Başlığın yanında: fiş bir kategori önerdiyse "✨ önerilen"; kategori şüpheliyse sağda "⚠ Kontrol et".
+// categoryNote: şüpheli kategorinin nedeni (yoksa null).
+@OptIn(ExperimentalLayoutApi::class) // FlowRow henüz "deneysel" işaretli; bilerek kullanıyoruz.
+@Composable
+internal fun CategoryPicker(
+    selected: Category,
+    suggested: Category?,
+    recent: List<Category>,
+    categoryUncertain: Boolean,
+    categoryNote: String?,
+    onSelect: (Category) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val extra = MaterialTheme.extraColors
+    val shown = categoryChipOrder(suggested, recent, selected)
+    // "Diğer ▾" menüsünde çip olarak görünmeyen bütün kategoriler durur.
+    val rest = Category.entries.filter { it !in shown }
+    var menuOpen by remember { mutableStateOf(false) }
+
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.add_expense_category_label), // "Kategori"
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (suggested != null) {
+                Text(
+                    text = "  · " + stringResource(R.string.form_category_suggested), // "✨ önerilen"
+                    style = MaterialTheme.typography.labelLarge,
+                    color = extra.ai,
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            if (categoryUncertain) {
+                Text(
+                    text = stringResource(R.string.form_check),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = extra.warn,
+                )
+            }
+        }
+        if (categoryUncertain && categoryNote != null) {
+            Text(text = categoryNote, style = MaterialTheme.typography.bodyMedium, color = extra.warn)
+        }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            shown.forEach { category ->
+                val isSelected = category == selected
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { onSelect(category) },
+                    leadingIcon = { Text(category.emoji()) },
+                    // Row içinde iki Text: ad ve (seçiliyse) ✓. Ekran okuyucu seçili durumunu FilterChip'ten zaten söyler.
+                    label = {
+                        Row {
+                            Text(stringResource(category.labelRes))
+                            if (isSelected) Text(" ✓")
+                        }
+                    },
+                )
+            }
+            if (rest.isNotEmpty()) {
+                // "Diğer ▾": çip + açılır menü. Box, menünün çipin altında açılması için ortak çapa.
+                Box {
+                    // Seçili kategori "Diğer" ise ve ayrı bir çipi yoksa bu çip seçili görünür.
+                    val otherIsSelected = selected == Category.OTHER && Category.OTHER !in shown
+                    FilterChip(
+                        selected = otherIsSelected,
+                        onClick = { menuOpen = true },
+                        label = {
+                            Row {
+                                if (otherIsSelected) Text("✓ ")
+                                Text(stringResource(R.string.form_category_more))
+                            }
+                        },
+                    )
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        rest.forEach { category ->
+                            DropdownMenuItem(
+                                text = { Text(category.emoji() + "  " + stringResource(category.labelRes)) },
+                                onClick = {
+                                    menuOpen = false
+                                    onSelect(category)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Altta sabit çubuk: (tarama varsa) küçük uyarı, altında "Vazgeç" (ince, dar) ve "✓ Kaydet" (dolu, geniş, 52dp).
+// Fitts yasası: sık kullanılan, önemli buton (Kaydet) büyük ve başparmağın altında.
+@Composable
+internal fun FormBottomBar(
+    showAiDisclaimer: Boolean,
+    saveEnabled: Boolean,
+    onCancel: () -> Unit,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.background) {
+        Column {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (showAiDisclaimer) {
+                    Text(
+                        text = stringResource(R.string.form_ai_disclaimer),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.extraColors.text2,
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(
+                        onClick = onCancel,
+                        // weight: kalan genişliği oranla paylaşır. 1 : 1,6 -> Kaydet daha geniş.
+                        modifier = Modifier.weight(1f).height(52.dp),
+                        shape = RoundedCornerShape(16.dp),
+                    ) { Text(stringResource(R.string.form_cancel)) }
+                    Button(
+                        onClick = onSave,
+                        enabled = saveEnabled,
+                        modifier = Modifier.weight(1.6f).height(52.dp),
+                        shape = RoundedCornerShape(16.dp),
+                    ) { Text(stringResource(R.string.form_save), fontWeight = FontWeight.Bold) }
+                }
+            }
+        }
+    }
+}
