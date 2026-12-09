@@ -160,7 +160,8 @@ class ExpensesScreenTest {
         var scanned = false
         show(expenses = emptyList(), onScan = { scanned = true })
         composeRule.onNodeWithText(str(R.string.expenses_placeholder_empty_title)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(R.string.scan_fab)).performClick()
+        // Boş durumun ana butonu Ana sayfadakiyle aynı yazıyı taşır ("📷 İlk fişini tara").
+        composeRule.onNodeWithText(str(R.string.home_empty_scan)).performClick()
         assertEquals(true, scanned)
     }
 }

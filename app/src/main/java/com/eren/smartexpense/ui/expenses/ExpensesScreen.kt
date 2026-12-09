@@ -22,8 +22,11 @@
  *   - ui/components/AmountText.kt     -> tutar (göz ikonuyla gizlenir)
  *   - ui/components/CategoryVisuals.kt -> CategoryIcon, emoji()
  *   - ui/states/StateViews.kt         -> EmptyStateView (hiç harcama yokken)
+ *   - ui/components/FabSpacing.kt     -> FabContentBottomPadding (listenin altı FAB'ın altında kalmasın)
+ *   - ui/theme/Theme.kt               -> extraColors.text2 (ikinci, soluk yazı rengi)
  *   - ui/util/Formatters.kt           -> appLocale, formatDayMonth
- *   - res/values/strings_expenses.xml (+ strings_app.xml, strings.xml'den mevcut metinler)
+ *   - res/values/strings_expenses.xml (+ strings_app.xml ve strings.xml'den mevcut metinler; boş durumun
+ *     butonları Ana sayfayla aynı: strings_home.xml'deki home_empty_scan / home_empty_manual)
  *
  * Bu dosyayı kullananlar:
  *   - ui/expenses/ExpensesRoute.kt -> listeyi ve geri çağırmaları verir
@@ -85,8 +88,10 @@ import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.ui.components.AmountText
 import com.eren.smartexpense.ui.components.CategoryIcon
+import com.eren.smartexpense.ui.components.FabContentBottomPadding
 import com.eren.smartexpense.ui.components.emoji
 import com.eren.smartexpense.ui.states.EmptyStateView
+import com.eren.smartexpense.ui.theme.extraColors
 import com.eren.smartexpense.ui.util.appLocale
 import com.eren.smartexpense.ui.util.formatDayMonth
 import com.eren.smartexpense.ui.util.formatFullDate
@@ -118,9 +123,11 @@ fun ExpensesScreen(
             emoji = "🧾",
             title = stringResource(R.string.expenses_placeholder_empty_title),
             message = stringResource(R.string.expenses_placeholder_empty_message),
-            primaryLabel = stringResource(R.string.scan_fab),
+            // Butonlar Ana sayfanın boş durumuyla aynı yazıları kullanır ("📷 İlk fişini tara" / "✍️ Elle ekle"):
+            // aynı iş iki ekranda iki farklı adla anılmasın.
+            primaryLabel = stringResource(R.string.home_empty_scan),
             onPrimary = onScanReceipt,
-            secondaryLabel = stringResource(R.string.add_menu_manual),
+            secondaryLabel = stringResource(R.string.home_empty_manual),
             onSecondary = onAddManually,
             modifier = modifier,
         )
@@ -158,12 +165,15 @@ fun ExpensesScreen(
                 Text(
                     text = stringResource(R.string.expenses_no_results),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.extraColors.text2,
                 )
             }
         } else {
-            // contentPadding alt boşluğu: "Fiş tara" butonu (FAB) son satırı kapatmasın.
-            LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(bottom = 96.dp)) {
+            // contentPadding alt boşluğu: "Fiş tara" butonu (FAB) son satırı kapatmasın (ortak sabit, FabSpacing.kt).
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(bottom = FabContentBottomPadding),
+            ) {
                 groups.forEach { group ->
                     // stickyHeader yerine item: gün başlığı normal satır gibi kayar (sade).
                     // key: Compose satırı kimliğiyle tanır; "day-" öneki satır id'leriyle çakışmasın diye.
@@ -227,7 +237,8 @@ private fun ExpensesHeader(
                 text = stringResource(R.string.nav_expenses),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f),
+                // heading(): ekran okuyucu bunu sayfa başlığı olarak tanır (diğer ekranların başlıkları gibi).
+                modifier = Modifier.weight(1f).semantics { heading() },
             )
             // Taslaktaki gibi yuvarlak, surfaceVariant zeminli arama düğmesi.
             IconButton(
@@ -282,7 +293,7 @@ private fun DayHeader(group: DayGroup, today: LocalDate) {
         text = text.uppercase(locale),
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.extraColors.text2,
         // Üst boşluk alt boşluktan büyük: başlık kendi satırlarına yakın, önceki güne uzak durur (yakınlık ilkesi).
         // semantics { heading() }: ekran okuyucuya "bu bir başlık" der; kullanıcı başlıktan başlığa atlayabilir.
         modifier = Modifier
@@ -316,7 +327,7 @@ private fun ExpenseRow(expense: Expense, onEdit: () -> Unit, onDelete: () -> Uni
                     categoryName
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.extraColors.text2,
             )
         }
         // Tutar sağda; AmountText eşit genişlikli rakam kullandığı için tutarlar alt alta hizalı durur.

@@ -15,17 +15,18 @@
 
     Bu dosyayı kullananlar:
       - AndroidManifest.xml               -> app_name (uygulamanın telefondaki adı)
+      - MainActivity.kt                   -> format_locale (tutar/tarih biçim dili), add_menu_... ("📷 Fiş tara"ya
+                                             basınca açılan 3 seçenekli menü, kamera yok uyarısı)
       - data/model/Category.kt            -> category_... (kategori adları)
-      - ui/home/HomeScreen.kt             -> home_... (ana sayfa yazıları), delete_dialog_... (silme onayı)
-      - MainActivity.kt                   -> home_add_expense_description ("+" butonu orada çiziliyor),
-                                             add_menu_... ("+" a basınca açılan 3 seçenekli menü),
-                                             summary_open_description (ana sayfadaki "Aylık özet" ikon butonu),
-                                             ask_open_description (ana sayfadaki "Soru sor" ikon butonu),
-                                             home_more_options_description ve language_menu_item (⋮ menüsü ve içindeki "Dil" satırı)
+      - ui/states/CameraIntroScreen.kt, ScanErrorSheet.kt -> add_menu_gallery / add_menu_manual (buton yazıları)
+      - ui/addexpense/AddExpenseScreen.kt, ExpenseFormParts.kt -> add_expense_... (form alanları, tutar hatası),
+                                             date_picker_... (tarih penceresi), scan_loading ("Fiş okunuyor…")
+      - ui/scan/ReceiptScanViewModel.kt   -> scan_error_... (fiş okuma hata mesajları)
+      - ui/summary/SummaryScreen.kt       -> summary_previous_month_description / summary_next_month_description (ay okları)
+      - ui/ask/AskScreen.kt, AskViewModel.kt, AnswerText.kt -> ask_... (asistan ekranı, hata mesajı, cevap cümleleri)
       - ui/language/LanguageDialog.kt     -> language_dialog_title, language_option_... (dil adları), language_dialog_cancel
-      - ui/summary/SummaryScreen.kt       -> summary_... (aylık özet ekranı)
-      - ui/ask/AskScreen.kt, AskViewModel.kt, AnswerText.kt -> ask_... (soru sorma ekranı, hata mesajı, cevap cümleleri)
-      - ui/addexpense/AddExpenseScreen.kt -> add_expense_... (harcama formu), edit_expense_title
+      - HCI ekranlarının kendi metinleri ayrı dosyalarda: strings_app.xml, strings_home.xml, strings_expenses.xml,
+        strings_analysis.xml, strings_assistant.xml, strings_form.xml, strings_states.xml
 
     Kural: Aynı name iki kez kullanılamaz, yoksa "Duplicate resources" hatası çıkar.
 -->
@@ -46,16 +47,7 @@
     <string name="category_entertainment">Eğlence</string>
     <string name="category_other">Diğer</string>
 
-    <!-- Ana sayfa (HomeScreen) -->
-    <string name="home_greeting">Merhaba!</string>
-    <string name="home_subtitle">Harcamalarını takip etmeye hazır mısın?</string>
-    <string name="home_recent_expenses">Son harcamalar</string>
-    <string name="home_total_label">Toplam Harcama</string>
-    <string name="home_empty_list">Henüz harcama yok. Eklemek için sağ alttaki + butonuna dokun.</string>
-    <!-- Ekranda görünmez. Ekran okuyucu (TalkBack) "+" butonunu bu sözle okur (MainActivity). -->
-    <string name="home_add_expense_description">Harcama ekle</string>
-
-    <!-- "+" butonuna basınca altta açılan menünün 3 seçeneği (MainActivity). -->
+    <!-- "📷 Fiş tara" butonuna basınca altta açılan menünün 3 seçeneği (MainActivity). -->
     <string name="add_menu_camera">Fotoğraf çek</string>
     <string name="add_menu_gallery">Galeriden seç</string>
     <string name="add_menu_manual">Elle gir</string>
@@ -63,30 +55,13 @@
     <string name="add_menu_camera_unavailable">Kamera uygulaması bulunamadı</string>
 
     <!-- Harcama ekleme formu (AddExpenseScreen) -->
-    <string name="add_expense_title">Harcama Ekle</string>
     <string name="add_expense_store_label">Mağaza</string>
-    <string name="add_expense_amount_label">Tutar (₺)</string>
     <string name="add_expense_amount_error">Geçerli bir tutar gir (ör. 125,50)</string>
     <string name="add_expense_category_label">Kategori</string>
-    <string name="add_expense_save">Kaydet</string>
     <string name="add_expense_date_label">Tarih</string>
     <!-- Tarih seçici penceresinin butonları (AddExpenseScreen) -->
     <string name="date_picker_ok">Tamam</string>
     <string name="date_picker_cancel">Vazgeç</string>
-    <!-- Aynı form düzenleme modunda açılınca başlık bu olur (AddExpenseScreen, expenseToEdit dolu) -->
-    <string name="edit_expense_title">Harcamayı Düzenle</string>
-
-    <!-- Harcama silme (HomeScreen: çöp kutusu ikonu ve onay penceresi) -->
-    <!-- Ekranda görünmez; TalkBack çöp kutusu ikonunu bu sözle okur. -->
-    <string name="home_delete_expense_description">Harcamayı sil</string>
-    <string name="delete_dialog_title">Harcama silinsin mi?</string>
-    <!-- %1$s ve %2$s yer tutucudur: 1. ve 2. sıradaki değer, metin (s = string) olarak buraya konur.
-         Kodda stringResource(R.string.delete_dialog_message, mağaza, tutar) ile doldurulur.
-         Sıra numarası sayesinde başka bir dilde kelime sırası değişse bile doğru değer doğru yere gider.
-         Sonuç örneği: "Kahve (₺75,50) kalıcı olarak silinecek." -->
-    <string name="delete_dialog_message">%1$s (%2$s) kalıcı olarak silinecek.</string>
-    <string name="delete_dialog_confirm">Sil</string>
-    <string name="delete_dialog_cancel">Vazgeç</string>
 
     <!-- Fiş tarama (ReceiptScanViewModel durumları ve hata mesajları) -->
     <string name="scan_loading">Fiş okunuyor…</string>
@@ -95,30 +70,11 @@
     <string name="scan_error_network">İnternet bağlantısı yok. Tekrar dene ya da elle gir.</string>
     <string name="scan_error_unreadable">Fiş okunamadı. Bilgileri elle girebilirsin.</string>
 
-    <!-- Aylık özet (SummaryScreen) ve ana sayfadaki özet butonu (MainActivity) -->
-    <string name="summary_title">Özet</string>
-    <!-- Ekranda görünmez; TalkBack ikon butonlarını ve grafiği bu sözlerle okur. -->
-    <string name="summary_open_description">Aylık özet</string>
-    <string name="summary_back_description">Geri</string>
+    <!-- Analiz ekranındaki ay okları (SummaryScreen). Ekranda görünmez; TalkBack ikon butonlarını bu sözlerle okur. -->
     <string name="summary_previous_month_description">Önceki ay</string>
     <string name="summary_next_month_description">Sonraki ay</string>
-    <string name="summary_chart_description">Kategorilere göre harcama grafiği</string>
-    <!-- %1$s = biçimlenmiş tutar. Sonuç örneği: "Toplam: ₺2.000,00" -->
-    <string name="summary_total">Toplam: %1$s</string>
-    <string name="summary_empty">Bu ay harcama yok</string>
-    <!-- %%: yüzde işaretinin kendisi (tek % biçim komutu sayılır). %1$d = tam sayı. Sonuç örneği: "%75" -->
-    <string name="summary_percent">%%%1$d</string>
-    <!-- Geçen ayla karşılaştırma. %1$s = işaretli fark (formatDifference), örn. "+₺320,00". Ok: artış ↑, azalış ↓ -->
-    <string name="summary_compare">Geçen aya göre %1$s</string>
-    <string name="summary_difference_up">%1$s ↑</string>
-    <string name="summary_difference_down">%1$s ↓</string>
-    <!-- Geçen ay hiç harcanmamış, bu ay harcanmış kategori -->
-    <string name="summary_new">Yeni</string>
 
-    <!-- Soru sorma ekranı (ui/ask/) -->
-    <string name="ask_open_description">Soru sor</string>
-    <string name="ask_title">Soru sor</string>
-    <string name="ask_back_description">Geri</string>
+    <!-- Asistan ekranı (ui/ask/) -->
     <string name="ask_input_placeholder">Örn: Bu ay markete ne kadar harcadım?</string>
     <string name="ask_send_description">Gönder</string>
     <string name="ask_thinking">Düşünüyorum…</string>
@@ -159,9 +115,7 @@
     <string name="ask_answer_unsupported">Bu tür soruları henüz cevaplayamıyorum. Harcama tutarlarıyla ilgili sorabilirsin.</string>
     <string name="ask_difference_up">%1$s ↑</string>
     <string name="ask_difference_down">%1$s ↓</string>
-    <!-- Dil seçimi (⋮ menüsü ve dil penceresi) -->
-    <string name="home_more_options_description">Diğer seçenekler</string>
-    <string name="language_menu_item">Dil</string>
+    <!-- Dil penceresi (ana sayfadaki dişli açar) -->
     <string name="language_dialog_title">Dil</string>
     <string name="language_option_system">Telefonun dili</string>
     <!-- Dil adları her zaman kendi dilinde yazılır; arayüz dili değişse de aynı kalır, çevrilmez. -->

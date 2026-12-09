@@ -21,12 +21,14 @@
  *   - data/model/Expense.kt    -> harcama tipi
  *
  * Bu dosyayı kullananlar:
- *   - AppContainer.kt          -> uygulama için bir tane oluşturup saklar
- *   - ui/home/HomeViewModel.kt -> listeyi buradan dinler; ekle / sil / güncelle isteklerini buraya verir
- *   - ui/summary/SummaryViewModel.kt -> expenses akışını dinler; seçili ayın özetini çıkarır
- *   - ui/ask/AskViewModel.kt -> soru sorulduğunda expenses akışından güncel listeyi okur
- *   - MainViewModel.kt -> formdan gelen yeni harcamayı ekler (id'yi "GERİ AL" için saklar), düzenlemeyi kaydeder
- *   - ui/expenses (Harcamalar) -> Harcamalar ekranı (Görev 3) silme ve "GERİ AL" için restoreExpense'i kullanacak
+ *   - AppContainer.kt                  -> uygulama için bir tane oluşturup saklar
+ *   - ui/home/HomeViewModel.kt         -> sadece okur: expenses akışını dinleyip ana sayfanın durumunu kurar
+ *   - ui/expenses/ExpensesViewModel.kt -> expenses akışını dinler; deleteExpense ile siler,
+ *                                         "GERİ AL"da restoreExpense ile aynı id'yle geri koyar
+ *   - MainViewModel.kt                 -> expenses (düzenlenecek harcamayı bulmak için); addExpense (yeni id'yi
+ *                                         "GERİ AL" için döndürür), updateExpense, deleteExpense (kaydetmeyi geri al)
+ *   - ui/summary/SummaryViewModel.kt   -> expenses akışını dinler; seçili ayın özetini çıkarır
+ *   - ui/ask/AskViewModel.kt           -> soru sorulduğunda expenses akışından güncel listeyi okur
  */
 package com.eren.smartexpense.data
 

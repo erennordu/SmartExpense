@@ -17,11 +17,10 @@
  *   - data/receipt/ReceiptParser.kt   -> parseReceiptJson: Claude'un JSON metnini ScannedReceipt'e çevirir
  *   - data/receipt/ScannedReceipt.kt  -> döndürdüğü paket
  *   - data/model/Category.kt          -> şemadaki izin verilen kategori listesi (Category.entries)
- *   - ui/util/Formatters.kt           -> appLocale(): uncertaintyNote'un hangi dilde yazılacağını söylemek için
  *   - Anthropic Java SDK              -> API isteği (com.anthropic.*)
  *
  * Bu dosyayı kullananlar:
- *   - AppContainer.kt -> BuildConfig.ANTHROPIC_API_KEY ile tek bir tane oluşturur
+ *   - AppContainer.kt -> BuildConfig.ANTHROPIC_API_KEY ve uygulama dilini veren { appLocale() } ile tek bir tane oluşturur
  *   - test/.../data/receipt/ClaudeReceiptScannerTest.kt -> anahtar kontrolünü dener
  *     (gerçek istek anahtar ve internet ister, testte denenmez)
  */
@@ -43,7 +42,6 @@ import com.anthropic.models.messages.OutputConfig
 import com.anthropic.models.messages.StopReason
 import com.anthropic.models.messages.TextBlockParam
 import com.eren.smartexpense.data.model.Category
-import com.eren.smartexpense.ui.util.appLocale
 import java.time.Duration
 import java.time.LocalDate
 import java.util.Base64
@@ -52,8 +50,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 // ": ReceiptScanner" -> bu sınıf ReceiptScanner sözleşmesini kabul ediyor, scan'i yazmak zorunda.
-// private val apiKey: anahtarı dışarıdan alıyor (AppContainer, BuildConfig.ANTHROPIC_API_KEY'i verecek).
-class ClaudeReceiptScanner(private val apiKey: String) : ReceiptScanner {
+// private val apiKey: anahtarı dışarıdan alıyor (AppContainer, BuildConfig.ANTHROPIC_API_KEY'i veriyor).
+// languageLocale: "uygulamanın metin dili ne?" sorusunu soran bir fonksiyon (() -> Locale). Değer değil fonksiyon
+// alıyoruz çünkü kullanıcı dili sonradan değiştirebilir; her taramada o anki dil sorulur. AppContainer bunu
+// { appLocale() } olarak verir. Neden appLocale'i burada doğrudan çağırmıyoruz? O fonksiyon ui/util paketinde;
+// veri katmanı (data) arayüz katmanına (ui) bağımlı olmamalı (MVVM'de ok hep UI -> data yönünde).
+// Varsayılan Türkçe: testlerde ya da dil verilmezse uygulamanın ana dili kullanılır.
+class ClaudeReceiptScanner(
+    private val apiKey: String,
+    private val languageLocale: () -> Locale = { Locale.forLanguageTag("tr") },
+) : ReceiptScanner {
 
     // by lazy: istemci (HTTP bağlantı havuzu) ilk istekte bir kez kurulur, sonra hep aynısı kullanılır.
     // Anahtar boşken scan zaten hata fırlattığı için o durumda hiç kurulmaz.
@@ -142,9 +148,10 @@ class ClaudeReceiptScanner(private val apiKey: String) : ReceiptScanner {
     // Claude'a ne istediğimizi anlatan Türkçe talimat. Kategori listesi koddan gelir: yeni kategori
     // eklenince talimat ve şema kendiliğinden güncellenir.
     // internal: aynı modülde (testlerde) görünür, dışarıya kapalı. Test talimatın güven kısmını kontrol ediyor.
-    // locale: uygulamanın metin dili (varsayılan appLocale()). uncertaintyNote kullanıcıya gösterildiği için
-    // Claude'dan o dilde yazmasını isteriz; ad İngilizce yazılır ("Turkish", "English") çünkü modelin en iyi anladığı budur.
-    internal fun buildInstruction(locale: Locale = appLocale()): String {
+    // locale: uygulamanın metin dili (varsayılan: kurucudan gelen languageLocale()). uncertaintyNote kullanıcıya
+    // gösterildiği için Claude'dan o dilde yazmasını isteriz; ad İngilizce yazılır ("Turkish", "English") çünkü
+    // modelin en iyi anladığı budur.
+    internal fun buildInstruction(locale: Locale = languageLocale()): String {
         val noteLanguage = locale.getDisplayLanguage(Locale.ENGLISH)
         val categories = Category.entries.joinToString(", ") { it.name }
         return "Bu bir market/alışveriş fişi fotoğrafı. Şu bilgileri oku: " +

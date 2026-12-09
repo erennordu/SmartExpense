@@ -18,8 +18,12 @@
  *   - ui/theme/Theme.kt -> Typography'yi MaterialTheme'e veriyor
  *   - ui/components/AmountText.kt -> AmountTextStyle'ı her tutar yazısının stiline ekler (merge)
  *   - ui/components/ChangeChip.kt -> çipin yazı stiline AmountTextStyle'ı ekler (merge)
+ *   - ui/summary/SummaryScreen.kt -> çubuk yanındaki tutarların stiline AmountTextStyle'ı ekler
+ *   - ui/addexpense/AddExpenseScreen.kt -> tutar kutusunun stiline AmountTextStyle'ı ekler
  *   - Dolaylı olarak (MaterialTheme.typography.xxx ile):
- *       ui/home/HomeScreen.kt, ui/addexpense/AddExpenseScreen.kt
+ *       ui/home/HomeScreen.kt, ui/expenses/ExpensesScreen.kt, ui/summary/SummaryScreen.kt, ui/ask/AskScreen.kt,
+ *       ui/addexpense/AddExpenseScreen.kt, ui/addexpense/ExpenseFormParts.kt,
+ *       ui/states/StateViews.kt, ui/states/CameraIntroScreen.kt, ui/states/ScanErrorSheet.kt
  */
 package com.eren.smartexpense.ui.theme
 

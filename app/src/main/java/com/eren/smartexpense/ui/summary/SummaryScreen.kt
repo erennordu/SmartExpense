@@ -31,7 +31,9 @@
  *   - ui/summary/MonthlySummary.kt   -> CategoryTotal / MonthlySummary, topChanges, changePercent
  *   - ui/summary/AnalysisText.kt     -> analysisSummaryParts, analysisMonthName, biggestIncreaseTextRes
  *   - ui/components/ChangeChip.kt    -> ▲/▼ çipi
- *   - ui/components/AmountText.kt    -> maskedAmount / LocalAmountsHidden: göz düğmesi cümle ve çubuk tutarlarını da gizler
+ *   - ui/components/AmountText.kt    -> maskedAmount / LocalAmountsHidden: göz düğmesi cümle ve çubuk tutarlarını da gizler;
+ *                                       hiddenAmountDescription + spokenAs: gizliyken özet paragrafını ekran okuyucu
+ *                                       "Tutar gizli" diye okur
  *   - ui/theme/Type.kt               -> AmountTextStyle (tutarda eşit genişlikli rakamlar)
  *   - ui/components/CategoryVisuals.kt -> CategoryIcon, categoryColor (dolu çubuk rengi)
  *   - ui/theme/Theme.kt              -> MaterialTheme.extraColors.up / down (fark rengi)
@@ -107,7 +109,9 @@ import com.eren.smartexpense.ui.components.LocalAmountsHidden
 import com.eren.smartexpense.ui.components.CategoryIcon
 import com.eren.smartexpense.ui.components.ChangeChip
 import com.eren.smartexpense.ui.components.categoryColor
+import com.eren.smartexpense.ui.components.hiddenAmountDescription
 import com.eren.smartexpense.ui.components.maskedAmount
+import com.eren.smartexpense.ui.components.spokenAs
 import com.eren.smartexpense.ui.theme.AmountTextStyle
 import com.eren.smartexpense.ui.theme.extraColors
 import com.eren.smartexpense.ui.util.appLocale
@@ -260,10 +264,15 @@ private fun SummaryCard(summary: MonthlySummary) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
+        val paragraph = summaryParagraph(summary)
         Text(
-            text = summaryParagraph(summary),
+            text = paragraph,
             style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(16.dp),
+            // Tutarlar gizliyken ekran okuyucu "nokta nokta" demesin: "•••• ₺" yerine "Tutar gizli" okunur
+            // (hiddenAmountDescription gizli değilken null verir; spokenAs o zaman hiçbir şey eklemez).
+            modifier = Modifier
+                .padding(16.dp)
+                .spokenAs(hiddenAmountDescription(paragraph.text)),
         )
     }
 }

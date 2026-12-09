@@ -323,6 +323,8 @@ fun AddExpenseScreen(
             }
 
             // --- Tutar kartı ---
+            // Not: tutarlar gizli olsa bile (göz ikonu, LocalAmountsHidden) form gerçek tutarı gösterir; bilerek
+            // maskedAmount kullanmıyoruz. Düzenlemek için değeri görmek gerekir, "•••• ₺" düzenlenemez.
             val amountLabel = stringResource(R.string.form_amount_title)
             FieldCard(
                 label = amountLabel,
@@ -334,7 +336,7 @@ fun AddExpenseScreen(
                 // textStyle: büyük, kalın, eşit genişlikli rakamlar (AmountTextStyle) -> alt alta tutarlar hizalı.
                 // cursorBrush: imleç rengi (varsayılan siyah, koyu temada görünmezdi).
                 // decorationBox: kutunun çevresine ek şeyler çizer. innerTextField() asıl yazı alanıdır;
-                //   boşken "0,00" ipucunu, yanında da ₺ işaretini gösteriyoruz.
+                //   önce ₺ işaretini (uygulamanın her yerindeki "₺45,90" gibi, simge önde), boşken de "0,00" ipucunu gösteriyoruz.
                 BasicTextField(
                     value = amountText,
                     onValueChange = {
@@ -358,6 +360,12 @@ fun AddExpenseScreen(
                         },
                     decorationBox = { innerTextField ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = stringResource(R.string.form_currency_symbol), // "₺"
+                                style = MaterialTheme.typography.headlineLarge,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(end = 4.dp),
+                            )
                             // Row içindeki Box: ipucu yazısı ile gerçek yazı üst üste durur; yazı varsa ipucu çizilmez.
                             Box {
                                 if (amountText.isEmpty()) {
@@ -369,12 +377,6 @@ fun AddExpenseScreen(
                                 }
                                 innerTextField()
                             }
-                            Text(
-                                text = stringResource(R.string.form_currency_symbol), // "₺"
-                                style = MaterialTheme.typography.headlineLarge,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(start = 8.dp),
-                            )
                         }
                     },
                 )

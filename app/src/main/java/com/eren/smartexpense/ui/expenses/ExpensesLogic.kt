@@ -14,6 +14,7 @@
  *
  * Kullandığı dosyalar:
  *   - data/model/Expense.kt ve Category.kt -> gruplanan ve süzülen veriler
+ *   - data/SearchText.kt -> normalizeForSearch: Türkçe harflere duyarlı arama (asistanla ortak)
  *
  * Bu dosyayı kullananlar:
  *   - ui/expenses/ExpensesScreen.kt -> listeyi süzer, gruplar ve gün başlıklarını yazar
@@ -23,8 +24,8 @@ package com.eren.smartexpense.ui.expenses
 
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.normalizeForSearch
 import java.time.LocalDate
-import java.util.Locale
 
 // Günün başlığının türü: BUGÜN, DÜN ya da sıradan bir tarih. enum class: sabit seçenekler kümesi.
 // Başlığın yazısı burada değil ekranda üretilir (yazılar strings dosyasında, dile göre değişir).
@@ -50,16 +51,9 @@ fun groupByDay(expenses: List<Expense>, today: LocalDate): List<DayGroup> =
             DayGroup(date, label, items)
         }
 
-// Türkçe için küçük harf: normal lowercase "I" harfini "i" yapar, oysa Türkçede "I" -> "ı" olur.
-private val turkishLocale: Locale = Locale.forLanguageTag("tr-TR")
-
-// Aramada büyük/küçük harf ve ı/i farkını yok sayar: önce Türkçe kurallarla küçültür, sonra ı'yı i yapar.
-// Böylece "MIGROS" (I), "MİGROS" (İ) ve "migros" hepsi "migros" olur.
-private fun normalizeForSearch(text: String): String =
-    text.lowercase(turkishLocale).replace('ı', 'i')
-
 // category null ise kategoriye bakılmaz. query boşsa (boşluklar sayılmaz) arama yapılmaz.
-// Arama yazısı mağaza adında YA DA notta geçiyorsa harcama kalır.
+// Arama yazısı mağaza adında YA DA notta geçiyorsa harcama kalır. normalizeForSearch (data/SearchText.kt)
+// büyük/küçük harf ve ı/i farkını yok sayar: "MIGROS", "MİGROS" ve "migros" hepsi "migros" olur.
 fun filterExpenses(expenses: List<Expense>, category: Category?, query: String): List<Expense> {
     val normalizedQuery = normalizeForSearch(query.trim())
     return expenses.filter { expense ->

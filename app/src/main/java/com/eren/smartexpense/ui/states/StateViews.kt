@@ -17,13 +17,16 @@
  *
  * Kullandığı dosyalar:
  *   - ui/theme/Theme.kt -> extraColors.text2 (soluk yazı rengi) ve colorScheme renkleri
+ *   - ui/components/FabSpacing.kt -> FabContentBottomPadding (alttaki "Fiş tara" butonu için boşluk)
  *   - Material 3 kütüphanesi -> Button, OutlinedButton, Text, Surface
  *
  * Ayrıca bu pakette ortak yardımcı: EmojiLabel (emoji + yazı; emoji ekran okuyucudan gizlenir).
  *
  * Bu dosyayı kullananlar:
- *   - ui/expenses/ExpensesRoute.kt -> hiç harcama yokken
- *   - ui/home (Ana sayfa)          -> Ana sayfa (Görev 2) kullanacak: bu ay harcama yokken, metinleri kendisi verir
+ *   - ui/expenses/ExpensesScreen.kt   -> EmptyStateView: hiç harcama yokken
+ *   - ui/home/HomeScreen.kt           -> EmptyStateView: bu ay harcama yokken (metinleri kendisi verir)
+ *   - ui/states/CameraIntroScreen.kt  -> EmojiLabel: "Galeriden seç" / "Elle gir" butonları
+ *   - ui/states/ScanErrorSheet.kt     -> EmojiLabel: "Tekrar çek" / "Elle gir" / "Sonra oku" butonları
  *   - androidTest/.../ui/states/StatesTest.kt -> buton callback'lerini sınar
  */
 package com.eren.smartexpense.ui.states
@@ -58,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.eren.smartexpense.ui.components.FabContentBottomPadding
 import com.eren.smartexpense.ui.theme.extraColors
 
 @Composable
@@ -73,11 +77,13 @@ fun EmptyStateView(
     modifier: Modifier = Modifier,
 ) {
     // verticalScroll: küçük ekranda ya da büyük yazı boyutunda içerik sığmazsa kaydırılabilsin.
+    // Alt boşluk FabContentBottomPadding: Ana sayfa ve Harcamalar'da sağ altta "Fiş tara" butonu yüzüyor;
+    // en alta kaydırınca bile son buton ya da not (footer) onun altında kalmasın.
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 24.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = FabContentBottomPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

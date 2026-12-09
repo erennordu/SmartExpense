@@ -20,10 +20,11 @@
  *
  * Bu dosyayı kullananlar:
  *   - AppContainer.kt   -> uygulama için TEK bir SettingsRepository oluşturur (settingsRepository)
- *   - MainViewModel.kt  -> settings akışını dinler (tutar gizleme, kamera tanıtımı, bekleyen fiş);
- *                          setCameraIntroSeen / setPendingReceipt çağırır
- *   - ui/home/HomeRoute.kt -> bekleyen fiş var mı (pendingReceiptUri); HCI ana sayfası (Görev 2) bütçe ve
- *                          göz ikonu için setMonthlyBudget / setAmountsHidden'ı kullanacak
+ *   - ui/home/HomeViewModel.kt -> settings akışını dinler (bütçe, tutar gizleme, bekleyen fiş kartı);
+ *                                 setMonthlyBudget (bütçe penceresi) ve setAmountsHidden (göz ikonu) çağırır
+ *   - MainViewModel.kt         -> settings akışını yayınlar; setCameraIntroSeen / setPendingReceipt çağırır
+ *   - MainActivity.kt          -> MainViewModel.settings üzerinden okur: amountsHidden (LocalAmountsHidden),
+ *                                 cameraIntroSeen (tanıtım gösterilsin mi), pendingReceiptUri (bekleyen fişi oku)
  */
 package com.eren.smartexpense.data.settings
 

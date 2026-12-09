@@ -4,8 +4,8 @@
     ============================================================
     Ne yapar:
       HCI tasarımının ortak (uygulama geneli) metinlerini tutar: alt sekmelerin adları, "Fiş tara" butonu,
-      kaydetme/silme bildirimi (snackbar) ve "GERİ AL", ayarlar butonu, gizli tutar, ▲/▼ çipindeki yüzde
-      kalıbı ve ekran taslaklarının (stub) geçici metinleri.
+      kaydetme/güncelleme/silme bildirimi (snackbar) ve "GERİ AL", ayarlar butonu, gizli tutar, ▲/▼ çipindeki
+      yüzde kalıbı, Harcamalar'ın boş durum başlığı ve kamera tanıtımı / tarama hatası sayfasının butonları.
 
     Ne işe yarar:
       strings.xml ile aynı iş, sadece ayrı bir dosya: HCI işinde her ekranın kendi strings_<alan>.xml dosyası
@@ -14,14 +14,19 @@
       İngilizce karşılıkları values-en/strings_app.xml içinde (aynı name ile; yoksa lint hata verir).
 
     Bu dosyayı kullananlar:
-      - MainActivity.kt                    -> nav_... (alt sekmeler), scan_fab, snackbar_saved, snackbar_undo
+      - MainActivity.kt                    -> nav_... (alt sekmeler), scan_fab, snackbar_saved, snackbar_updated,
+                                              snackbar_undo
       - ui/components/AmountText.kt        -> amount_hidden, amount_hidden_description
       - ui/components/ChangeChip.kt        -> change_percent_template
-      - ui/home/HomeRoute.kt               -> settings_description, pending_receipt_read (taslak)
-      - ui/expenses/ExpensesRoute.kt       -> nav_expenses, expenses_placeholder_empty_... (taslak)
-      - ui/states/CameraIntroScreen.kt     -> camera_intro_... (taslak)
-      - ui/states/ScanErrorSheet.kt        -> scan_error_retake, scan_error_later (taslak)
-      - ui/expenses (Harcamalar ekranı)    -> snackbar_deleted ve snackbar_undo'yu Harcamalar ekranı (Görev 3) kullanacak
+      - ui/home/HomeScreen.kt              -> settings_description (dişli)
+      - ui/expenses/ExpensesScreen.kt      -> nav_expenses (başlık), scan_fab, expenses_placeholder_empty_title /
+                                              _message (hiç harcama yokken)
+      - ui/expenses/ExpensesRoute.kt       -> snackbar_deleted, snackbar_undo ("… silindi · GERİ AL")
+      - ui/summary/SummaryScreen.kt        -> amount_hidden_description, change_percent_template
+      - ui/ask/AskScreen.kt                -> amount_hidden, amount_hidden_description (ekran okuyucu)
+      - ui/states/CameraIntroScreen.kt     -> camera_intro_title / _open / _not_now
+      - ui/states/ScanErrorSheet.kt        -> scan_error_retake, scan_error_later
+      - androidTest'teki ekran testleri    -> beklenen metinleri buradan okur
 -->
 <resources>
     <!-- Alt gezinme çubuğunun 4 sekmesi -->
@@ -35,6 +40,8 @@
 
     <!-- Snackbar: %1$s = mağaza adı -->
     <string name="snackbar_saved">%1$s harcaması kaydedildi</string>
+    <!-- Düzenleme kaydedilince; GERİ AL yok (eski değerler zaten formda görüldü, kullanıcı tekrar düzenleyebilir) -->
+    <string name="snackbar_updated">%1$s güncellendi</string>
     <string name="snackbar_deleted">%1$s silindi</string>
     <string name="snackbar_undo">GERİ AL</string>
 
@@ -48,8 +55,7 @@
     <!-- ▲/▼ çipindeki yüzde. Türkçede işaret önde: "%33". "%%" tek bir % karakteri, "%1$d" sayı. -->
     <string name="change_percent_template">%%%1$d</string>
 
-    <!-- Taslak (stub) ekranların geçici metinleri; ekranın sahibi kendi metinleriyle değiştirebilir -->
-    <string name="pending_receipt_read">Bekleyen fişi şimdi oku</string>
+    <!-- Harcamalar'ın boş durumu, kamera tanıtımı ve tarama hatası sayfası -->
     <string name="expenses_placeholder_empty_title">Henüz harcama yok</string>
     <string name="expenses_placeholder_empty_message">İlk fişini tara ya da harcamayı elle ekle.</string>
     <string name="camera_intro_title">Fişini okuyabilmemiz için kameraya ihtiyacımız var</string>

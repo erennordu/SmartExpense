@@ -9,9 +9,11 @@
  * Ne işe yarar:
  *   Bekleyen fiş tekrar okunup yine internet yüzünden başarısız olursa ve tekrar "Sonra oku" denirse,
  *   kopya yapılsaydı bekleyen fişin yerine kameranın EN SON çektiği (başka) fotoğraf geçerdi. Bu test bunu önler.
+ *   Ayrıca shouldClearPendingReceipt'i dener: bekleyen fiş ayardan SADECE o fişten okunan harcama
+ *   kaydedilince silinir; vazgeç, geri, hata ya da "Elle gir" ile boş forma geçilirse kalır.
  *
  * Kullandığı dosyalar:
- *   - main/.../MainActivity.kt -> needsPendingCopy (aynı pakette, import gerekmiyor)
+ *   - main/.../MainActivity.kt -> needsPendingCopy, shouldClearPendingReceipt (aynı pakette, import gerekmiyor)
  *
  * Bu dosyayı kullananlar:
  *   - Uygulama kullanmıyor. Sadece ./gradlew test çalıştırıyor.
@@ -39,5 +41,28 @@ class PendingReceiptTest {
     @Test
     fun `gallery uri is not copied`() {
         assertFalse(needsPendingCopy("media", "1000012345", ours))
+    }
+
+    private val pending = "content://com.eren.smartexpense.fileprovider/receipts/pending_receipt.jpg"
+
+    @Test
+    fun `saving the expense read from the pending receipt clears it`() {
+        assertTrue(shouldClearPendingReceipt(pending, pending, scanSucceeded = true))
+    }
+
+    @Test
+    fun `nothing pending is being read so nothing is cleared`() {
+        assertFalse(shouldClearPendingReceipt(null, pending, scanSucceeded = true))
+    }
+
+    @Test
+    fun `saving a different receipt keeps the pending one`() {
+        assertFalse(shouldClearPendingReceipt(pending, "content://media/1000012345", scanSucceeded = true))
+    }
+
+    @Test
+    fun `saving a manual expense after a failed read keeps the pending one`() {
+        // Okuma hata verdi, kullanıcı "Elle gir" dedi (tarama sıfırlandı): fiş hâlâ okunmadı.
+        assertFalse(shouldClearPendingReceipt(pending, pending, scanSucceeded = false))
     }
 }

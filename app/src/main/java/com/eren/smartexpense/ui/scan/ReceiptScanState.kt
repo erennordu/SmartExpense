@@ -9,7 +9,7 @@
  *
  * Ne işe yarar:
  *   ViewModel durumu bu paketle ekrana bildirir; ekran sadece "hangi durumdayız?" diye bakıp
- *   ona göre çizer (dönen yuvarlak, hata yazısı, formu doldurma). Ekran hiçbir iş mantığı bilmez.
+ *   ona göre çizer (dönen yuvarlak, formu doldurma, hata sayfası). Ekran hiçbir iş mantığı bilmez.
  *
  * Kullandığı dosyalar:
  *   - data/receipt/ScannedReceipt.kt -> Success'in taşıdığı okunmuş fiş bilgileri
@@ -17,10 +17,11 @@
  * Bu dosyayı kullanan(lar):
  *   - ui/scan/ReceiptScanViewModel.kt -> durumu üretir ve state olarak yayınlar
  *   - MainActivity.kt -> viewModel'den toplayıp forma verir
- *   - ui/addexpense/AddExpenseScreen.kt -> durumu çizer (yuvarlak, hata yazısı, formu doldurma)
- *   - ui/addexpense/ExpenseFormRoute.kt -> Success ise kaydedilen harcamaya fromReceipt = true yazar
+ *   - ui/addexpense/ExpenseFormRoute.kt -> durumu forma iletir (düzenlemede hep Idle verir)
+ *   - ui/addexpense/AddExpenseScreen.kt -> Loading'de "okunuyor" satırı, Success'te formu doldurur ve
+ *                                          kaydederken fromReceipt'i hesaplar; Error'da kendisi bir şey çizmez
  *   - ui/states/ScanErrorSheet.kt -> ScanErrorKind'e göre başlık, sebep ve butonları seçer
- *                                    (MainActivity, Error gelince bu alt sayfayı formun üstünde açar)
+ *                                    (hatayı bu alt sayfa gösterir; MainActivity, Error gelince onu formun üstünde açar)
  */
 package com.eren.smartexpense.ui.scan
 

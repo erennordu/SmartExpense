@@ -17,7 +17,9 @@
  * Bu dosyayı kullananlar:
  *   - MainActivity.kt -> SnackbarHostState'i oluşturur, Scaffold'a SnackbarHost olarak koyar ve
  *                        LocalAppSnackbar ile sağlar; kaydetten sonra showUndo çağırır
- *   - ui/expenses (Harcamalar) -> Harcamalar ekranı (Görev 3) silmeden sonra showUndo'yu kullanacak
+ *   - ui/expenses/ExpensesRoute.kt    -> LocalAppSnackbar.current'ı alıp ExpensesViewModel'e verir
+ *   - ui/expenses/ExpensesViewModel.kt -> deleteWithUndo: silmeden sonra showUndo ("… silindi · GERİ AL")
+ *   - test/.../ui/expenses/ExpensesViewModelTest.kt -> silme / geri alma testleri
  */
 package com.eren.smartexpense.ui.components
 

@@ -40,6 +40,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -50,6 +51,7 @@ import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.ui.components.LocalAmountsHidden
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
 import com.eren.smartexpense.ui.util.formatAmount
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -177,8 +179,11 @@ class SummaryScreenTest {
         scrollTo(categoryName(Category.FOOD))
         composeRule.onNodeWithText(formatAmount(326_000), substring = true).assertDoesNotExist()
         composeRule.onNodeWithText(formatAmount(81_000), substring = true).assertDoesNotExist()
-        // Yer tutucu yazı ise var.
-        composeRule.onNodeWithText(context.getString(R.string.amount_hidden), substring = true).assertExists()
+        // Yer tutucu yazı ise var. Ekranda birden çok gizli tutar olduğu için (cümle, çubuklar, çipler)
+        // onNodeWithText "tek düğüm bekliyordum" diye hata verirdi; onAllNodesWithText hepsini toplar.
+        val masked = composeRule.onAllNodesWithText(context.getString(R.string.amount_hidden), substring = true)
+            .fetchSemanticsNodes()
+        assertTrue(masked.isNotEmpty())
     }
 
     @Test

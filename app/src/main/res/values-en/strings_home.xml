@@ -15,7 +15,9 @@
 
     <string name="home_hero_label">You spent this month</string>
 
-    <!-- January to December; picked in code by the previous month number -->
+    <!-- January to December; picked in code by the previous month number. Similar arrays live in
+         strings_analysis.xml (analysis_month_in / analysis_month_from); kept separate because Turkish needs
+         a different case suffix in each ("Ekim'e" here, "Ekim'de" / "Ekim'den" there). -->
     <string-array name="home_vs_previous_month">
         <item>vs January</item>
         <item>vs February</item>

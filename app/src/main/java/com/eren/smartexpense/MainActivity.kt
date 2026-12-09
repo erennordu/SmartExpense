@@ -37,7 +37,7 @@
  *   - ui/scan/ReceiptScanState.kt       -> state'in tipi (Idle / Loading / Success / Error) ve ScanErrorKind
  *   - ui/components/AmountText.kt       -> LocalAmountsHidden (ayarlardaki amountsHidden ile sağlanır)
  *   - ui/components/AppSnackbar.kt      -> LocalAppSnackbar ve showUndo ("… kaydedildi · GERİ AL");
- *                                          sekme olmayan bir adrese geçilince açık bildirim kapatılır
+ *                                          sekme olmayan bir adrese ya da Asistan'a geçilince açık bildirim kapatılır
  *   - ui/util/Formatters.kt             -> setAppLocale: onCreate'te tutar/tarih biçim dilini,
  *                                          res/values(-en)/strings.xml'deki format_locale değerine eşitler
  *   - res/xml/file_paths.xml + AndroidManifest.xml (FileProvider) -> kameranın fotoğrafı yazacağı
@@ -52,7 +52,8 @@
  *   - res/values/strings.xml            -> add_menu_camera / add_menu_gallery / add_menu_manual (menü yazıları),
  *                                          add_menu_camera_unavailable (kamera uygulaması yok uyarısı)
  *   - res/values/strings_app.xml        -> nav_home / nav_expenses / nav_analysis / nav_assistant (sekme adları),
- *                                          scan_fab ("Fiş tara"), snackbar_saved, snackbar_undo ("GERİ AL")
+ *                                          scan_fab ("Fiş tara"), snackbar_saved, snackbar_updated ("… güncellendi"),
+ *                                          snackbar_undo ("GERİ AL")
  *
  * Bu dosyayı kullanan:
  *   - AndroidManifest.xml -> MainActivity'yi "uygulama açılınca bu çalışsın" diye tanıtıyor
@@ -67,13 +68,14 @@
  *            Form açılır; tarama sürerken/bitince scanState'ten dolar (ReceiptScanViewModel -> ExpenseFormRoute).
  *            Tarama Error olursa formun üstünde ScanErrorSheet: "Tekrar çek" -> kamera, "Elle gir" -> boş form,
  *            "Sonra oku" (sadece internet yokken) -> fişin adresi ayarlara yazılır, form kapanır; ana sayfadaki
- *            "Bekleyen fişi şimdi oku" aynı fotoğrafı tekrar okutur.
+ *            "Bekleyen fişi şimdi oku" aynı fotoğrafı tekrar okutur. Bekleyen fiş ayardan ancak o fişten okunan
+ *            harcama KAYDEDİLİNCE silinir (shouldClearPendingReceipt); vazgeç / geri / hata durumunda kart geri gelir.
  * Kaydetme:  form "Kaydet" -> onSave(expense) -> mainViewModel.addExpense (yeni id döner) -> scanViewModel.reset()
  *            -> popBackStack() (sekmeye dön) -> snackbar "Migros harcaması kaydedildi · GERİ AL"
  *            -> GERİ AL'a basılırsa aynı id'li harcama silinir.
  * Düzenleme: harcamaya dokun -> navigate("edit_expense/5") -> NavHost id'yi (5) adresten okur -> mainViewModel.expenses
  *            listesinden o harcamayı bulur -> ExpenseFormRoute(existing = harcama) dolu açılır
- *            -> "Kaydet" -> mainViewModel.updateExpense() -> popBackStack()
+ *            -> "Kaydet" -> mainViewModel.updateExpense() -> popBackStack() -> snackbar "Migros güncellendi" (GERİ AL yok)
  * Dil:       ana sayfadaki dişli -> onOpenSettings -> LanguageDialog -> seçim -> AppCompatDelegate.setApplicationLocales
  *            -> Activity yeniden kurulur
  */
@@ -241,6 +243,18 @@ private fun NavController.popIfOn(route: String) {
 internal fun needsPendingCopy(uriAuthority: String?, lastPathSegment: String?, ourAuthority: String): Boolean =
     uriAuthority == ourAuthority && lastPathSegment == "receipt.jpg"
 
+// Bekleyen fiş ayardan silinsin mi? Sadece şu üçü birden doğruysa:
+//   readingPendingUri != null           -> ana sayfadaki "Bekleyen fişi şimdi oku" ile bir bekleyen fiş açıldı
+//   lastScannedUri == readingPendingUri -> formdaki tarama gerçekten O fişin taramasıydı (araya başka fotoğraf girmedi)
+//   scanSucceeded                       -> fiş okundu; kaydedilen harcama fişten geliyor
+// Hata verip "Elle gir" ile boş forma geçildiyse fiş hâlâ okunmamıştır; silersek kullanıcı onu kaybeder.
+// Düz yazılarla çalıştığı için birim testiyle denenebiliyor (PendingReceiptTest).
+internal fun shouldClearPendingReceipt(
+    readingPendingUri: String?,
+    lastScannedUri: String?,
+    scanSucceeded: Boolean,
+): Boolean = readingPendingUri != null && lastScannedUri == readingPendingUri && scanSucceeded
+
 // "Sonra oku" için fotoğrafın kalıcı bir adresini hazırlar ve yazı olarak döndürür.
 // - Kameranın fotoğrafı her çekimde AYNI dosyaya (receipt.jpg) yazılıyor; sonraki çekim bekleyen fişi ezmesin
 //   diye kopyasını pending_receipt.jpg olarak saklıyoruz (aynı receipts klasöründe, FileProvider onu da paylaşabilir).
@@ -334,6 +348,10 @@ class MainActivity : AppCompatActivity() {
             // Dil penceresi açık mı? rememberSaveable: ekran döndürülünce kaybolmasın.
             var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
 
+            // Şu an okunan bekleyen fişin adresi (yoksa null). rememberSaveable + String: ekran döndürülünce ya da
+            // kamera dönüşünde Activity yeniden kurulunca da hatırlansın (Uri doğrudan saklanamaz, yazısı saklanır).
+            var readingPendingUri by rememberSaveable { mutableStateOf<String?>(null) }
+
             // Fotoğraf (galeri ya da kamera) hazır olunca ortak adım: önce taramayı başlat, sonra formu aç.
             // Sıra önemli: form açıldığında ViewModel zaten Loading durumunda olmalı.
             // Bir sekmede değilsek (ör. formdaki "Tekrar çek"ten dönüldüyse, form zaten açık) tekrar gezinmiyoruz.
@@ -407,11 +425,15 @@ class MainActivity : AppCompatActivity() {
                 if (navController.isOnTab()) navController.navigate(Routes.editExpense(id))
             }
 
-            // Ana sayfadaki "Bekleyen fişi şimdi oku": saklanan adresi tekrar okut ve ayardan sil.
+            // Ana sayfadaki "Bekleyen fişi şimdi oku": saklanan adresi tekrar okutur ama ayardan HENÜZ SİLMEZ.
+            // Neden? Okuma yine başarısız olabilir (internet hâlâ yok) ya da kullanıcı formdan vazgeçip geri
+            // dönebilir. Burada silseydik fiş kaybolurdu: ana sayfadaki kart bir daha çıkmaz, fotoğraf da unutulurdu.
+            // Bunun yerine hangi fişi okuduğumuzu readingPendingUri'de hatırlıyoruz; ayardan silme işi formun
+            // "Kaydet"inde, o fişten okunan harcama gerçekten kaydedilince yapılıyor (shouldClearPendingReceipt).
             val readPendingReceipt: () -> Unit = {
                 val pending = settings?.pendingReceiptUri
                 if (pending != null && navController.isOnTab()) {
-                    mainViewModel.setPendingReceipt(null)
+                    readingPendingUri = pending
                     startScanAndOpenForm(Uri.parse(pending))
                 }
             }
@@ -431,11 +453,22 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            // Sekme olmayan bir adrese (form, kamera tanıtımı) geçilince açık bildirimi kapat: "GERİ AL" şeridi
-            // formun alttaki butonlarının üstüne binmesin. LaunchedEffect(currentRoute): adres her değiştiğinde
-            // içindeki kodu bir kez çalıştırır (anahtar aynı kaldıkça tekrar çalışmaz).
+            // Düzenlenen harcamayı kaydeder ve kısa bir "… güncellendi" bildirimi gösterir. GERİ AL yok: eski
+            // değerler formda zaten görüldü, yanlışlık varsa harcama tekrar düzenlenebilir. showSnackbar suspend
+            // olduğu için (bildirim kapanana kadar bekler) scope.launch içinde.
+            val saveEditedExpense: (Expense) -> Unit = { expense ->
+                mainViewModel.updateExpense(expense) // aynı id -> var olan satır güncellenir
+                scope.launch {
+                    snackbarHostState.showSnackbar(resources.getString(R.string.snackbar_updated, expense.storeName))
+                }
+            }
+
+            // Açık bildirimi kapatma kuralı. LaunchedEffect(currentRoute): adres her değiştiğinde içindeki kodu bir kez
+            // çalıştırır (anahtar aynı kaldıkça tekrar çalışmaz).
+            //   - Sekme olmayan bir adres (form, kamera tanıtımı): "GERİ AL" şeridi formun alttaki butonlarının üstüne binmesin.
+            //   - Asistan sekmesi: şerit, ekranın altındaki soru yazma kutusunu örtmesin.
             LaunchedEffect(currentRoute) {
-                if (currentRoute != null && currentRoute !in Routes.TABS) {
+                if (currentRoute != null && (currentRoute !in Routes.TABS || currentRoute == Routes.ASK)) {
                     snackbarHostState.currentSnackbarData?.dismiss()
                 }
             }
@@ -446,8 +479,8 @@ class MainActivity : AppCompatActivity() {
                 //   LocalAmountsHidden -> ayarlardaki "tutarları gizle" (göz ikonu); değişince bütün tutarlar yeniden çizilir.
                 //                         Ayarlar henüz okunmadıysa (null) GİZLİ sayılır: gizlemiş kullanıcının tutarları
                 //                         açılışta bir an bile görünmesin.
-                //   LocalAppSnackbar   -> ortak snackbar kumandası (kaydetme bildirimi; Harcamalar ekranı (Görev 3)
-                //                         "silindi · GERİ AL" için kullanacak)
+                //   LocalAppSnackbar   -> ortak snackbar kumandası (burada kaydetme / güncelleme bildirimi;
+                //                         Harcamalar ekranı da "… silindi · GERİ AL" için kullanıyor)
                 CompositionLocalProvider(
                     LocalAmountsHidden provides (settings?.amountsHidden ?: true),
                     LocalAppSnackbar provides snackbarHostState,
@@ -561,6 +594,18 @@ class MainActivity : AppCompatActivity() {
                                         // Sadece hâlâ formdaysak kaydet. "Kaydet"e çok hızlı iki kez basılırsa
                                         // aynı harcama iki kez eklenmesin, geri dönüş de iki kez yapılmasın.
                                         if (navController.currentDestination?.route == Routes.ADD_EXPENSE) {
+                                            // Bu harcama bekleyen fişten okunduysa artık beklemiyor: ayardan sil
+                                            // (ana sayfadaki kart kalkar). Vazgeç / geri / hata yolları buraya
+                                            // uğramadığı için orada fiş saklı kalır (bkz. readPendingReceipt).
+                                            if (shouldClearPendingReceipt(
+                                                    readingPendingUri = readingPendingUri,
+                                                    lastScannedUri = scanViewModel.lastUri?.toString(),
+                                                    scanSucceeded = scanState is ReceiptScanState.Success,
+                                                )
+                                            ) {
+                                                mainViewModel.setPendingReceipt(null)
+                                                readingPendingUri = null
+                                            }
                                             saveNewExpense(expense)      // kaydet + "GERİ AL" bildirimi
                                             scanViewModel.reset()        // tarama sonucu işini bitirdi, temizle
                                             navController.popBackStack() // formu kapat, sekmeye dön
@@ -631,8 +676,8 @@ class MainActivity : AppCompatActivity() {
                                         onSave = { editedExpense ->
                                             // Çift dokunma koruması (ekleme formundaki gibi).
                                             if (navController.currentDestination?.route == Routes.EDIT_EXPENSE) {
-                                                mainViewModel.updateExpense(editedExpense) // aynı id -> var olan satır güncellenir
-                                                navController.popBackStack()                // sekmeye dön
+                                                saveEditedExpense(editedExpense) // güncelle + "… güncellendi" bildirimi
+                                                navController.popBackStack()     // sekmeye dön
                                             }
                                         },
                                         onCancel = { navController.popIfOn(Routes.EDIT_EXPENSE) },

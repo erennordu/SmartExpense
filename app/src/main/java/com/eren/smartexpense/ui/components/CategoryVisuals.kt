@@ -17,9 +17,10 @@
  *   - data/model/Category.kt -> when ile her kategoriye bir emoji ve bir renk eşleniyor
  *
  * Bu dosyayı kullananlar:
- *   - ui/summary/SummaryScreen.kt   -> categoryColor: grafik ve listedeki renkler
- *   - ui/expenses/ExpensesRoute.kt  -> CategoryIcon: listedeki satır ikonu
- *   - ui/home, ui/expenses, ui/summary, ui/addexpense -> HCI ekranları (Görev 2-6) ikon ve rengi buradan alacak
+ *   - ui/home/HomeScreen.kt              -> CategoryIcon: kategori ve son harcama satırlarındaki ikon
+ *   - ui/expenses/ExpensesScreen.kt      -> CategoryIcon: listedeki satır ikonu; emoji(): süzme çiplerindeki emoji
+ *   - ui/summary/SummaryScreen.kt        -> CategoryIcon ve categoryColor: kategori satırı ve dolu çubuk rengi
+ *   - ui/addexpense/ExpenseFormParts.kt  -> emoji(): formdaki kategori çiplerinde ve menüde
  */
 package com.eren.smartexpense.ui.components
 

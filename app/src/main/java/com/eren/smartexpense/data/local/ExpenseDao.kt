@@ -23,7 +23,6 @@
  *   - data/ExpenseRepository.kt         -> bütün okuma/yazma işlerini bu DAO üzerinden yapar
  *                                          (addExpense insert'i, restoreExpense insertOrIgnore'u kullanır)
  *   - androidTest/.../ExpenseDaoTest.kt -> emülatörde çalışan testler (insertOrIgnore'un ikinci kez yok sayması dahil)
- *   - androidTest/.../ExpenseDaoTest.kt -> emülatörde çalışan testler
  */
 package com.eren.smartexpense.data.local
 

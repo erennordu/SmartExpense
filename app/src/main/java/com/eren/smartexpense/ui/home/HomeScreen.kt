@@ -30,7 +30,9 @@
  *
  * Kullandığı dosyalar:
  *   - ui/home/HomeUiState.kt         -> ekrana gelen paket, budgetProgress / BudgetProgress
- *   - ui/components/AmountText.kt    -> AmountText, maskedAmount (göz düğmesi bütün tutarları gizler)
+ *   - ui/components/AmountText.kt    -> AmountText, maskedAmount (göz düğmesi bütün tutarları gizler);
+ *                                      hiddenAmountDescription + spokenAs (gizliyken bütçe cümlelerinin ekran okuyucu metni)
+ *   - ui/components/FabSpacing.kt    -> FabContentBottomPadding (içeriğin altı "Fiş tara" butonunun altında kalmasın)
  *   - ui/components/ChangeChip.kt    -> ▲/▼ çipi
  *   - ui/components/CategoryVisuals.kt -> CategoryIcon (kategori emojisi)
  *   - ui/states/StateViews.kt        -> EmptyStateView (boş durum)
@@ -97,7 +99,10 @@ import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.ui.components.AmountText
 import com.eren.smartexpense.ui.components.CategoryIcon
 import com.eren.smartexpense.ui.components.ChangeChip
+import com.eren.smartexpense.ui.components.FabContentBottomPadding
+import com.eren.smartexpense.ui.components.hiddenAmountDescription
 import com.eren.smartexpense.ui.components.maskedAmount
+import com.eren.smartexpense.ui.components.spokenAs
 import com.eren.smartexpense.ui.states.EmptyStateView
 import com.eren.smartexpense.ui.summary.CategoryTotal
 import com.eren.smartexpense.ui.summary.changePercent
@@ -175,8 +180,8 @@ fun HomeScreen(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 88.dp),
-            // Altta 88dp boşluk: sağ alttaki "Fiş tara" butonu (56dp + kenar boşlukları) içeriğin üstünde yüzer;
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = FabContentBottomPadding),
+            // Altta ortak FAB boşluğu (FabSpacing.kt): sağ alttaki "Fiş tara" butonu içeriğin üstünde yüzer;
             // boşluk olmasaydı en alttaki satır butonun altında kalırdı.
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -398,25 +403,33 @@ private fun BudgetBar(progress: BudgetProgress, budgetInKurus: Long, onClick: ()
                 .padding(top = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
+            // Bütçe cümleleri: tutarlar gizliyken ekran okuyucu "•••• ₺" yerine "Tutar gizli" okusun
+            // (hiddenAmountDescription + spokenAs, AmountText.kt). Gizli değilse görünen yazı okunur.
+            val summaryText =
+                stringResource(R.string.home_budget_summary, maskedAmount(budgetInKurus), progress.percentUsed)
             Text(
-                text = stringResource(R.string.home_budget_summary, maskedAmount(budgetInKurus), progress.percentUsed),
+                text = summaryText,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.extraColors.text2,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).spokenAs(hiddenAmountDescription(summaryText)),
             )
             // Aşıldıysa sağ taraf "Z aştın" (kırmızı); değilse "Y kaldı". Kalan hiç eksi yazılmaz.
             if (progress.isOver) {
+                val overText = stringResource(R.string.home_budget_over, maskedAmount(progress.overInKurus))
                 Text(
-                    text = stringResource(R.string.home_budget_over, maskedAmount(progress.overInKurus)),
+                    text = overText,
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
                     color = up,
+                    modifier = Modifier.spokenAs(hiddenAmountDescription(overText)),
                 )
             } else {
+                val leftText = stringResource(R.string.home_budget_left, maskedAmount(progress.leftInKurus))
                 Text(
-                    text = stringResource(R.string.home_budget_left, maskedAmount(progress.leftInKurus)),
+                    text = leftText,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.extraColors.text2,
+                    modifier = Modifier.spokenAs(hiddenAmountDescription(leftText)),
                 )
             }
         }

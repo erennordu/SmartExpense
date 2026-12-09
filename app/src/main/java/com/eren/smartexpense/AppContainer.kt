@@ -19,7 +19,9 @@
  * Kullandığı dosyalar:
  *   - data/local/ExpenseDatabase.kt -> getDatabase(context) ile veritabanını açar, expenseDao() ile DAO'yu alır
  *   - data/ExpenseRepository.kt     -> DAO'yu vererek Repository'yi oluşturur
- *   - data/receipt/ClaudeReceiptScanner.kt -> API anahtarını (BuildConfig.ANTHROPIC_API_KEY) vererek oluşturur
+ *   - data/receipt/ClaudeReceiptScanner.kt -> API anahtarını (BuildConfig.ANTHROPIC_API_KEY) ve uygulama dilini
+ *                                     veren fonksiyonu vererek oluşturur
+ *   - ui/util/Formatters.kt         -> appLocale(): uygulamanın metin dili (fiş okuyucuya fonksiyon olarak verilir)
  *   - data/receipt/ImageLoader.kt   -> Context'i vererek oluşturur
  *   - data/ask/ClaudeQuestionParser.kt -> API anahtarını vererek oluşturur
  *   - data/settings/SettingsRepository.kt -> Context'i vererek oluşturur
@@ -43,6 +45,7 @@ import com.eren.smartexpense.data.receipt.ClaudeReceiptScanner
 import com.eren.smartexpense.data.receipt.ImageLoader
 import com.eren.smartexpense.data.receipt.ReceiptScanner
 import com.eren.smartexpense.data.settings.SettingsRepository
+import com.eren.smartexpense.ui.util.appLocale
 
 // context: Android'in "bağlam" nesnesi. Veritabanı dosyasının telefonda nereye yazılacağını bilmek için gerekli.
 class AppContainer(context: Context) {
@@ -61,8 +64,10 @@ class AppContainer(context: Context) {
 
     // Dönüş tipi ReceiptScanner (sözleşme): kullanan taraf Claude'u bilmez, testte sahte okuyucu verilebilir.
     // BuildConfig.ANTHROPIC_API_KEY: local.properties'ten derleme sırasında gelen anahtar (boşsa scan NoApiKey fırlatır).
+    // { appLocale() }: okuyucu "uygulamanın dili ne?" diye her taramada bunu çağırır (Claude'un notu o dilde yazılır).
+    // appLocale ui/util'de; veri katmanı onu doğrudan tanımasın diye bağlantıyı burada (AppContainer'da) kuruyoruz.
     val receiptScanner: ReceiptScanner by lazy {
-        ClaudeReceiptScanner(BuildConfig.ANTHROPIC_API_KEY)
+        ClaudeReceiptScanner(BuildConfig.ANTHROPIC_API_KEY, languageLocale = { appLocale() })
     }
 
     // Fotoğrafı okumak için Context gerekiyor; ilk istendiğinde oluşur.

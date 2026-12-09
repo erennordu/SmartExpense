@@ -8,8 +8,8 @@
  *
  * Ne işe yarar:
  *   Uygulamadaki her harcama bu kalıba uyar. Veritabanı (Room), Repository, ViewModel ve
- *   ekranlar birbirine harcamayı hep Expense nesnesi olarak verir. İleride Claude'un fişten
- *   okuduğu bilgiler de bir Expense'e dönüşecek.
+ *   ekranlar birbirine harcamayı hep Expense nesnesi olarak verir. Claude'un fişten okuduğu bilgiler de
+ *   formda kullanıcı onaylayınca bir Expense'e dönüşür (fromReceipt = true).
  *
  * Kullandığı dosyalar:
  *   - data/model/Category.kt -> harcamanın kategorisi (Category tipi)
@@ -21,8 +21,10 @@
  *   - data/local/ExpenseDao.kt          -> tabloya ekler, okur, siler, günceller
  *   - data/ExpenseRepository.kt         -> harcamaları DAO ile ViewModel arasında taşır
  *   - data/SampleData.kt                -> Preview (önizleme) için örnek harcamalar
- *   - ui/home/HomeUiState.kt            -> ekranda gösterilecek harcama listesi
- *   - ui/home/HomeViewModel.kt          -> ekle / sil / güncelle isteklerini Repository'ye iletir
+ *   - ui/home/HomeUiState.kt            -> ana sayfanın durumunu (ay toplamı, son harcamalar) listeden kurar
+ *   - ui/home/HomeViewModel.kt          -> Repository'den harcama listesini okur (yazmaz)
+ *   - ui/expenses/ExpensesViewModel.kt  -> silme ve "GERİ AL" (restoreExpense) isteklerini Repository'ye iletir
+ *   - MainViewModel.kt                  -> ekle / güncelle / sil isteklerini Repository'ye iletir
  *   - ui/summary/MonthlySummary.kt      -> aylık özeti hesaplarken tarih, tutar ve kategoriyi okur
  *   - ui/home/HomeScreen.kt             -> listeyi ve kartları çizer
  *   - ui/addexpense/AddExpenseScreen.kt -> formdan yeni Expense oluşturur ya da var olanı düzenler
@@ -30,8 +32,8 @@
  *   - androidTest/.../ExpenseDaoTest.kt -> DAO testlerinde örnek harcamalar
  *   - data/ask/SpendingAnswer.kt        -> sorgu filtrelerini harcamaların tarih, tutar, mağaza ve kategorisine uygular
  *   - data/local/ExpenseDatabase.kt     -> MIGRATION_1_2: fromReceipt sütununu eski veritabanına ekler
- *   - ui/addexpense/ExpenseFormRoute.kt -> kaydederken fromReceipt'i (fiş tarandı mı) doldurur
- *   - ui/expenses (Harcamalar)          -> Harcamalar ekranı (Görev 3) fromReceipt true ise satırda "✨ fişten" yazacak
+ *   - ui/addexpense/AddExpenseScreen.kt -> kaydederken fromReceipt'i hesaplar (tarama başarılı ya da zaten fiştendi)
+ *   - ui/expenses/ExpensesScreen.kt     -> fromReceipt true ise satırda "✨ fişten" yazar
  *   - androidTest/.../MigrationTest.kt  -> eski (v1) satırın göçten sonra fromReceipt = false olduğunu dener
  */
 package com.eren.smartexpense.data.model

@@ -28,7 +28,9 @@
     <string name="home_hero_label">Bu ay harcadığın</string>
 
     <!-- "Geçen aya göre" çipinin sonu. Türkçede ek ay adına göre değişir (Ekim'e, Kasım'a), bu yüzden
-         on iki ayın hepsi ayrı yazıldı. Sıra: Ocak'tan Aralık'a. Kodda "geçen ay" numarasıyla seçilir. -->
+         on iki ayın hepsi ayrı yazıldı. Sıra: Ocak'tan Aralık'a. Kodda "geçen ay" numarasıyla seçilir.
+         Benzer ay dizileri strings_analysis.xml'de (analysis_month_in / analysis_month_from); ayrı tutuldular çünkü
+         ekler farklı: burada yönelme eki ("Ekim'e göre"), orada bulunma ("Ekim'de") ve ayrılma ("Ekim'den"). -->
     <string-array name="home_vs_previous_month">
         <item>Ocak\'a göre</item>
         <item>Şubat\'a göre</item>

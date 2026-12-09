@@ -3,9 +3,9 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Geçen aya göre değişimi gösteren küçük renkli etiket (çip):
- *     artış  -> "▲ 810 ₺ · %33" kırmızı zeminde
- *     azalış -> "▼ 660 ₺ · %25" yeşil zeminde
- *     aynı   -> "= 0 ₺" gri zeminde
+ *     artış  -> "▲ ₺810,00 · %33" kırmızı zeminde
+ *     azalış -> "▼ ₺660,00 · %25" yeşil zeminde
+ *     aynı   -> "= ₺0,00" gri zeminde
  *   changeChipText: çipin yazısını kuran düz (Compose'suz) fonksiyon; ChangeChip: çipi çizen Composable.
  *
  * Ne işe yarar:
@@ -15,13 +15,15 @@
  *   (ChangeChipTextTest) telefon açmadan denenebiliyor.
  *
  * Kullandığı dosyalar:
- *   - ui/components/AmountText.kt -> maskedAmount: tutar kısmı (gizliyse "•••• ₺")
+ *   - ui/components/AmountText.kt -> maskedAmount: tutar kısmı (gizliyse "•••• ₺");
+ *                                    hiddenAmountDescription + spokenAs: gizliyken ekran okuyucu açıklaması
  *   - ui/theme/Theme.kt           -> MaterialTheme.extraColors (up/upContainer, down/downContainer)
  *   - res/values/strings_app.xml  -> change_percent_template ("%33" / "33%")
  *
  * Bu dosyayı kullananlar:
  *   - test/.../ui/components/ChangeChipTextTest.kt -> changeChipText'in birim testleri
- *   - ui/home (Ana sayfa, Görev 2) ve ui/summary (Analiz, Görev 4) -> toplam ve kategori satırlarındaki çipleri bununla çizecek
+ *   - ui/home/HomeScreen.kt       -> ay toplamının altındaki "geçen aya göre" çipi
+ *   - ui/summary/SummaryScreen.kt -> kategori satırlarındaki çipler
  *   - (yüzde değeri ui/summary/MonthlySummary.kt'deki changePercent'ten gelir)
  */
 package com.eren.smartexpense.ui.components
@@ -43,8 +45,8 @@ import java.util.Locale
 import kotlin.math.absoluteValue
 
 /**
- * Çipin yazısı. Örnekler: (81000, 33, "810 ₺", "%%%1$d") -> "▲ 810 ₺ · %33";
- * (-66000, null, "660 ₺", ...) -> "▼ 660 ₺"; (0, null, "0 ₺", ...) -> "= 0 ₺".
+ * Çipin yazısı. Örnekler: (81000, 33, "₺810,00", "%%%1$d") -> "▲ ₺810,00 · %33";
+ * (-66000, null, "₺660,00", ...) -> "▼ ₺660,00"; (0, null, "₺0,00", ...) -> "= ₺0,00".
  * formattedAmount: farkın İŞARETSİZ, hazır yazılmış hali (işareti ok veriyor).
  * percent null ise (geçen ay 0) " · %" kısmı hiç yazılmaz.
  * percentTemplate: dile göre yüzde kalıbı (strings_app.xml'deki change_percent_template).
@@ -74,6 +76,7 @@ fun changeChipText(
  * Değişim çipi. differenceInKurus: bu ay - geçen ay (artı = arttı). percent: changePercent'in sonucu.
  * suffix: çipin sonuna eklenen açıklama, ör. "Ekim'e göre" (null = yok).
  * Tutarlar gizliyse tutar kısmı "•••• ₺" olur; yüzde görünmeye devam eder (tutarı ele vermez).
+ * Gizliyken ekran okuyucu noktaları değil "Tutar gizli" der (hiddenAmountDescription + spokenAs, AmountText.kt).
  */
 @Composable
 fun ChangeChip(
@@ -95,11 +98,13 @@ fun ChangeChip(
         formattedAmount = maskedAmount(differenceInKurus.absoluteValue),
         percentTemplate = stringResource(R.string.change_percent_template),
     )
+    // suffix varsa araya bir boşluk koyup ekliyoruz: "▲ ₺300,00 · %2 Ekim'e göre".
+    val fullText = if (suffix != null) "$text $suffix" else text
     Text(
-        // suffix varsa araya bir boşluk koyup ekliyoruz: "▲ 300 ₺ · %2 Ekim'e göre".
-        text = if (suffix != null) "$text $suffix" else text,
+        text = fullText,
         // Mockup'taki .badge: 8dp yuvarlak köşe, 8dp yan / 3dp üst-alt boşluk, 12sp kalın yazı.
         modifier = modifier
+            .spokenAs(hiddenAmountDescription(fullText))
             .background(containerColor, RoundedCornerShape(8.dp))
             .padding(horizontal = 8.dp, vertical = 3.dp),
         color = textColor,

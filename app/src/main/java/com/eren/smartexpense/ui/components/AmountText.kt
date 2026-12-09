@@ -12,6 +12,7 @@
  *   tutarı bu dosya üzerinden yazdığı için tek bir ayar bütün ekranlardaki bütün tutarları gizler.
  *   Bir ekran tutarı doğrudan formatAmount ile yazarsa gizleme orada çalışmaz; bu yüzden kural:
  *   ekranda görünen her tutar AmountText ya da maskedAmount'tan geçer (cümle içindekiler de).
+ *   Tek istisna harcama formu (AddExpenseScreen): düzenlemek için gerçek değer gerektiğinden tutar orada gizlenmez.
  *
  * Kullandığı dosyalar:
  *   - ui/util/Formatters.kt -> formatAmount (kuruşu "₺642,50" yazısına çevirir)
@@ -19,10 +20,15 @@
  *   - res/values/strings_app.xml -> amount_hidden ("•••• ₺"), amount_hidden_description
  *
  * Bu dosyayı kullananlar:
- *   - MainActivity.kt          -> LocalAmountsHidden'ı ayarlardaki amountsHidden değeriyle sağlar (provide)
- *   - ui/components/ChangeChip.kt -> çipteki tutar maskedAmount ile yazılır
- *   - ui/expenses/ExpensesRoute.kt -> satırdaki tutar
- *   - ui/home, ui/expenses, ui/summary, ui/ask -> HCI ekranları (Görev 2-5) bütün tutarları bununla yazacak
+ *   - MainActivity.kt                 -> LocalAmountsHidden'ı ayarlardaki amountsHidden değeriyle sağlar (provide)
+ *   - ui/components/ChangeChip.kt     -> çipteki tutar maskedAmount ile yazılır
+ *   - ui/home/HomeScreen.kt           -> AmountText (ay toplamı, kategori ve son harcama satırları),
+ *                                        maskedAmount (bütçe cümleleri)
+ *   - ui/expenses/ExpensesScreen.kt   -> AmountText: listedeki satırın tutarı
+ *   - ui/summary/SummaryScreen.kt     -> maskedAmount (özet cümlesi, çubuk yanındaki tutarlar), LocalAmountsHidden
+ *   - ui/ask/AnswerText.kt            -> maskedAmount: asistan cevabındaki tutarlar
+ *   - ui/ask/AskScreen.kt             -> LocalAmountsHidden: gizliyken ekran okuyucu açıklaması
+ *   - androidTest: HomeScreenTest, ExpensesScreenTest, SummaryScreenTest, AskScreenTest -> gizli tutar testleri
  */
 package com.eren.smartexpense.ui.components
 
@@ -84,3 +90,19 @@ fun AmountText(
         fontWeight = fontWeight,
     )
 }
+
+// Cümlenin içinde gizli tutar varsa ekran okuyucu ne desin? Tutarlar gizliyken metindeki "•••• ₺"
+// parçalarını "Tutar gizli" açıklamasıyla değiştirip döndürür; gizli değilse null (= açıklama gerekmez,
+// TalkBack görünen yazıyı okur). AskScreen'deki asistan cevabı da aynı yöntemi kullanıyor.
+// Kullananlar: ChangeChip (bu paket), HomeScreen (bütçe cümleleri), SummaryScreen (özet paragrafı).
+@Composable
+fun hiddenAmountDescription(text: String): String? {
+    if (!LocalAmountsHidden.current) return null
+    return text.replace(stringResource(R.string.amount_hidden), stringResource(R.string.amount_hidden_description))
+}
+
+// Yukarıdaki açıklamayı bir Text'e takmak için: description null ise Modifier'a dokunmaz, değilse
+// contentDescription olarak ekler. semantics (clearAndSetSemantics değil): görünen yazı da yerinde kalır,
+// testler onu hâlâ bulabilir. Composable değil; sadece verilen değeri kullanır.
+fun Modifier.spokenAs(description: String?): Modifier =
+    if (description == null) this else semantics { contentDescription = description }
