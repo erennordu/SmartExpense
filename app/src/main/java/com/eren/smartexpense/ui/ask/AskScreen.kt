@@ -11,6 +11,7 @@
  *     - henüz hiç mesaj yokken kısa bir ipucu ve TIKLANABİLİR örnek sorular (çip): çipe dokunmak
  *       o soruyu aynen gönderir
  *     - cevaptan sonra, yazı kutusunun üstünde "Sonraki soru" etiketiyle aynı örnek sorular yine çip olarak durur
+ *       (cevap beklerken ve klavye açıkken gizli)
  *     - altta yuvarlak köşeli yazı kutusu ve yuvarlak gönder butonu (yazı boşsa ya da cevap beklenirken
  *       gönder kapalı; klavyedeki "Gönder" tuşu da aynı işi yapar)
  *
@@ -25,13 +26,14 @@
  *   - AssistantHeader   -> başlık + alt satır
  *   - EmptyHint         -> mesaj yokken gösterilen ipucu ve örnek soru çipleri
  *   - MessageBubble     -> tek bir balon (türe göre renk, hizalama ve içerik)
- *   - SuggestionStrip   -> cevaptan sonra "Sonraki soru" çipleri (yatay kayar)
+ *   - SuggestionStrip   -> cevaptan sonra "Sonraki soru" çipleri (sığmayan alt satıra geçer; klavye açıkken gizli)
  *   - ChatInput         -> alttaki yazı kutusu + gönder butonu
  *
  * Kullandığı dosyalar:
  *   - ui/ask/ChatMessage.kt -> AskUiState ve balon türleri
  *   - ui/ask/AnswerText.kt  -> answerText: cevap balonunun cümlesi (tutarlar maskedAmount'tan geçer)
  *   - ui/theme/Theme.kt     -> MaterialTheme.extraColors.ai / aiContainer / text2
+ *   - ui/components/AmountText.kt -> LocalAmountsHidden (gizliyken ekran okuyucu açıklaması)
  *   - res/values/strings.xml -> ask_... yazıları (örnek sorular, hatalar, placeholder)
  *   - res/values/strings_assistant.xml -> assistant_... yazıları (başlık, alt satır, "Sonraki soru")
  *   - material-icons-core    -> gönder ikonu (Icons.AutoMirrored.Filled.Send)
@@ -58,7 +60,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -84,12 +85,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.eren.smartexpense.R
+import com.eren.smartexpense.ui.components.LocalAmountsHidden
 import com.eren.smartexpense.ui.theme.extraColors
 
 // ExperimentalLayoutApi: WindowInsets.isImeVisible (klavye açık mı) ve FlowRow foundation'da "deneysel"
@@ -180,8 +184,9 @@ fun AskScreen(
                         MessageBubble(message)
                     }
                 }
-                // Cevap beklenirken öneri şeridi gizlenir (zaten tıklanamaz olurdu).
-                if (!uiState.isAsking) {
+                // Cevap beklenirken ya da klavye açıkken öneri şeridi gizlenir (tıklanamaz olurdu / klavyeyle
+                // birlikte liste çok kısalırdı).
+                if (!uiState.isAsking && !isKeyboardVisible) {
                     SuggestionStrip(suggestions = suggestions, onSuggestion = ::sendSuggestion)
                 }
             }
@@ -205,13 +210,16 @@ private fun AssistantHeader() {
                 text = stringResource(R.string.assistant_title),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
+                // heading(): ekran okuyucuya "bu bir başlık" der; kullanıcı başlıklar arasında atlayabilir.
+                modifier = Modifier.semantics { heading() },
             )
-            // ✨ süs olduğu için ekran okuyucu "Asistan" başlığını okuyup bunu atlasın diye açıklaması boş.
+            // ✨ süs olduğu için ekran okuyucu "Asistan" başlığını okuyup bunu atlasın.
             Text(
                 text = "✨",
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.extraColors.ai,
-                modifier = Modifier.semantics { contentDescription = "" },
+                // clearAndSetSemantics {}: bu düğümün anlamını siler; ekran okuyucu ✨ süsünü atlar.
+                modifier = Modifier.clearAndSetSemantics {},
             )
         }
         Text(
@@ -257,22 +265,25 @@ private fun EmptyHint(
     }
 }
 
-// Cevaptan sonra yazı kutusunun üstünde duran "Sonraki soru" şeridi. LazyRow: yatay kayan liste;
-// üç çip dar ekrana sığmayabilir, taşan kaydırılarak görülür.
+// Cevaptan sonra yazı kutusunun üstünde duran "Sonraki soru" şeridi. FlowRow: çipler yan yana dizilir,
+// sığmayan alt satıra geçer (mockup'taki gibi).
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SuggestionStrip(suggestions: List<String>, onSuggestion: (String) -> Unit) {
-    Column(modifier = Modifier.padding(top = 4.dp)) {
+    Column(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         Text(
             text = stringResource(R.string.assistant_next_question),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.extraColors.text2,
-            modifier = Modifier.padding(horizontal = 16.dp),
         )
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            items(suggestions) { question ->
+            for (question in suggestions) {
                 SuggestionChip(onClick = { onSuggestion(question) }, label = { Text(question) })
             }
         }
@@ -299,16 +310,18 @@ private fun MessageBubble(message: ChatMessage) {
             // widthIn(max): balon çok uzun yazıda bile ekranın karşı kenarına kadar uzamasın.
             modifier = Modifier.widthIn(max = 300.dp),
         ) {
-            if (isQuestion) {
+            if (message is ChatMessage.Question) {
                 Text(
-                    text = (message as ChatMessage.Question).text,
+                    text = message.text,
                     modifier = Modifier.padding(12.dp),
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             } else {
                 // Asistan balonu: solda ✨ işareti, yanında içerik. Soru dışındaki her balon yapay zekânın sesi.
+                // semantics(mergeDescendants = true): ✨ ve içerik tek düğümde birleşir; ekran okuyucu balon başına
+                // tek duraktan "Yapay zekâ cevabı, ..." diye okur.
                 Row(
-                    modifier = Modifier.padding(12.dp),
+                    modifier = Modifier.padding(12.dp).semantics(mergeDescendants = true) {},
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
@@ -339,10 +352,23 @@ private fun AssistantBubbleContent(message: ChatMessage) {
             Text(stringResource(R.string.ask_thinking), color = MaterialTheme.colorScheme.onSurface)
         }
 
-        is ChatMessage.Answer -> Text(
-            text = answerText(message.answer),
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        is ChatMessage.Answer -> {
+            val text = answerText(message.answer)
+            // Tutarlar gizliyken ekran okuyucu "nokta nokta" demesin: gizli tutar yazısını "Tutar gizli"
+            // açıklamasıyla değiştirip contentDescription olarak veriyoruz. Görünen yazı aynı kalır.
+            val hidden = LocalAmountsHidden.current
+            val hiddenText = stringResource(R.string.amount_hidden)
+            val hiddenDescription = stringResource(R.string.amount_hidden_description)
+            Text(
+                text = text,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = if (hidden) {
+                    Modifier.semantics { contentDescription = text.text.replace(hiddenText, hiddenDescription) }
+                } else {
+                    Modifier
+                },
+            )
+        }
 
         is ChatMessage.Error -> Text(
             text = stringResource(message.messageRes),

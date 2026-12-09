@@ -11,6 +11,7 @@
  *     - yazıp gönderince onAsk doğru metinle çağrılıyor ve yazı kutusu boşalıyor mu
  *     - örnek soru çipine dokununca onAsk o soruyla çağrılıyor mu; cevap beklerken çipler kapalı mı
  *     - cevaptan sonra "Sonraki soru" çipleri görünüyor mu
+ *     - başlık ve alt satır görünüyor mu; gizli tutar ekran okuyucuya "Tutar gizli" diye okunuyor mu
  *     - tutarlar gizliyken cevap "••••" gösteriyor, gerçek tutarı göstermiyor mu
  *
  * Ne işe yarar:
@@ -358,5 +359,35 @@ class AskScreenTest {
         composeRule.onAllNodesWithText(formatAmount(50000), substring = true).assertCountEquals(0)
         composeRule.onAllNodesWithText(formatAmount(30000), substring = true).assertCountEquals(0)
         composeRule.onAllNodesWithText(formatAmount(20000), substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun hiddenAmountsAreReadAsAmountHiddenByScreenReader() {
+        composeRule.setContent {
+            SmartExpenseTheme {
+                CompositionLocalProvider(LocalAmountsHidden provides true) {
+                    AskScreen(
+                        uiState = AskUiState(
+                            messages = listOf(ChatMessage.Answer(SpendingAnswer.Total(december, 19850, 2))),
+                        ),
+                        onAsk = {},
+                    )
+                }
+            }
+        }
+
+        // contentDescription: ekran okuyucunun okuduğu metin; gizli tutar yerine "Tutar gizli" olmalı.
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.amount_hidden_description),
+            substring = true,
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun headerShowsAssistantTitleAndSubtitle() {
+        setScreen(AskUiState())
+
+        composeRule.onNodeWithText(context.getString(R.string.assistant_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.assistant_subtitle)).assertIsDisplayed()
     }
 }
