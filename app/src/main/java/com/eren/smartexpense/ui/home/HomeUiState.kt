@@ -4,7 +4,7 @@
  * Ne yapar:
  *   Ana sayfanın ihtiyaç duyduğu her şeyi tek pakette (HomeUiState) toplar ve bu paketi harcama listesi ile
  *   ayarlardan hazırlayan düz fonksiyonları içerir:
- *     HomeUiState       -> ekrana giden paket: ay, toplam, geçen ayın toplamı, en çok değişenler, son harcama,
+ *     HomeUiState       -> ekrana giden paket: ay, toplam, geçen ayın toplamı, en çok değişenler, son 3 harcama,
  *                          bütçe, tutarlar gizli mi, bekleyen fiş var mı
  *     BudgetProgress    -> bütçe çubuğunun sayıları: yüzde, kalan, aşım, çubuk oranı
  *     budgetProgress    -> harcanan ve bütçeden BudgetProgress hesaplar (bütçe yoksa null)
@@ -50,7 +50,7 @@ data class HomeUiState(
     val previousTotalInKurus: Long = 0,              // geçen ayın toplamı
     val hasExpensesThisMonth: Boolean = false,       // false ise "Bu ay henüz harcama yok" boş durumu çizilir
     val topChanges: List<CategoryTotal> = emptyList(), // geçen aya göre en çok değişen en fazla 3 kategori
-    val latestExpense: Expense? = null,              // "Son harcamalar" satırı; hiç harcama yoksa null
+    val recentExpenses: List<Expense> = emptyList(), // "Son harcamalar": bugüne kadarki en yeni en fazla 3 harcama
     val budgetInKurus: Long? = null,                 // aylık bütçe; null = belirlenmemiş
     val amountsHidden: Boolean = false,              // göz düğmesinin durumu (tutarları gizleme MainActivity'de uygulanır)
     val hasPendingReceipt: Boolean = false,          // "Okunmayı bekleyen fiş" kartı gösterilsin mi
@@ -99,9 +99,12 @@ fun buildHomeUiState(expenses: List<Expense>, settings: AppSettings, today: Loca
         // any: listede şartı sağlayan en az bir eleman var mı?
         hasExpensesThisMonth = expenses.any { YearMonth.from(it.date) == month },
         topChanges = topChanges(summary, 3),
-        // maxWithOrNull: en büyüğü bulur (liste boşsa null). Önce tarihe, aynı günse id'ye göre:
-        // sonradan eklenen (id'si büyük) harcama daha "son" sayılır.
-        latestExpense = expenses.maxWithOrNull(compareBy<Expense> { it.date }.thenBy { it.id }),
+        // filter: bugünden sonraki (gelecek tarihli) harcamalar "son" sayılmaz. sortedWith + compareByDescending:
+        // önce tarihe, aynı günse id'ye göre yeniden eskiye (sonradan eklenen daha "son" sayılır). take(3): ilk 3.
+        recentExpenses = expenses
+            .filter { !it.date.isAfter(today) }
+            .sortedWith(compareByDescending<Expense> { it.date }.thenByDescending { it.id })
+            .take(3),
         budgetInKurus = settings.monthlyBudgetInKurus,
         amountsHidden = settings.amountsHidden,
         hasPendingReceipt = settings.pendingReceiptUri != null,

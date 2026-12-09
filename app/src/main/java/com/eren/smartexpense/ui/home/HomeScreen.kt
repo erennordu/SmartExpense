@@ -6,7 +6,7 @@
  *     - üst satır: ay çipi, göz düğmesi (tutarları gizle), dişli (ayarlar)
  *     - toplam kartı: "Bu ay harcadığın", büyük toplam, geçen aya göre çip, bütçe çubuğu
  *     - "En çok değişenler": geçen aya göre en çok değişen en fazla 3 kategori
- *     - "Son harcamalar": en son harcama satırı
+ *     - "Son harcamalar": en yeni 3 harcama
  *     - bekleyen fiş varsa küçük bir kart
  *   Bütçe alanına dokunulunca bütçe penceresi (BudgetDialog) açılır.
  *
@@ -24,7 +24,7 @@
  *   - BudgetDialog        -> bütçeyi yazma / kaldırma penceresi
  *   - SectionHeader       -> "En çok değişenler  Analiz ›" gibi başlık satırı
  *   - TopChangeRow        -> en çok değişen listesindeki bir satır
- *   - LatestExpenseRow    -> en son harcama satırı (dokununca düzenleme)
+ *   - RecentExpenseRow    -> son harcamalar listesindeki bir satır (dokununca düzenleme)
  *   - PendingReceiptCard  -> "Okunmayı bekleyen 1 fiş · Şimdi oku"
  *   - HomeScreenPreview / HomeScreenEmptyPreview -> Android Studio önizlemeleri
  *
@@ -80,8 +80,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -131,8 +133,8 @@ fun HomeScreen(
     onSaveBudget: (Long?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Boş durumda tasarım göz düğmesini göstermiyor (gizlenecek tutar yok).
-    val showEye = !uiState.isLoading && uiState.hasExpensesThisMonth
+    // Göz düğmesi boş durumda da görünür: tutarları gizlemiş biri yeni, boş bir ayda gizlemeyi kaldırabilsin.
+    val showEye = !uiState.isLoading
 
     Column(modifier = modifier.fillMaxSize()) {
         HomeTopRow(
@@ -197,18 +199,20 @@ fun HomeScreen(
                 }
             }
 
-            // ?.let: son harcama null değilse süslü parantez çalışır (hiç harcama yoksa bu bölüm yok).
-            uiState.latestExpense?.let { expense ->
+            // Bugüne kadarki en yeni en fazla 3 harcama (liste boşsa bu bölüm yok). Satıra dokunmak düzenlemeyi açar.
+            if (uiState.recentExpenses.isNotEmpty()) {
                 SectionHeader(
                     title = stringResource(R.string.home_section_recent),
                     linkText = stringResource(R.string.home_link_all),
                     onLinkClick = onOpenExpenses,
                 )
-                LatestExpenseRow(
-                    expense = expense,
-                    today = uiState.today,
-                    onClick = { onEditExpense(expense.id) },
-                )
+                uiState.recentExpenses.forEach { expense ->
+                    RecentExpenseRow(
+                        expense = expense,
+                        today = uiState.today,
+                        onClick = { onEditExpense(expense.id) },
+                    )
+                }
             }
         }
     }
@@ -239,7 +243,7 @@ private fun HomeTopRow(
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
                 Text(
-                    text = "${formatMonthYear(month)} ▾",
+                    text = formatMonthYear(month),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -248,14 +252,22 @@ private fun HomeTopRow(
         // Spacer(weight(1f)): kalan boşluğu doldurur, sonraki iki düğmeyi sağa iter.
         Spacer(modifier = Modifier.weight(1f))
         if (showEye) {
-            // Ekran okuyucu emojiyi değil durumun adını okusun diye semantics ile ad veriyoruz.
-            // Gizliyse düğmenin işi "göster", görünürken "gizle".
+            // clearAndSetSemantics: içerideki emojinin adını (TalkBack "göz" derdi) siler, yerine bizim
+            // açıklamamızı koyar. Gizliyse düğmenin işi "göster", görünürken "gizle". stateDescription:
+            // durumu ayrıca söyler ("Tutarlar gizli" / "Tutarlar görünür"); role: bu bir düğme.
             val eyeDescription = stringResource(
                 if (amountsHidden) R.string.home_show_amounts_description else R.string.home_hide_amounts_description,
             )
+            val eyeState = stringResource(
+                if (amountsHidden) R.string.home_amounts_state_hidden else R.string.home_amounts_state_visible,
+            )
             IconButton(
                 onClick = onToggleAmountsHidden,
-                modifier = Modifier.semantics { contentDescription = eyeDescription },
+                modifier = Modifier.clearAndSetSemantics {
+                    contentDescription = eyeDescription
+                    stateDescription = eyeState
+                    role = Role.Button
+                },
             ) {
                 Text(if (amountsHidden) "🙈" else "👁️")
             }
@@ -264,7 +276,10 @@ private fun HomeTopRow(
         // IconButton: en az 48dp dokunma alanı olan buton.
         IconButton(
             onClick = onOpenSettings,
-            modifier = Modifier.semantics { contentDescription = settingsDescription },
+            modifier = Modifier.clearAndSetSemantics {
+                contentDescription = settingsDescription
+                role = Role.Button
+            },
         ) {
             Text("⚙️")
         }
@@ -332,12 +347,12 @@ private fun TotalCard(uiState: HomeUiState, onSaveBudget: (Long?) -> Unit) {
         BudgetDialog(
             // Tutarlar gizliyken kutuyu mevcut bütçeyle doldurmuyoruz: yoksa göz düğmesi gizlemiş olsa da
             // bütçe pencerede okunurdu.
-            initialText = if (uiState.budgetInKurus != null && !uiState.amountsHidden) {
+            initialText = if (progress != null && uiState.budgetInKurus != null && !uiState.amountsHidden) {
                 formatAmountForInput(uiState.budgetInKurus)
             } else {
                 ""
             },
-            hasBudget = uiState.budgetInKurus != null,
+            hasBudget = progress != null,
             onSave = { kurus ->
                 onSaveBudget(kurus)
                 showBudgetDialog = false
@@ -515,9 +530,9 @@ private fun TopChangeRow(total: CategoryTotal) {
     }
 }
 
-// En son harcama: simge, mağaza, "Kategori · Bugün" ve sağda tutar. Dokununca düzenleme açılır.
+// Son harcamalar satırı: simge, mağaza, "Kategori · Bugün" ve sağda tutar. Dokununca düzenleme açılır.
 @Composable
-private fun LatestExpenseRow(expense: Expense, today: LocalDate, onClick: () -> Unit) {
+private fun RecentExpenseRow(expense: Expense, today: LocalDate, onClick: () -> Unit) {
     // Tarih: bugünse "Bugün", dünse "Dün", değilse "21 Kasım".
     val dateText = when (expense.date) {
         today -> stringResource(R.string.home_date_today)
@@ -595,13 +610,13 @@ private fun HomeScreenPreview() {
                 previousTotalInKurus = 15_000_00,
                 hasExpensesThisMonth = true,
                 topChanges = listOf(CategoryTotal(Category.FOOD, 3_260_00, 21, 2_450_00)),
-                latestExpense = Expense(
+                recentExpenses = listOf(Expense(
                     id = 1,
                     storeName = "Migros",
                     amountInKurus = 642_50,
                     date = LocalDate.of(2026, 12, 9),
                     category = Category.GROCERY,
-                ),
+                )),
                 budgetInKurus = 18_000_00,
             ),
             onOpenAnalysis = {}, onOpenExpenses = {}, onOpenSettings = {}, onEditExpense = {},

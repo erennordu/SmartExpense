@@ -106,14 +106,31 @@ class BudgetProgressTest {
         assertTrue(state.amountsHidden)
         assertTrue(state.hasPendingReceipt)
         assertEquals(today, state.today)
-        // Aynı gün iki harcama: id'si büyük olan (sonradan eklenen) en son sayılır.
-        assertEquals(5L, state.latestExpense!!.id)
+        // Son harcamalar: en yeni 3; aynı gün iki harcama varsa id'si büyük olan (sonradan eklenen) önce gelir.
+        assertEquals(listOf(5L, 1L, 2L), state.recentExpenses.map { it.id })
         // Aralık: FOOD 300 (önceki 100, +200), GROCERY 10 (önceki 0, +10), TRANSPORT 0 (önceki 50, -50).
         // Farkın büyüklüğüne göre sıralı: FOOD (200), TRANSPORT (50), GROCERY (10).
         assertEquals(
             listOf(Category.FOOD, Category.TRANSPORT, Category.GROCERY),
             state.topChanges.map { it.category },
         )
+    }
+
+    @Test
+    fun recent_expenses_skip_future_dates_and_keep_three() {
+        val today = LocalDate.of(2026, 12, 9)
+        val state = buildHomeUiState(
+            expenses = listOf(
+                expense(1, LocalDate.of(2026, 12, 20), 10_00), // gelecek tarihli: sayılmaz
+                expense(2, LocalDate.of(2026, 12, 8), 10_00),
+                expense(3, LocalDate.of(2026, 12, 7), 10_00),
+                expense(4, LocalDate.of(2026, 12, 6), 10_00),
+                expense(5, LocalDate.of(2026, 12, 5), 10_00),
+            ),
+            settings = AppSettings(),
+            today = today,
+        )
+        assertEquals(listOf(2L, 3L, 4L), state.recentExpenses.map { it.id })
     }
 
     @Test

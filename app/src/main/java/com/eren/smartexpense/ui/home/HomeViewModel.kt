@@ -5,7 +5,7 @@
  *   Harcama listesini (Room) ve ayarları (DataStore) birlikte dinler, her ikisi değiştiğinde ana sayfa paketini
  *   (HomeUiState) yeniden hazırlar ve ekrana sadece okunabilir şekilde açar (uiState).
  *   Ekrandan gelen iki isteği ayarlar deposuna iletir: aylık bütçeyi kaydet/kaldır (setBudget) ve tutarları
- *   gizle/göster (toggleAmountsHidden).
+ *   gizle/göster (toggleAmountsHidden). Bugünün tarihini de tutar (refreshToday): ay değişimi yakalansın.
  *
  * Ne işe yarar:
  *   MVVM'deki "ViewModel" katmanı: ekranın arkasındaki mantık. HomeScreen sadece çizer; veriyi toplamak
@@ -35,6 +35,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.eren.smartexpense.SmartExpenseApplication
 import com.eren.smartexpense.data.ExpenseRepository
 import com.eren.smartexpense.data.settings.SettingsRepository
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -50,14 +51,20 @@ class HomeViewModel(
     private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
-    // combine: iki akışı birleştirir; HERHANGİ biri yeni değer gönderince ikisinin son değerleriyle bloğu
-    // yeniden çalıştırır. Harcama eklenince de bütçe değişince de ekran güncel kalır.
+    // Bugünün tarihi de bir akış: gece yarısı geçince ya da uygulama günler sonra öne gelince
+    // refreshToday() değeri günceller, ay ve "Bugün/Dün" yazıları kendiliğinden yenilenir.
+    // MutableStateFlow: değeri elle değiştirilebilen, her zaman bir şu anki değeri olan akış.
+    private val today = MutableStateFlow(LocalDate.now())
+
+    // combine: üç akışı birleştirir; HERHANGİ biri yeni değer gönderince hepsinin son değerleriyle bloğu
+    // yeniden çalıştırır. Harcama eklenince, bütçe değişince ya da gün değişince ekran güncel kalır.
     // stateIn: akışı "her zaman bir şu anki değeri olan" StateFlow'a çevirir (collectAsStateWithLifecycle için).
     val uiState: StateFlow<HomeUiState> = combine(
         expenseRepository.expenses,
         settingsRepository.settings,
-    ) { expenses, settings ->
-        buildHomeUiState(expenses, settings, LocalDate.now())
+        today,
+    ) { expenses, settings, todayDate ->
+        buildHomeUiState(expenses, settings, todayDate)
     }.stateIn(
         // viewModelScope: ViewModel'e bağlı coroutine alanı. ViewModel silinince içindeki işler de durur.
         scope = viewModelScope,
@@ -67,6 +74,11 @@ class HomeViewModel(
         // İlk veri gelene kadar ekranın göreceği paket: HomeUiState() varsayılan olarak isLoading = true.
         initialValue = HomeUiState(),
     )
+
+    // HomeRoute ekran her öne geldiğinde (ON_RESUME) çağırır: bugünü yeniden okur.
+    fun refreshToday() {
+        today.value = LocalDate.now()
+    }
 
     // Aylık bütçeyi kaydeder; null = bütçeyi kaldır. launch: suspend fonksiyonu çağırmak için coroutine başlatır.
     fun setBudget(kurus: Long?) {

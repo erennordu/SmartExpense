@@ -6,7 +6,7 @@
  *   ekrandan çıkan istekleri (callback) alır: Analiz'e git, Harcamalar'a git, ayarları aç, harcamayı düzenle,
  *   fiş tara, elle ekle, bekleyen fişi oku.
  *   HomeViewModel'i bulur, uiState'ini dinler ve HomeScreen'e verir; bütçe kaydetme ve göz düğmesi isteklerini
- *   ViewModel'e iletir. Gezinme isteklerini ise olduğu gibi MainActivity'ye yollar.
+ *   ViewModel'e iletir; ekran öne gelince (ON_RESUME) bugünün tarihini yeniletir. Gezinme isteklerini ise olduğu gibi MainActivity'ye yollar.
  *
  * Ne işe yarar:
  *   Route / Screen ayrımı: Route, ViewModel'i bulan ve veriyi toplayan "bağlantı" katmanı; Screen (HomeScreen)
@@ -25,6 +25,8 @@ package com.eren.smartexpense.ui.home
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
@@ -47,6 +49,10 @@ fun HomeRoute(
     val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
     // collectAsStateWithLifecycle: StateFlow'u Compose durumuna çevirir; ekran görünmezken dinlemeyi bırakır.
     val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
+
+    // LifecycleEventEffect: ekran her öne geldiğinde (ON_RESUME) bloğu çalıştırır. Telefon gece yarısını
+    // geçip uygulama arka plandan dönünce ay ve "Bugün/Dün" yazıları yenilensin diye bugünü yeniden okutuyoruz.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { homeViewModel.refreshToday() }
 
     HomeScreen(
         uiState = uiState,

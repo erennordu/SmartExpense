@@ -21,6 +21,8 @@
     <!-- Üst satır: göz düğmesinin ekran okuyucudaki adı (şu anki duruma göre) -->
     <string name="home_hide_amounts_description">Tutarları gizle</string>
     <string name="home_show_amounts_description">Tutarları göster</string>
+    <string name="home_amounts_state_hidden">Tutarlar gizli</string>
+    <string name="home_amounts_state_visible">Tutarlar görünür</string>
 
     <!-- Toplam kartı -->
     <string name="home_hero_label">Bu ay harcadığın</string>

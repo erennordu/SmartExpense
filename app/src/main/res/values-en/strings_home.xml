@@ -10,6 +10,8 @@
 <resources>
     <string name="home_hide_amounts_description">Hide amounts</string>
     <string name="home_show_amounts_description">Show amounts</string>
+    <string name="home_amounts_state_hidden">Amounts hidden</string>
+    <string name="home_amounts_state_visible">Amounts visible</string>
 
     <string name="home_hero_label">You spent this month</string>
 

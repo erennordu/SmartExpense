@@ -9,7 +9,9 @@
  *     - bütçe aşılınca "Z aştın" görünür, "kaldı" görünmez
  *     - bütçe yoksa "Bütçe belirle" görünür; ona dokununca bütçe penceresi açılır
  *     - tutarlar gizliyken (LocalAmountsHidden = true) hiçbir tutar yazılmaz
- *     - son harcamaya dokunmak onEditExpense'i id ile çağırır
+ *     - son harcamalar 3 satır gösterir; satıra dokunmak onEditExpense'i id ile çağırır
+ *     - boş durumda da göz düğmesi görünür
+ *     - tutarlar gizliyken bütçe penceresindeki kutu boş açılır
  *
  * Ne işe yarar:
  *   Ana sayfanın ekranı Compose testi ekranı çizip içindeki yazıları arayabildiği için cihazda/emülatörde
@@ -31,10 +33,16 @@ package com.eren.smartexpense.ui.home
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -75,8 +83,22 @@ class HomeScreenTest {
         date = today,
         category = Category.GROCERY,
     )
+    private val starbucks = Expense(
+        id = 8,
+        storeName = "Starbucks",
+        amountInKurus = 95_00,
+        date = today.minusDays(1),
+        category = Category.FOOD,
+    )
+    private val biletix = Expense(
+        id = 9,
+        storeName = "Biletix",
+        amountInKurus = 410_00,
+        date = today.minusDays(5),
+        category = Category.ENTERTAINMENT,
+    )
 
-    // Dolu bir ay: toplam 15.300 TL, bütçe 18.000 TL (%85), en çok değişen bir kategori, bir son harcama.
+    // Dolu bir ay: toplam 15.300 TL, bütçe 18.000 TL (%85), en çok değişen bir kategori, üç son harcama.
     private fun filledState(
         total: Long = 15_300_00,
         budget: Long? = 18_000_00,
@@ -89,7 +111,7 @@ class HomeScreenTest {
         previousTotalInKurus = 15_000_00,
         hasExpensesThisMonth = true,
         topChanges = listOf(CategoryTotal(Category.FOOD, 3_260_00, 21, 2_450_00)),
-        latestExpense = migros,
+        recentExpenses = listOf(migros, starbucks, biletix),
         budgetInKurus = budget,
         amountsHidden = hidden,
     )
@@ -174,10 +196,33 @@ class HomeScreenTest {
     }
 
     @Test
-    fun son_harcamaya_dokununca_id_ile_haber_verir() {
+    fun son_harcamalar_uc_satir_gosterir_ve_dokununca_id_ile_haber_verir() {
         var clickedId: Long? = null
         showHome(filledState(), onEditExpense = { clickedId = it })
-        composeRule.onNodeWithText("Migros").performClick()
-        assertEquals(7L, clickedId)
+        composeRule.onNodeWithText("Migros").assertIsDisplayed()
+        composeRule.onNodeWithText("Biletix").assertIsDisplayed()
+        // Ikinci satira dokunmak onEditExpense'i o harcamanin id'siyle cagirir.
+        composeRule.onNodeWithText("Starbucks").performClick()
+        assertEquals(8L, clickedId)
+    }
+
+    @Test
+    fun bos_durumda_goz_dugmesi_gorunur() {
+        showHome(HomeUiState(isLoading = false, hasExpensesThisMonth = false, amountsHidden = true))
+        // Tutarlari gizlemis biri bos bir ayda da gizlemeyi kaldirabilmeli: gizliyken dugmenin adi "goster".
+        composeRule.onNodeWithContentDescription(text(R.string.home_show_amounts_description)).assertIsDisplayed()
+    }
+
+    @Test
+    fun gizliyken_butce_penceresindeki_kutu_bos_acilir() {
+        // Gizli + bütçe var: pencere bütçeyi kutuya yazmamalı (gizli tutar sızmasın).
+        showHome(filledState(hidden = true), amountsHidden = true)
+        composeRule.onNodeWithText(text(R.string.home_budget_summary, text(R.string.amount_hidden), 85)).performClick()
+        composeRule.onNodeWithText(text(R.string.home_budget_dialog_title)).assertIsDisplayed()
+        composeRule.onNode(hasSetTextAction()).assert(
+            SemanticsMatcher("alan bos") { it.config.getOrNull(SemanticsProperties.EditableText)?.text == "" },
+        )
+        // Bütçe var olduğu için "Bütçeyi kaldır" da görünür.
+        composeRule.onNodeWithText(text(R.string.home_budget_dialog_remove)).assertIsDisplayed()
     }
 }
