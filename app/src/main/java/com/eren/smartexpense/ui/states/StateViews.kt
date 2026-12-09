@@ -2,41 +2,63 @@
  * StateViews.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   EmptyStateView: "henüz veri yok" durumunun ortak ekranı. Ortada büyük bir emoji, başlık, açıklama,
- *   ana buton (ör. "📷 İlk fişini tara"), isteğe bağlı ikinci buton (ör. "✍️ Elle ekle") ve en altta
- *   isteğe bağlı küçük bir not (footer).
- *   ŞİMDİLİK sade bir taslak (stub). HCI boş durum ekranı (Görev 7) bu dosyanın İÇİNİ yeniden yazacak;
- *   imza DEĞİŞMEYECEK.
+ *   EmptyStateView: "henüz veri yok" durumunun ortak ekranı (HCI ekran 7). Yukarıdan aşağı:
+ *   emojiyi içeren büyük, açık mavi tonlu bir daire; kalın ortalanmış başlık; ikinci renkte (text2) açıklama;
+ *   tam genişlikte 56dp yüksekliğinde dolu ana buton (ör. "📷 İlk fişini tara"); çerçeveli ikinci buton
+ *   (ör. "✍️ Elle ekle") ve en altta isteğe bağlı küçük not (footer).
+ *   Metinlerin hepsini çağıran ekran verir; bu bileşen hiçbir yazı bilmez, o yüzden Ana sayfa da
+ *   Harcamalar da aynı bileşeni kendi metinleriyle kullanır.
  *
  * Ne işe yarar:
  *   Boş bir liste kullanıcıya "bir şey bozuk mu?" diye düşündürür. Boş durum ekranı ne olduğunu anlatır ve
- *   bir sonraki adımı (butonu) gösterir. Ana sayfa ve Harcamalar aynı bileşeni kullanır.
+ *   bir sonraki adımı (butonu) ortada büyük bir düğmeyle gösterir.
  *   secondaryLabel ve onSecondary ikisi de verilirse ikinci buton çizilir; footer null değilse not yazılır.
+ *   Renkler sadece MaterialTheme.colorScheme ve extraColors'tan gelir (açık/koyu tema kendiliğinden uyar).
  *
  * Kullandığı dosyalar:
- *   - Material 3 kütüphanesi -> Button, OutlinedButton, Text
+ *   - ui/theme/Theme.kt -> extraColors.text2 (soluk yazı rengi) ve colorScheme renkleri
+ *   - Material 3 kütüphanesi -> Button, OutlinedButton, Text, Surface
+ *
+ * Ayrıca bu pakette ortak yardımcı: EmojiLabel (emoji + yazı; emoji ekran okuyucudan gizlenir).
  *
  * Bu dosyayı kullananlar:
  *   - ui/expenses/ExpensesRoute.kt -> hiç harcama yokken
- *   - ui/home (Ana sayfa)          -> bu ay harcama yokken kullanacak (Görev 2)
+ *   - ui/home (Ana sayfa)          -> Ana sayfa (Görev 2) kullanacak: bu ay harcama yokken, metinleri kendisi verir
+ *   - androidTest/.../ui/states/StatesTest.kt -> buton callback'lerini sınar
  */
 package com.eren.smartexpense.ui.states
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.eren.smartexpense.ui.theme.extraColors
 
 @Composable
 fun EmptyStateView(
@@ -50,37 +72,81 @@ fun EmptyStateView(
     footer: String? = null,
     modifier: Modifier = Modifier,
 ) {
+    // verticalScroll: küçük ekranda ya da büyük yazı boyutunda içerik sığmazsa kaydırılabilsin.
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.Center,
     ) {
-        Text(text = emoji, fontSize = 48.sp)
-        Text(text = title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        // Büyük daire: Surface'e CircleShape verince içi primaryContainer renginde yuvarlak olur.
+        Surface(
+            modifier = Modifier.size(120.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer,
+        ) {
+            // Box + contentAlignment: tek çocuğu (emojiyi) dairenin tam ortasına koyar.
+            Box(contentAlignment = Alignment.Center) {
+                // clearAndSetSemantics {}: süs emoji ekran okuyucuda ("TalkBack") okunmasın.
+                Text(text = emoji, fontSize = 56.sp, modifier = Modifier.clearAndSetSemantics {})
+            }
+        }
+        Spacer(Modifier.height(24.dp))
         Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = title,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
-        Button(onClick = onPrimary, modifier = Modifier.fillMaxWidth()) {
-            Text(primaryLabel)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.extraColors.text2,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(24.dp))
+        // height(56.dp): ana buton her ekranda aynı, rahat dokunulur büyüklükte.
+        Button(
+            onClick = onPrimary,
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+            shape = RoundedCornerShape(16.dp),
+        ) {
+            Text(primaryLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
         // İki değer de varsa: if içinde "!= null" kontrolünden sonra Kotlin onları null olmayan tip sayar.
         if (secondaryLabel != null && onSecondary != null) {
-            OutlinedButton(onClick = onSecondary, modifier = Modifier.fillMaxWidth()) {
-                Text(secondaryLabel)
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = onSecondary,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            ) {
+                Text(secondaryLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
         }
         if (footer != null) {
+            Spacer(Modifier.height(20.dp))
             Text(
                 text = footer,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.extraColors.text2,
                 textAlign = TextAlign.Center,
             )
         }
+    }
+}
+
+// Emoji + yazı yan yana. Emoji sadece süs olduğu için ekran okuyucudan gizlenir; buton etiketi (yazı) okunur kalır.
+// internal: aynı modülün diğer ui/states dosyaları kullanır. Başında boşluk koymayız; araya Spacer gireriz.
+@Composable
+internal fun EmojiLabel(emoji: String, label: String, style: TextStyle) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(text = emoji, style = style, modifier = Modifier.clearAndSetSemantics {})
+        Spacer(Modifier.width(8.dp))
+        Text(text = label, style = style, fontWeight = FontWeight.Bold)
     }
 }

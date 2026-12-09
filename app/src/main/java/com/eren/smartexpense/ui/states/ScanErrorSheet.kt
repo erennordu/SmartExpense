@@ -2,40 +2,61 @@
  * ScanErrorSheet.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Fiş okunamayınca formun üstünde alttan açılan hata sayfası (ModalBottomSheet): hatanın sebebi ve
- *   "Tekrar çek", "Elle gir", (sadece internet yokken) "Sonra oku" butonları.
- *   ŞİMDİLİK sade bir taslak (stub): hatanın bugünkü mesajı ve butonlar. HCI hata ekranı (Görev 7) bu
- *   dosyanın İÇİNİ yeniden yazacak; imza DEĞİŞMEYECEK.
+ *   Fiş okunamayınca formun üstünde alttan açılan hata sayfası (ModalBottomSheet, HCI ekran 8). İçinde:
+ *   sarı (warnContainer) kare içinde ⚠ + hata türüne göre başlık ve sebep (teknik dil yok);
+ *   sadece UNREADABLE'da 3 satırlık 💡 ipucu kartı; "📷 Tekrar çek" ana butonu; altında yan yana çerçeveli
+ *   "✍️ Elle gir" ve (sadece onLater doluysa, yani internet yokken) "🕘 Sonra oku".
  *
  * Ne işe yarar:
- *   Hata bir çıkmaz sokak olmasın: kullanıcıya hemen bir sonraki adımı sunar.
- *   onLater null değilse (MainActivity sadece NETWORK hatasında verir) "Sonra oku" butonu çizilir.
+ *   Hata bir çıkmaz sokak olmasın: kullanıcıya ne olduğunu, neden olduğunu ve ne yapabileceğini söyler.
+ *   Renk tek başına anlam taşımasın diye sarıya ⚠ simgesi ve başlık eşlik eder.
+ *   Butonlar sadece haber verir (callback); kamerayı açmak, formu açmak, sırayı kaydetmek MainActivity'de.
  *
  * Kullandığı dosyalar:
- *   - ui/scan/ReceiptScanState.kt -> ScanErrorKind (hangi mesaj, hangi butonlar)
- *   - res/values/strings.xml, strings_app.xml -> scan_error_* mesajları, scan_error_retake, scan_error_later, add_menu_manual
+ *   - ui/scan/ReceiptScanState.kt -> ScanErrorKind (hangi başlık/sebep, ipuçları var mı)
+ *   - res/values/strings_states.xml -> scan_error_title_..., scan_error_reason_..., scan_error_tip_...
+ *   - res/values/strings_app.xml, strings.xml -> scan_error_retake, scan_error_later, add_menu_manual
+ *   - ui/theme/Theme.kt -> extraColors.warn, warnContainer, text2
  *
  * Bu dosyayı kullananlar:
  *   - MainActivity.kt -> "add_expense" adresinde, tarama Error olunca formun üstünde gösterir
+ *   - androidTest/.../ui/states/StatesTest.kt -> Sonra oku ve ipuçlarının doğru hatada çıktığını sınar
  */
 package com.eren.smartexpense.ui.states
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.eren.smartexpense.R
 import com.eren.smartexpense.ui.scan.ScanErrorKind
+import com.eren.smartexpense.ui.theme.extraColors
 
 // @OptIn: ModalBottomSheet Material 3'te "deneysel" işaretli; bilerek kullandığımızı söylüyoruz.
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,33 +68,115 @@ fun ScanErrorSheet(
     onLater: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
-    // Taslakta mesaj, bugünkü form hata yazısıyla aynı (strings.xml'deki scan_error_*).
-    val message = when (kind) {
-        ScanErrorKind.NO_API_KEY -> R.string.scan_error_no_key
-        ScanErrorKind.INVALID_KEY -> R.string.scan_error_invalid_key
-        ScanErrorKind.NETWORK -> R.string.scan_error_network
-        ScanErrorKind.UNREADABLE -> R.string.scan_error_unreadable
+    // when ifadesi bir değer döndürür; her türün başlığı ve sebebi (kaynak numaraları) burada seçilir.
+    // Kaynak numarasını (Int) tutuyoruz, yazıyı stringResource ile çizim sırasında alıyoruz ki dil değişince uysun.
+    val titleRes = when (kind) {
+        ScanErrorKind.UNREADABLE -> R.string.scan_error_title_unreadable
+        ScanErrorKind.NETWORK -> R.string.scan_error_title_network
+        ScanErrorKind.NO_API_KEY -> R.string.scan_error_title_no_key
+        ScanErrorKind.INVALID_KEY -> R.string.scan_error_title_invalid_key
+    }
+    val reasonRes = when (kind) {
+        ScanErrorKind.UNREADABLE -> R.string.scan_error_reason_unreadable
+        ScanErrorKind.NETWORK -> R.string.scan_error_reason_network
+        ScanErrorKind.NO_API_KEY -> R.string.scan_error_reason_no_key
+        ScanErrorKind.INVALID_KEY -> R.string.scan_error_reason_invalid_key
     }
     // onDismissRequest: dışarıya dokunulunca ya da sayfa aşağı çekilince çağrılır.
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    // skipPartiallyExpanded = true: sayfa yarım açılıp durmaz, hemen tam boyuna açılır (UNREADABLE sayfası uzun).
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        // verticalScroll: yatay ekranda ya da büyük yazı boyutunda içerik sığmazsa kaydırılabilsin.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
         ) {
-            Text("⚠ " + stringResource(message))
-            Button(onClick = onRetake, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.scan_error_retake))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    modifier = Modifier.size(52.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.extraColors.warnContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(text = "⚠", fontSize = 26.sp, color = MaterialTheme.extraColors.warn, modifier = Modifier.clearAndSetSemantics {})
+                    }
+                }
+                Spacer(Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(titleRes),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = stringResource(reasonRes),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.extraColors.text2,
+                    )
+                }
             }
-            OutlinedButton(onClick = onManual, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.add_menu_manual))
+            // İpuçları sadece "fiş okunamadı" için anlamlı; öbür hatalarda (internet, anahtar) fotoğrafla ilgisi yok.
+            if (kind == ScanErrorKind.UNREADABLE) {
+                Spacer(Modifier.height(16.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        TipRow(stringResource(R.string.scan_error_tip_light))
+                        TipRow(stringResource(R.string.scan_error_tip_flat))
+                        TipRow(stringResource(R.string.scan_error_tip_frame))
+                    }
+                }
             }
-            if (onLater != null) {
-                TextButton(onClick = onLater, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.scan_error_later))
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = onRetake,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                EmojiLabel("📷", stringResource(R.string.scan_error_retake), MaterialTheme.typography.titleMedium)
+            }
+            Spacer(Modifier.height(12.dp))
+            // İki çerçeveli buton yan yana, weight(1f) ile eşit genişlikte. "Sonra oku" yoksa "Elle gir" tek başına
+            // tüm satırı kaplar.
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
+                    onClick = onManual,
+                    modifier = Modifier.weight(1f).height(56.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                ) {
+                    EmojiLabel("✍️", stringResource(R.string.add_menu_manual), MaterialTheme.typography.titleMedium)
+                }
+                if (onLater != null) {
+                    OutlinedButton(
+                        onClick = onLater,
+                        modifier = Modifier.weight(1f).height(56.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    ) {
+                        EmojiLabel("🕘", stringResource(R.string.scan_error_later), MaterialTheme.typography.titleMedium)
+                    }
                 }
             }
         }
+    }
+}
+
+// Tek ipucu satırı: solda 💡, sağda yazı. İkisi ayrı Text; böylece testte yazı tam eşleşmeyle bulunur.
+@Composable
+private fun TipRow(text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(text = "💡", fontSize = 16.sp, modifier = Modifier.clearAndSetSemantics {})
+        Spacer(Modifier.width(10.dp))
+        Text(text = text, style = MaterialTheme.typography.bodyMedium)
     }
 }
