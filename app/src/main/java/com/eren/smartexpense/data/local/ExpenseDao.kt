@@ -5,6 +5,7 @@
  *   "expenses" tablosuna yapılabilecek işlemlerin listesi:
  *     getAll() -> bütün harcamaları en yeni üstte olacak şekilde getirir (canlı akış: Flow)
  *     insert() -> yeni bir harcama ekler
+ *     insertOrIgnore() -> harcamayı id'siyle geri koyar; o id zaten varsa hiçbir şey yapmaz ("GERİ AL")
  *     delete() -> bir harcamayı siler (id'sine bakarak)
  *     update() -> bir harcamanın kayıtlı halini yeni değerlerle değiştirir (id'sine bakarak)
  *
@@ -20,7 +21,8 @@
  * Bu dosyayı kullananlar:
  *   - data/local/ExpenseDatabase.kt     -> expenseDao() fonksiyonuyla bu DAO'yu verir
  *   - data/ExpenseRepository.kt         -> bütün okuma/yazma işlerini bu DAO üzerinden yapar
- *                                          (addExpense ve restoreExpense ikisi de insert'i kullanır)
+ *                                          (addExpense insert'i, restoreExpense insertOrIgnore'u kullanır)
+ *   - androidTest/.../ExpenseDaoTest.kt -> emülatörde çalışan testler (insertOrIgnore'un ikinci kez yok sayması dahil)
  *   - androidTest/.../ExpenseDaoTest.kt -> emülatörde çalışan testler
  */
 package com.eren.smartexpense.data.local
@@ -28,6 +30,7 @@ package com.eren.smartexpense.data.local
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.eren.smartexpense.data.model.Expense
@@ -54,10 +57,16 @@ interface ExpenseDao {
     // suspend: diske yazmak zaman alabilir. suspend fonksiyon, ekranı dondurmadan beklemeyi sağlar ve
     //   sadece bir coroutine içinden çağrılabilir (ViewModel'de viewModelScope.launch ile).
     // Long dönüş: Room'un yeni satıra verdiği id (autoGenerate). ExpenseRepository.addExpense bunu döndürür
-    // ("GERİ AL" denince silinecek satırı bilmek için). id 0 değilse Room o id'yi aynen kullanır
-    // (ExpenseRepository.restoreExpense silinen harcamayı böyle eski id'siyle geri koyar).
+    // ("GERİ AL" denince silinecek satırı bilmek için). id 0 değilse Room o id'yi aynen kullanır;
+    // o id tabloda zaten varsa hata fırlatır (bu yüzden geri koyma işi aşağıdaki insertOrIgnore ile yapılır).
     @Insert
     suspend fun insert(expense: Expense): Long
+
+    // Silinen harcamayı ESKİ id'siyle geri koyar (ExpenseRepository.restoreExpense, "GERİ AL").
+    // onConflict = OnConflictStrategy.IGNORE: aynı id'li satır zaten varsa (ör. GERİ AL iki kez işlendi)
+    // hata fırlatma, sessizce yok say. Düz insert burada uygulamayı çökertirdi.
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertOrIgnore(expense: Expense)
 
     // @Delete: "bu harcamayı tablodan sil". Room satırı PRIMARY KEY'e (id) bakarak bulur:
     //   DELETE FROM expenses WHERE id = ?

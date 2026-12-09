@@ -19,23 +19,23 @@
  *   - main/.../ui/util/Formatters.kt -> beklenen yazıyı formatAmount ile üretiyoruz (para biçimi görünmez karakterler içerebilir)
  *   - res/values/strings.xml         -> metinler testte de koddan okunuyor; cevap cümleleri de şablondan kurulduğu için
  *                                       test Türkçe ya da İngilizce çalışsa da geçer
- *   - ui-test-junit4 kütüphanesi     -> createComposeRule
+ *   - ui-test-junit4 kütüphanesi     -> createAndroidComposeRule
  *
  * Bu dosyayı kullananlar:
  *   - Uygulama kullanmıyor. Emülatör açıkken cihaz testleriyle birlikte çalışır.
  */
 package com.eren.smartexpense.ui.ask
 
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.eren.smartexpense.R
 import com.eren.smartexpense.data.ask.QueryType
 import com.eren.smartexpense.data.ask.SpendingAnswer
@@ -55,10 +55,15 @@ import java.time.YearMonth
 @RunWith(AndroidJUnit4::class)
 class AskScreenTest {
 
+    // Neden createAndroidComposeRule<ComponentActivity>() ve composeRule.activity: beklenen metinleri ekranı
+    // çizen Activity'den okuyoruz. Uygulama içi dil (ör. Türkçe) bu Activity'ye uygulanır; targetContext ise
+    // telefonun dilini (ör. İngilizce) kullanır. targetContext'ten okusaydık ekran "İptal" yazarken test
+    // "Cancel" arardı ve test, kod doğruyken kırmızı olurdu.
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
 
-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    // get(): her okunduğunda hesaplanır; Activity ancak test başlayınca hazır olduğu için alan olarak saklanamaz.
+    private val context get() = composeRule.activity
 
     // Cevap cümlesini testte de uygulamadaki şablonlardan kuruyoruz (elle Türkçe/İngilizce yazmıyoruz):
     // böylece test hangi dilde çalışırsa çalışsın doğru cümleyi bekler. Cümleyi kuran asıl kod AnswerText.kt'de.

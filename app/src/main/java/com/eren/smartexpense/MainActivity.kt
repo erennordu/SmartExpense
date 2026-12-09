@@ -36,7 +36,8 @@
  *                                          state formu doldurur, lastUri "Sonra oku"da saklanır
  *   - ui/scan/ReceiptScanState.kt       -> state'in tipi (Idle / Loading / Success / Error) ve ScanErrorKind
  *   - ui/components/AmountText.kt       -> LocalAmountsHidden (ayarlardaki amountsHidden ile sağlanır)
- *   - ui/components/AppSnackbar.kt      -> LocalAppSnackbar ve showUndo ("… kaydedildi · GERİ AL")
+ *   - ui/components/AppSnackbar.kt      -> LocalAppSnackbar ve showUndo ("… kaydedildi · GERİ AL");
+ *                                          sekme olmayan bir adrese geçilince açık bildirim kapatılır
  *   - ui/util/Formatters.kt             -> setAppLocale: onCreate'te tutar/tarih biçim dilini,
  *                                          res/values(-en)/strings.xml'deki format_locale değerine eşitler
  *   - res/xml/file_paths.xml + AndroidManifest.xml (FileProvider) -> kameranın fotoğrafı yazacağı
@@ -66,7 +67,7 @@
  *            Form açılır; tarama sürerken/bitince scanState'ten dolar (ReceiptScanViewModel -> ExpenseFormRoute).
  *            Tarama Error olursa formun üstünde ScanErrorSheet: "Tekrar çek" -> kamera, "Elle gir" -> boş form,
  *            "Sonra oku" (sadece internet yokken) -> fişin adresi ayarlara yazılır, form kapanır; ana sayfadaki
- *            "Bekleyen fişi oku" aynı fotoğrafı tekrar okutur.
+ *            "Bekleyen fişi şimdi oku" aynı fotoğrafı tekrar okutur.
  * Kaydetme:  form "Kaydet" -> onSave(expense) -> mainViewModel.addExpense (yeni id döner) -> scanViewModel.reset()
  *            -> popBackStack() (sekmeye dön) -> snackbar "Migros harcaması kaydedildi · GERİ AL"
  *            -> GERİ AL'a basılırsa aynı id'li harcama silinir.
@@ -121,6 +122,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -233,15 +235,23 @@ private fun NavController.popIfOn(route: String) {
     if (currentDestination?.route == route) popBackStack()
 }
 
+// Kopya gerekir mi? Sadece adres bizim FileProvider'ımızın receipt.jpg dosyasıysa (kameranın her çekimde
+// üzerine yazdığı dosya). lastPathSegment: adresin son parçası ("content://.../receipts/receipt.jpg" -> "receipt.jpg").
+// Düz yazılarla çalıştığı için Android'siz birim testiyle denenebiliyor (PendingReceiptTest).
+internal fun needsPendingCopy(uriAuthority: String?, lastPathSegment: String?, ourAuthority: String): Boolean =
+    uriAuthority == ourAuthority && lastPathSegment == "receipt.jpg"
+
 // "Sonra oku" için fotoğrafın kalıcı bir adresini hazırlar ve yazı olarak döndürür.
 // - Kameranın fotoğrafı her çekimde AYNI dosyaya (receipt.jpg) yazılıyor; sonraki çekim bekleyen fişi ezmesin
 //   diye kopyasını pending_receipt.jpg olarak saklıyoruz (aynı receipts klasöründe, FileProvider onu da paylaşabilir).
+//   Adres zaten pending_receipt.jpg ise (bekleyen fiş tekrar okunup yine başarısız olduysa) aynen döndürülür;
+//   kopyalasaydık bekleyen fişin yerine kameranın en son çektiği başka fotoğraf geçerdi.
 // - Galeriden gelen adresin okuma izni normalde uygulama kapanınca biter. takePersistableUriPermission bu izni
 //   kalıcı yapmayı dener; galeri buna izin vermezse (SecurityException) adres yine saklanır, okunamazsa
 //   tarama "fiş okunamadı" hatası verir (uygulama çökmez).
 private fun preparePendingReceipt(context: Context, uri: Uri): String {
     val authority = "${context.packageName}.fileprovider"
-    if (uri.authority == authority) {
+    if (needsPendingCopy(uri.authority, uri.lastPathSegment, authority)) {
         val dir = File(context.cacheDir, "receipts")
         val source = File(dir, "receipt.jpg")
         val copy = File(dir, "pending_receipt.jpg")
@@ -249,6 +259,8 @@ private fun preparePendingReceipt(context: Context, uri: Uri): String {
         if (source.exists()) source.copyTo(copy, overwrite = true)
         return FileProvider.getUriForFile(context, authority, copy).toString()
     }
+    // Bizim dosyamız (ör. zaten pending_receipt.jpg): izin gerekmez, adres aynen saklanır.
+    if (uri.authority == authority) return uri.toString()
     try {
         context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
     } catch (e: SecurityException) {
@@ -376,7 +388,8 @@ class MainActivity : AppCompatActivity() {
 
             // "Fotoğraf çek": kamera tanıtımı daha görülmediyse önce tanıtım ekranına, görüldüyse doğrudan kameraya.
             val takePhoto: () -> Unit = {
-                if (settings.cameraIntroSeen) {
+                // settings null (ayarlar henüz okunmadı) ise "görülmedi" sayılır: en kötü ihtimalle tanıtım bir kez fazla görünür.
+                if (settings?.cameraIntroSeen == true) {
                     launchCamera()
                 } else if (navController.isOnTab()) {
                     navController.navigate(Routes.CAMERA_INTRO)
@@ -394,9 +407,9 @@ class MainActivity : AppCompatActivity() {
                 if (navController.isOnTab()) navController.navigate(Routes.editExpense(id))
             }
 
-            // Ana sayfadaki "Bekleyen fişi oku": saklanan adresi tekrar okut ve ayardan sil.
+            // Ana sayfadaki "Bekleyen fişi şimdi oku": saklanan adresi tekrar okut ve ayardan sil.
             val readPendingReceipt: () -> Unit = {
-                val pending = settings.pendingReceiptUri
+                val pending = settings?.pendingReceiptUri
                 if (pending != null && navController.isOnTab()) {
                     mainViewModel.setPendingReceipt(null)
                     startScanAndOpenForm(Uri.parse(pending))
@@ -418,13 +431,25 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            // Sekme olmayan bir adrese (form, kamera tanıtımı) geçilince açık bildirimi kapat: "GERİ AL" şeridi
+            // formun alttaki butonlarının üstüne binmesin. LaunchedEffect(currentRoute): adres her değiştiğinde
+            // içindeki kodu bir kez çalıştırır (anahtar aynı kaldıkça tekrar çalışmaz).
+            LaunchedEffect(currentRoute) {
+                if (currentRoute != null && currentRoute !in Routes.TABS) {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                }
+            }
+
             // Uygulamanın renklerini ve yazı tiplerini içindeki her şeye uygular.
             SmartExpenseTheme {
                 // CompositionLocalProvider: içindeki her ekran bu iki değeri .current ile okuyabilir.
-                //   LocalAmountsHidden -> ayarlardaki "tutarları gizle" (göz ikonu); değişince bütün tutarlar yeniden çizilir
-                //   LocalAppSnackbar   -> ortak snackbar kumandası (Harcamalar'daki "silindi · GERİ AL" de bunu kullanır)
+                //   LocalAmountsHidden -> ayarlardaki "tutarları gizle" (göz ikonu); değişince bütün tutarlar yeniden çizilir.
+                //                         Ayarlar henüz okunmadıysa (null) GİZLİ sayılır: gizlemiş kullanıcının tutarları
+                //                         açılışta bir an bile görünmesin.
+                //   LocalAppSnackbar   -> ortak snackbar kumandası (kaydetme bildirimi; Harcamalar ekranı (Görev 3)
+                //                         "silindi · GERİ AL" için kullanacak)
                 CompositionLocalProvider(
-                    LocalAmountsHidden provides settings.amountsHidden,
+                    LocalAmountsHidden provides (settings?.amountsHidden ?: true),
                     LocalAppSnackbar provides snackbarHostState,
                 ) {
                     // Scaffold: ekranın iskeleti. Yuvaları (slot): bottomBar (alt çubuk), floatingActionButton
@@ -550,7 +575,13 @@ class MainActivity : AppCompatActivity() {
                                     ScanErrorSheet(
                                         kind = error.kind,
                                         // Kamera yeniden açılır; çekim gelince scan() -> Loading -> sayfa kendiliğinden kalkar.
-                                        onRetake = launchCamera,
+                                        // Tanıtım ekranına gitmek yerine "görüldü" işaretliyoruz: kullanıcı "Tekrar çek"e basarak
+                                        // kamerayı zaten bilerek seçti, tanıtıma gitmek de açık formu yarıda bırakırdı.
+                                        // (Hata galeriden seçilen fotoğraftaysa kamera burada ilk kez açılıyor olabilir.)
+                                        onRetake = {
+                                            if (settings?.cameraIntroSeen != true) mainViewModel.setCameraIntroSeen()
+                                            launchCamera()
+                                        },
                                         // Sayfayı kapat, form boş kalsın (Idle).
                                         onManual = { scanViewModel.reset() },
                                         // "Sonra oku" sadece internet yokken: fotoğraf sonra okunabilir.
@@ -583,6 +614,12 @@ class MainActivity : AppCompatActivity() {
                                 val expenseId = backStackEntry.arguments?.getLong(Routes.EXPENSE_ID)
                                 // Harcamayı uygulamanın canlı listesinden (MainViewModel.expenses) id'ye göre buluyoruz.
                                 val existing = expenses?.find { it.id == expenseId }
+                                // Liste geldi ama harcama yok (ör. bu arada silindi): boş ekran göstermek yerine geri dön.
+                                // LaunchedEffect: gezinme bir "yan etki"; çizim sırasında değil, çizimden sonra yapılmalı.
+                                val missing = expenses != null && existing == null
+                                LaunchedEffect(missing) {
+                                    if (missing) navController.popIfOn(Routes.EDIT_EXPENSE)
+                                }
                                 // Liste henüz gelmediyse (uygulama yeni açıldıysa bir an null olabilir) formu çizme.
                                 // Çizseydik form boş kutularla açılır, liste gelince de dolmazdı: rememberSaveable
                                 // başlangıç değerini sadece ilk çizimde okur. Liste gelince form doğru değerlerle açılır.

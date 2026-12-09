@@ -27,18 +27,18 @@
  */
 package com.eren.smartexpense.ui.addexpense
 
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.eren.smartexpense.R
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.receipt.ScannedReceipt
@@ -55,11 +55,16 @@ import java.time.LocalDate
 @RunWith(AndroidJUnit4::class)
 class AddExpenseScreenTest {
 
+    // Neden createAndroidComposeRule<ComponentActivity>() ve composeRule.activity: beklenen metinleri ekranı
+    // çizen Activity'den okuyoruz. Uygulama içi dil (ör. Türkçe) bu Activity'ye uygulanır; targetContext ise
+    // telefonun dilini (ör. İngilizce) kullanır. targetContext'ten okusaydık ekran "İptal" yazarken test
+    // "Cancel" arardı ve test, kod doğruyken kırmızı olurdu.
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     // Metinleri strings.xml'den okuyoruz; metin değişirse test de kendiliğinden uyar.
-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    // get(): her okunduğunda hesaplanır; Activity ancak test başlayınca hazır olduğu için alan olarak saklanamaz.
+    private val context get() = composeRule.activity
 
     private val receipt = ScannedReceipt(
         storeName = "Migros",

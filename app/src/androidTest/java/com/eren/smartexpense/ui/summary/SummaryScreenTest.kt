@@ -19,13 +19,14 @@
  *   - main/.../ui/util/Formatters.kt -> beklenen yazıyı formatAmount ile üretiyoruz (elle yazmıyoruz:
  *                                       para biçimi boşluk gibi görünmez karakterler içerebilir)
  *   - res/values/strings.xml         -> metinler testte de koddan okunuyor
- *   - ui-test-junit4 kütüphanesi     -> createComposeRule
+ *   - ui-test-junit4 kütüphanesi     -> createAndroidComposeRule
  *
  * Bu dosyayı kullananlar:
  *   - Uygulama kullanmıyor. Emülatör açıkken cihaz testleriyle birlikte çalışır.
  */
 package com.eren.smartexpense.ui.summary
 
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
@@ -33,13 +34,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.eren.smartexpense.R
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
@@ -53,10 +53,15 @@ import java.time.YearMonth
 @RunWith(AndroidJUnit4::class)
 class SummaryScreenTest {
 
+    // Neden createAndroidComposeRule<ComponentActivity>() ve composeRule.activity: beklenen metinleri ekranı
+    // çizen Activity'den okuyoruz. Uygulama içi dil (ör. Türkçe) bu Activity'ye uygulanır; targetContext ise
+    // telefonun dilini (ör. İngilizce) kullanır. targetContext'ten okusaydık ekran "İptal" yazarken test
+    // "Cancel" arardı ve test, kod doğruyken kırmızı olurdu.
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
 
-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    // get(): her okunduğunda hesaplanır; Activity ancak test başlayınca hazır olduğu için alan olarak saklanamaz.
+    private val context get() = composeRule.activity
     private val month = YearMonth.of(2026, 12)
 
     // Ekranı verilen paketle çizer. Oklara basma bu testlerde önemsiz, o yüzden boş { }.

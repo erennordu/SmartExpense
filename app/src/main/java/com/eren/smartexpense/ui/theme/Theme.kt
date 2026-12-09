@@ -21,6 +21,7 @@
  * Bu dosyayı kullananlar:
  *   - MainActivity.kt                   -> bütün uygulamayı SmartExpenseTheme { } içine alıyor
  *   - ui/components/ChangeChip.kt        -> MaterialTheme.extraColors (ChangeChip: up/down renkleri)
+ *   - ui/summary/SummaryScreen.kt        -> MaterialTheme.extraColors.up / down (geçen aya göre farkın rengi)
  *   - ekranların önizlemeleri (Preview) ve androidTest'teki ekran testleri -> aynı temayı kullanıyor
  */
 package com.eren.smartexpense.ui.theme

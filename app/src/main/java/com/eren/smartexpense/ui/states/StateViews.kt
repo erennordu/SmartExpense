@@ -18,7 +18,7 @@
  *
  * Bu dosyayı kullananlar:
  *   - ui/expenses/ExpensesRoute.kt -> hiç harcama yokken
- *   - ui/home (Ana sayfa)          -> bu ay harcama yokken (Görev 2)
+ *   - ui/home (Ana sayfa)          -> bu ay harcama yokken kullanacak (Görev 2)
  */
 package com.eren.smartexpense.ui.states
 

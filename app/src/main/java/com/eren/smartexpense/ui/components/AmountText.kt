@@ -22,7 +22,7 @@
  *   - MainActivity.kt          -> LocalAmountsHidden'ı ayarlardaki amountsHidden değeriyle sağlar (provide)
  *   - ui/components/ChangeChip.kt -> çipteki tutar maskedAmount ile yazılır
  *   - ui/expenses/ExpensesRoute.kt -> satırdaki tutar
- *   - ui/home, ui/expenses, ui/summary, ui/ask -> HCI ekranlarındaki bütün tutarlar
+ *   - ui/home, ui/expenses, ui/summary, ui/ask -> HCI ekranları (Görev 2-5) bütün tutarları bununla yazacak
  */
 package com.eren.smartexpense.ui.components
 

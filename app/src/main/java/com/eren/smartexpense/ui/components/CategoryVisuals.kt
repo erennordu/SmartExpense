@@ -19,7 +19,7 @@
  * Bu dosyayı kullananlar:
  *   - ui/summary/SummaryScreen.kt   -> categoryColor: grafik ve listedeki renkler
  *   - ui/expenses/ExpensesRoute.kt  -> CategoryIcon: listedeki satır ikonu
- *   - ui/home, ui/expenses, ui/summary, ui/addexpense -> HCI ekranlarında ikon ve renk
+ *   - ui/home, ui/expenses, ui/summary, ui/addexpense -> HCI ekranları (Görev 2-6) ikon ve rengi buradan alacak
  */
 package com.eren.smartexpense.ui.components
 

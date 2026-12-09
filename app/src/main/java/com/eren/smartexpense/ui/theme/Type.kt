@@ -17,6 +17,7 @@
  * Bu dosyayı kullanan:
  *   - ui/theme/Theme.kt -> Typography'yi MaterialTheme'e veriyor
  *   - ui/components/AmountText.kt -> AmountTextStyle'ı her tutar yazısının stiline ekler (merge)
+ *   - ui/components/ChangeChip.kt -> çipin yazı stiline AmountTextStyle'ı ekler (merge)
  *   - Dolaylı olarak (MaterialTheme.typography.xxx ile):
  *       ui/home/HomeScreen.kt, ui/addexpense/AddExpenseScreen.kt
  */

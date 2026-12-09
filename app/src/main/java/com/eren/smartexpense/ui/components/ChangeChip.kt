@@ -21,7 +21,7 @@
  *
  * Bu dosyayı kullananlar:
  *   - test/.../ui/components/ChangeChipTextTest.kt -> changeChipText'in birim testleri
- *   - ui/home (Ana sayfa) ve ui/summary (Analiz) -> toplam ve kategori satırlarındaki çipler
+ *   - ui/home (Ana sayfa, Görev 2) ve ui/summary (Analiz, Görev 4) -> toplam ve kategori satırlarındaki çipleri bununla çizecek
  *   - (yüzde değeri ui/summary/MonthlySummary.kt'deki changePercent'ten gelir)
  */
 package com.eren.smartexpense.ui.components

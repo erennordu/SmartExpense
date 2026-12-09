@@ -26,7 +26,7 @@
  *   - ui/summary/SummaryViewModel.kt -> expenses akışını dinler; seçili ayın özetini çıkarır
  *   - ui/ask/AskViewModel.kt -> soru sorulduğunda expenses akışından güncel listeyi okur
  *   - MainViewModel.kt -> formdan gelen yeni harcamayı ekler (id'yi "GERİ AL" için saklar), düzenlemeyi kaydeder
- *   - ui/expenses (Harcamalar) -> silme ve "GERİ AL" ile restoreExpense
+ *   - ui/expenses (Harcamalar) -> Harcamalar ekranı (Görev 3) silme ve "GERİ AL" için restoreExpense'i kullanacak
  */
 package com.eren.smartexpense.data
 
@@ -48,10 +48,11 @@ class ExpenseRepository(private val dao: ExpenseDao) {
     // silineceğini bu id'den biliriz (yeni harcama id = 0 ile gelir, gerçek id'yi Room verir).
     suspend fun addExpense(expense: Expense): Long = dao.insert(expense)
 
-    // Silinmiş bir harcamayı ESKİ id'siyle geri koyar ("GERİ AL"). dao.insert, id 0 değilse o id'yi kullanır;
-    // böylece geri gelen harcama tarihiyle, id'siyle ve fromReceipt'iyle silinmeden önceki halinin aynısı olur.
+    // Silinmiş bir harcamayı ESKİ id'siyle geri koyar ("GERİ AL"). Geri gelen harcama tarihiyle, id'siyle ve
+    // fromReceipt'iyle silinmeden önceki halinin aynısı olur. insertOrIgnore: aynı harcama iki kez geri konmaya
+    // çalışılırsa (çift GERİ AL) ikincisi yok sayılır, uygulama çökmez.
     suspend fun restoreExpense(expense: Expense) {
-        dao.insert(expense)
+        dao.insertOrIgnore(expense)
     }
 
     suspend fun deleteExpense(expense: Expense) {

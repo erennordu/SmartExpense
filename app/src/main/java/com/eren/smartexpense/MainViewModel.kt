@@ -6,7 +6,8 @@
  *     expenses         -> bütün harcamaların canlı listesi (null = veritabanı henüz cevap vermedi);
  *                         düzenleme adresi harcamayı id'sine göre buradan bulur
  *     recentCategories -> son 5 harcamanın kategorileri, tekrarsız (forma "son kullanılanlar" olarak gider)
- *     settings         -> ayarlar (tutarları gizle, kamera tanıtımı görüldü mü, bekleyen fiş)
+ *     settings         -> ayarlar (tutarları gizle, kamera tanıtımı görüldü mü, bekleyen fiş);
+ *                         null = ayar dosyası henüz okunmadı ("yükleniyor")
  *     addExpense       -> yeni harcamayı kaydeder, Room'un verdiği id'yi döndürür ("GERİ AL" için)
  *     updateExpense / deleteExpense / setCameraIntroSeen / setPendingReceipt -> ilgili depoya iletir
  *
@@ -67,8 +68,10 @@ class MainViewModel(
 
     // Eagerly: ViewModel oluşur oluşmaz ayarları okumaya başla. "Fotoğraf çek"e basılınca
     // cameraIntroSeen'in gerçek değeri hazır olsun (yoksa tanıtım bir kez fazladan görünebilirdi).
-    val settings: StateFlow<AppSettings> = settingsRepository.settings
-        .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+    // Başlangıç null: "ayarları henüz bilmiyoruz". Varsayılan ayarla (AppSettings()) başlasaydık, tutarları gizlemiş
+    // bir kullanıcının tutarları açılışta bir an görünürdü. MainActivity null iken tutarları gizli sayar.
+    val settings: StateFlow<AppSettings?> = settingsRepository.settings
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     // suspend + async/await: kayıt işi viewModelScope'ta çalışır (ekran kapansa bile yarıda kalmaz),
     // çağıran ise sonucu (yeni id'yi) bekleyip alır. async: sonuç döndüren bir coroutine başlatır;

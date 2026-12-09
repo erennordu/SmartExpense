@@ -31,7 +31,7 @@
  *   - data/ask/SpendingAnswer.kt        -> sorgu filtrelerini harcamaların tarih, tutar, mağaza ve kategorisine uygular
  *   - data/local/ExpenseDatabase.kt     -> MIGRATION_1_2: fromReceipt sütununu eski veritabanına ekler
  *   - ui/addexpense/ExpenseFormRoute.kt -> kaydederken fromReceipt'i (fiş tarandı mı) doldurur
- *   - ui/expenses (Harcamalar)          -> fromReceipt true ise satırda "✨ fişten" yazar
+ *   - ui/expenses (Harcamalar)          -> Harcamalar ekranı (Görev 3) fromReceipt true ise satırda "✨ fişten" yazacak
  *   - androidTest/.../MigrationTest.kt  -> eski (v1) satırın göçten sonra fromReceipt = false olduğunu dener
  */
 package com.eren.smartexpense.data.model

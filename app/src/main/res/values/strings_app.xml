@@ -21,7 +21,7 @@
       - ui/expenses/ExpensesRoute.kt       -> nav_expenses, expenses_placeholder_empty_... (taslak)
       - ui/states/CameraIntroScreen.kt     -> camera_intro_... (taslak)
       - ui/states/ScanErrorSheet.kt        -> scan_error_retake, scan_error_later (taslak)
-      - ui/expenses (Harcamalar ekranı)    -> snackbar_deleted, snackbar_undo
+      - ui/expenses (Harcamalar ekranı)    -> snackbar_deleted ve snackbar_undo'yu Harcamalar ekranı (Görev 3) kullanacak
 -->
 <resources>
     <!-- Alt gezinme çubuğunun 4 sekmesi -->
