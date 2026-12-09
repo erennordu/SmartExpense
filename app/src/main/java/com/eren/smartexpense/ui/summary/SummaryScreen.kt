@@ -2,48 +2,50 @@
  * SummaryScreen.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Aylık özet ekranını çizer:
- *     - üstte "Özet" başlıklı çubuk ve geri oku
- *     - ay satırı:  <  Aralık 2026  >   (oklarla ay değiştirme; gelecek aya ok kapalı)
- *     - "Toplam: ₺2.000,00" ve altında "Geçen aya göre +₺320,00 ↑" (iki ayın ikisi de boşsa yok)
- *     - bu ay harcama varsa kategorilere göre halka grafik; yoksa halka yerine "Bu ay harcama yok"
- *     - altında her kategori için satır: renkli nokta, kategori adı, tutar, yüzde ve geçen aya göre
- *       fark ("+₺500,00 ↑", "−₺80,00 ↓" ya da yeni kategoriyse "Yeni"). Geçen ay harcaması olup bu ay
- *       olmayan kategoriler de ₺0,00 ve düşüşle listelenir. İki ay da boşsa sadece "Bu ay harcama yok".
+ *   Analiz ekranını (HCI ekran 5) çizer. Yukarıdan aşağıya:
+ *     - başlık satırı: "Analiz" ve sağda  ◀ Aralık ▶  ay gezgini (gelecek aya ok kapalı)
+ *     - özet kartı: tek paragraf cümle ("Aralık'ta ₺15.300,00 harcadın, Kasım'dan ▲ ₺300,00 (%2) fazla.
+ *       4 kategori arttı, 4 kategori azaldı. En büyük artış Yeme-İçme'de.")
+ *     - "En çok değişen 4 kategori" başlığı, gösterge (■ Aralık, ▨ Kasım (taralı)) ve bir kart:
+ *       her kategori için ikon, ad, ▲/▼ çipi ve iki yatay çubuk (bu ay dolu, geçen ay taralı) ve tutarları
+ *     - "Tüm kategoriler (N) ›" düğmesi: basınca aynı çubuk biçiminde bütün kategoriler açılır
+ *     - harcaması olmayan ayda grafik yerine "Bu ay harcama yok" iletisi
  *
  * Ne işe yarar:
- *   MVVM'deki "UI" katmanı. Bütün içerik tek bir kaydırılabilir listede (LazyColumn): yatay ekranda ya da
- *   büyük yazı boyutunda da kategori satırlarına kaydırarak ulaşılır. Sadece çizer; hesap yapmaz, gezinmez, ayı kendisi değiştirmez.
- *   Ne gösterileceği SummaryUiState'ten gelir; oklara basılınca onPreviousMonth / onNextMonth ile
- *   sadece "basıldı" diye haber verir. Bu sayede aynı ekran sahte veriyle (testte, Preview'da)
- *   da gerçek veriyle de çalışır.
+ *   MVVM'deki "UI" katmanı. Sadece çizer; hesap yapmaz, ayı kendisi değiştirmez. Ne gösterileceği
+ *   SummaryUiState'ten gelir; oklara basılınca onPreviousMonth / onNextMonth ile "basıldı" diye haber verir.
+ *   Böylece aynı ekran sahte veriyle (testte) de gerçek veriyle de çalışır. Üst çubuk ya da geri oku yok:
+ *   bu bir alt sekme, çerçeveyi (Scaffold, alt çubuk) MainActivity çiziyor.
  *
  * İçindeki parçalar:
- *   - SummaryScreen -> ekranın tamamı (dışarıdan çağrılan bu)
- *   - MonthSelector -> "<  Aralık 2026  >" satırı
- *   - DonutChart    -> Canvas ile çizilen halka grafik
- *   - CategoryRow   -> listedeki tek satır
- *   - differenceText / differenceColor -> farkın yazısı ("+₺500,00 ↑") ve rengi (artış kırmızı, azalış yeşil)
+ *   - SummaryScreen     -> ekranın tamamı (dışarıdan çağrılan bu)
+ *   - TitleRow          -> "Analiz  ◀ Aralık ▶"
+ *   - SummaryCard       -> paragraf kartı; summaryParagraph metni (kalın tutar, renkli fark) kurar
+ *   - Legend            -> ■ / ▨ göstergesi
+ *   - CategoryCompareCard / CategoryCompareBlock -> kategori satırları
+ *   - BarRow / CompareBar -> etiket + çubuk + tutar; çubuk Canvas ile çizilir (taralı çubuk dahil)
+ *   - EmptyMonthMessage -> boş ay iletisi
  *
  * Kullandığı dosyalar:
  *   - ui/summary/SummaryViewModel.kt -> SummaryUiState (ekrana gelen paket)
- *   - ui/summary/MonthlySummary.kt   -> CategoryTotal / MonthlySummary tipleri
- *   - ui/components/CategoryVisuals.kt -> categoryColor: dilim ve nokta renkleri
- *   - data/model/Category.kt         -> category.labelRes (kategori adı)
- *   - ui/theme/Theme.kt              -> MaterialTheme.extraColors.up / down: "harcama arttı" kırmızısı, "azaldı" yeşili
- *   - ui/util/Formatters.kt          -> formatAmount (para), formatMonthYear (ay başlığı),
- *                                       formatDifference (işaretli fark)
- *   - res/values/strings.xml         -> summary_... yazıları
- *   - material-icons-core            -> geri ve ok ikonları (Icons.AutoMirrored.Filled...)
+ *   - ui/summary/MonthlySummary.kt   -> CategoryTotal / MonthlySummary, topChanges, changePercent
+ *   - ui/summary/AnalysisText.kt     -> analysisSummaryParts, analysisMonthName, biggestIncreaseTextRes
+ *   - ui/components/ChangeChip.kt    -> ▲/▼ çipi
+ *   - ui/components/AmountText.kt    -> AmountText / maskedAmount: göz düğmesi cümle içindeki tutarları da gizler
+ *   - ui/components/CategoryVisuals.kt -> CategoryIcon, categoryColor (dolu çubuk rengi)
+ *   - ui/theme/Theme.kt              -> MaterialTheme.extraColors.up / down (fark rengi)
+ *   - ui/util/Formatters.kt          -> appLocale (ay adlarının dili)
+ *   - res/values/strings_analysis.xml -> analysis_... (Türkçe ay ekleri dahil); strings.xml -> summary_..._description
+ *   - material-icons-core            -> ay okları
  *
  * Bu dosyayı kullananlar:
- *   - ui/summary/AnalysisRoute.kt -> "analysis" sekmesinde çizer; onBack = sistemin geri tuşu (ana sayfaya döner)
+ *   - ui/summary/AnalysisRoute.kt -> "analysis" sekmesinde çizer
  *   - androidTest/.../ui/summary/SummaryScreenTest.kt -> ekranı sahte paketlerle dener
  */
 package com.eren.smartexpense.ui.summary
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,149 +53,137 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.eren.smartexpense.R
+import com.eren.smartexpense.ui.components.AmountText
+import com.eren.smartexpense.ui.components.CategoryIcon
+import com.eren.smartexpense.ui.components.ChangeChip
 import com.eren.smartexpense.ui.components.categoryColor
+import com.eren.smartexpense.ui.components.maskedAmount
 import com.eren.smartexpense.ui.theme.extraColors
-import com.eren.smartexpense.ui.util.formatDifference
-import com.eren.smartexpense.ui.util.formatAmount
-import com.eren.smartexpense.ui.util.formatMonthYear
+import com.eren.smartexpense.ui.util.appLocale
 import java.time.YearMonth
+import kotlin.math.absoluteValue
+import kotlin.math.max
+import kotlin.math.min
 
-// @OptIn(ExperimentalMaterial3Api::class): TopAppBar Material 3'te "deneysel" işaretli.
-// Bunu bilerek kullandığımızı söylüyoruz; yoksa derleyici hata verir.
-@OptIn(ExperimentalMaterial3Api::class)
+// Ekranda en çok değişen kaç kategori gösterilecek (HCI tasarımı: 4).
+private const val TOP_CHANGES_COUNT = 4
+
 @Composable
 fun SummaryScreen(
     uiState: SummaryUiState,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
-    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val summary = uiState.summary
+    // rememberSaveable: "hepsini göster" seçimi telefon döndürülünce de kalır (remember dönmede kaybolurdu).
+    var showAll by rememberSaveable { mutableStateOf(false) }
 
-    // Scaffold: ekran iskeleti. topBar yuvasına üst çubuk koyuyoruz.
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            // TopAppBar: üstteki başlık çubuğu. title = çubuğun solundaki başlık yazısı, navigationIcon = başlığın önündeki geri butonu.
-            TopAppBar(
-                title = { Text(stringResource(R.string.summary_title)) },
-                navigationIcon = {
-                    // IconButton: dokunulabilir ikon. AutoMirrored: sağdan sola yazılan dillerde ok kendiliğinden döner.
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.summary_back_description),
-                        )
-                    }
-                },
+    // Bütün içerik TEK bir LazyColumn: kısa ekranda (yatay telefon) alt kısma kaydırarak ulaşılır.
+    // item { }: listeye tek bir parça ekler.
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item {
+            TitleRow(
+                month = summary.month,
+                canGoNext = uiState.canGoNext,
+                onPreviousMonth = onPreviousMonth,
+                onNextMonth = onNextMonth,
             )
-        },
-    ) { innerPadding ->
-        // Scaffold'un verdiği boşluk: içerik üst çubuğun altında kalmasın.
-        // Bütün içerik TEK bir LazyColumn: ay satırı, toplam, grafik ve kategori satırları birlikte kayar.
-        // Üstteki parçalar ayrı, kaydırılmayan bir Column'da olsaydı, yatay ekranda ya da büyük yazı
-        // boyutunda alanın tamamını onlar kaplar, liste ise sıfır yükseklik alıp görünmez olurdu.
-        // item { }: listeye tek bir parça ekler. items(liste): listedeki her eleman için bir parça ekler.
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            item {
-                MonthSelector(
-                    month = summary.month,
-                    canGoNext = uiState.canGoNext,
-                    onPreviousMonth = onPreviousMonth,
-                    onNextMonth = onNextMonth,
-                )
-            }
-            item {
-                Text(
-                    text = stringResource(R.string.summary_total, formatAmount(summary.totalInKurus)),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
+        }
 
-            // Yükleniyorken "harcama yok" demiyoruz (HomeScreen'deki aynı kural): veritabanı henüz cevap vermedi.
-            if (!uiState.isLoading) {
-                // İki ay da boşsa karşılaştıracak bir şey yok: sadece "Bu ay harcama yok".
-                // (Boş olmayan bir ay varsa liste de dolu olur; bu yüzden categories.isEmpty() bunu anlatıyor.)
-                if (summary.categories.isEmpty()) {
-                    item {
+        // Yükleniyorken "harcama yok" demiyoruz: veritabanı henüz cevap vermedi.
+        if (!uiState.isLoading) {
+            if (summary.categories.isEmpty()) {
+                // İki ay da boşsa karşılaştıracak bir şey yok: grafik yok, sadece ileti.
+                item { EmptyMonthMessage() }
+            } else {
+                // En çok değişenler boşsa (hiçbir kategori değişmemiş) doğrudan hepsini gösteriyoruz.
+                val top = topChanges(summary, TOP_CHANGES_COUNT)
+                val expanded = showAll || top.isEmpty()
+                val shown = if (expanded) summary.categories else top
+
+                item { SummaryCard(summary) }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = stringResource(R.string.summary_empty),
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.padding(top = 32.dp),
+                            text = if (expanded) {
+                                stringResource(R.string.analysis_all_title, summary.categories.size)
+                            } else {
+                                stringResource(R.string.analysis_top_title, top.size)
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
                         )
+                        Legend(summary.month)
+                        CategoryCompareCard(shown, summary.month)
                     }
-                } else {
-                    // "Geçen aya göre ..." satırı: toplamın hemen altında, farkın rengiyle.
-                    // item { } bir @Composable kapsamı olduğu için differenceText / differenceColor burada çağrılabilir.
+                }
+                // Düğme sadece göstermediğimiz kategori varsa çıkar. TextButton: sadece yazıdan oluşan düğme.
+                if (top.isNotEmpty() && summary.categories.size > top.size) {
                     item {
-                        val totalDifference = summary.totalDifferenceInKurus
-                        Text(
-                            text = stringResource(
-                                R.string.summary_compare,
-                                differenceText(totalDifference),
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = differenceColor(totalDifference),
-                            modifier = Modifier.padding(bottom = 8.dp),
-                        )
-                    }
-                    item {
-                        if (summary.totalInKurus > 0) {
-                            DonutChart(
-                                categories = summary.categories,
-                                modifier = Modifier
-                                    .padding(vertical = 16.dp)
-                                    .size(200.dp),
-                            )
-                        } else {
-                            // Bu ay harcama yok ama geçen ay var: halka çizilecek dilim yok, onun yerine yazı.
-                            // Liste (geçen ay harcanan kategoriler, ₺0,00 ve düşüşle) yine de altta görünür.
+                        TextButton(
+                            onClick = { showAll = !showAll },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
                             Text(
-                                text = stringResource(R.string.summary_empty),
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.padding(vertical = 16.dp),
+                                text = if (showAll) {
+                                    stringResource(R.string.analysis_show_less)
+                                } else {
+                                    stringResource(R.string.analysis_show_all, summary.categories.size)
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
                             )
                         }
-                    }
-                    items(summary.categories, key = { it.category }) { categoryTotal ->
-                        CategoryRow(categoryTotal)
                     }
                 }
             }
@@ -201,26 +191,37 @@ fun SummaryScreen(
     }
 }
 
-// "<  Aralık 2026  >" satırı. Row: içindekileri yan yana dizer.
+// "Analiz   ◀ Aralık ▶". Başka yıldaysak yılı da yazıyoruz ki "Aralık" hangi yıl belli olsun.
 @Composable
-private fun MonthSelector(
+private fun TitleRow(
     month: YearMonth,
     canGoNext: Boolean,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
 ) {
+    val locale = appLocale()
+    val monthName = analysisMonthName(month, short = false, locale = locale)
+    val label = if (month.year == YearMonth.now().year) monthName else "$monthName ${month.year}"
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween, // oklar iki uca, ay adı ortaya
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // weight(1f): kalan boşluğu başlık alır, ay gezgini sağa yaslanır.
+        Text(
+            text = stringResource(R.string.analysis_title),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f),
+        )
         IconButton(onClick = onPreviousMonth) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                 contentDescription = stringResource(R.string.summary_previous_month_description),
             )
         }
-        Text(text = formatMonthYear(month), style = MaterialTheme.typography.titleMedium)
+        Text(text = label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         // enabled = false: buton soluk görünür ve dokunulamaz (gelecek aya gidilmez).
         IconButton(onClick = onNextMonth, enabled = canGoNext) {
             Icon(
@@ -231,114 +232,294 @@ private fun MonthSelector(
     }
 }
 
-// Halka grafik. Canvas: üzerine serbestçe çizim yapabildiğimiz boş tuval; içindeki kod DrawScope
-// içinde çalışır (size = tuvalin boyutu, drawArc gibi çizim fonksiyonları orada).
+// Özet kartı: kenarlıklı, yüzey renkli kart içinde tek paragraf.
 @Composable
-private fun DonutChart(categories: List<CategoryTotal>, modifier: Modifier = Modifier) {
-    val chartDescription = stringResource(R.string.summary_chart_description)
-    // Canvas yazı içermiyor; TalkBack'e ne olduğunu semantics ile söylüyoruz.
-    Canvas(modifier = modifier.semantics { contentDescription = chartDescription }) {
-        val strokeWidth = 32.dp.toPx() // dp -> piksel (ekran yoğunluğuna göre)
-        // Çizgi kalınlığı çemberin ORTASINDAN ölçülür; yarısı dışa taşar. Kenardan kesilmesin diye
-        // kare alanı strokeWidth/2 içeri çekiyoruz.
-        val inset = strokeWidth / 2
-        val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
-        val topLeft = Offset(inset, inset)
+private fun SummaryCard(summary: MonthlySummary) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Text(
+            text = summaryParagraph(summary),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(16.dp),
+        )
+    }
+}
 
-        // Dilim çizmek için sadece bu ay harcaması olan kategoriler: listede sadece geçen ay harcanmış
-        // (tutarı 0) kategoriler de olabilir, onlara 0 derecelik dilim çizmenin anlamı yok.
-        val slices = categories.filter { it.amountInKurus > 0 }
-        val total = slices.sumOf { it.amountInKurus }.toFloat()
-        // -90f: açı 0 derece "saat 3" yönündedir; grafiği saat 12'den başlatmak için 90 derece geri alıyoruz.
-        var startAngle = -90f
-        slices.forEach { categoryTotal ->
-            // Dilimin açısı = 360 derecenin kategori payı kadarı.
-            val sweep = 360f * categoryTotal.amountInKurus / total
-            // drawArc: yay çizer. useCenter = false: pasta dilimi değil sadece yay (halka için).
-            // Stroke(width): boyamak yerine çizgi olarak çiz; kalın çizgi halka görünümünü verir.
-            drawArc(
-                color = categoryColor(categoryTotal.category),
-                startAngle = startAngle,
-                sweepAngle = sweep,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = strokeWidth),
-            )
-            startAngle += sweep
+// Özet paragrafını kurar. Cümleler string şablonlarından gelir (dile göre sıra ve ek değişir); tutarlar
+// maskedAmount'tan geçer, yani göz düğmesiyle gizlenince cümledeki tutarlar da "•••• ₺" olur.
+// AnnotatedString: parçalarına ayrı stil (kalın, renkli) verilebilen yazı. Kalın/renkli yapılacak yerleri
+// biçimlenmiş metinde indexOf ile buluyoruz.
+@Composable
+private fun summaryParagraph(summary: MonthlySummary): AnnotatedString {
+    val parts = analysisSummaryParts(summary)
+    val resources = LocalContext.current.resources
+    val monthIn = stringArrayResource(R.array.analysis_month_in)[summary.month.monthValue - 1]
+    val monthFrom = stringArrayResource(R.array.analysis_month_from)[summary.month.minusMonths(1).monthValue - 1]
+    val total = maskedAmount(summary.totalInKurus)
+    val difference = parts.totalDifferenceInKurus
+    val hasPrevious = summary.previousTotalInKurus > 0L
+
+    // Fark parçası ("▲ ₺300,00 (%2)"): sadece geçen ay verisi varsa ve toplam değiştiyse.
+    val percent = changePercent(summary.totalInKurus, summary.previousTotalInKurus)
+    val percentText = percent?.let { stringResource(R.string.change_percent_template, it) }
+    val differenceAmount = maskedAmount(difference.absoluteValue)
+    val differencePart = when {
+        !hasPrevious || difference == 0L -> null
+        else -> stringResource(
+            if (difference > 0) R.string.analysis_diff_up else R.string.analysis_diff_down,
+            differenceAmount,
+            percentText ?: differenceAmount,
+        )
+    }
+
+    val firstSentence = when {
+        !hasPrevious -> stringResource(R.string.analysis_summary_first, monthIn, total)
+        differencePart == null -> stringResource(R.string.analysis_summary_same, monthIn, total)
+        difference > 0 -> stringResource(R.string.analysis_summary_more, monthIn, total, monthFrom, differencePart)
+        else -> stringResource(R.string.analysis_summary_less, monthIn, total, monthFrom, differencePart)
+    }
+
+    // Sayılar cümlesi: arttı ve azaldı ikisi de varsa "4 kategori arttı, 4 kategori azaldı."; tek biri varsa
+    // sadece o; hiçbiri yoksa (ya da geçen ay verisi yoksa) hiç yazılmaz.
+    val upText = resources.getQuantityString(R.plurals.analysis_count_up, parts.increasedCount, parts.increasedCount)
+    val downText = resources.getQuantityString(R.plurals.analysis_count_down, parts.decreasedCount, parts.decreasedCount)
+    val countsSentence = when {
+        !hasPrevious -> null
+        parts.increasedCount > 0 && parts.decreasedCount > 0 ->
+            stringResource(R.string.analysis_counts_both, upText, downText)
+        parts.increasedCount > 0 -> stringResource(R.string.analysis_counts_single, upText)
+        parts.decreasedCount > 0 -> stringResource(R.string.analysis_counts_single, downText)
+        else -> null
+    }
+    val biggestSentence = if (hasPrevious) parts.biggestIncrease?.let { stringResource(biggestIncreaseTextRes(it)) } else null
+
+    val differenceColor = if (difference > 0) MaterialTheme.extraColors.up else MaterialTheme.extraColors.down
+    return buildAnnotatedString {
+        append(firstSentence)
+        // Toplam tutar kalın.
+        val totalStart = firstSentence.indexOf(total)
+        if (totalStart >= 0) {
+            addStyle(SpanStyle(fontWeight = FontWeight.Bold), totalStart, totalStart + total.length)
+        }
+        // Fark parçası kalın ve renkli (artış kırmızı, azalış yeşil).
+        if (differencePart != null) {
+            val differenceStart = firstSentence.indexOf(differencePart, startIndex = max(totalStart, 0) + total.length)
+            if (differenceStart >= 0) {
+                addStyle(
+                    SpanStyle(fontWeight = FontWeight.Bold, color = differenceColor),
+                    differenceStart,
+                    differenceStart + differencePart.length,
+                )
+            }
+        }
+        if (countsSentence != null) {
+            append(" ")
+            val start = length
+            append(countsSentence)
+            addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, length)
+        }
+        if (biggestSentence != null) {
+            append(" ")
+            append(biggestSentence)
         }
     }
 }
 
-// Listedeki tek satır:
-//   [renkli nokta] Kategori adı ........ ₺1.500,00  %75
-//                                        +₺500,00 ↑      (yeni kategoriyse "Yeni")
+// Gösterge: "■ Aralık   ▨ Kasım (taralı)". Küçük örnek çubukları asıl çubuklarla aynı çizim kodunu kullanır.
 @Composable
-private fun CategoryRow(categoryTotal: CategoryTotal) {
+private fun Legend(month: YearMonth) {
+    val locale = appLocale()
+    val currentName = analysisMonthName(month, short = false, locale = locale)
+    val previousName = analysisMonthName(month.minusMonths(1), short = false, locale = locale)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        CompareBar(
+            value = 1L, maxValue = 1L, color = MaterialTheme.colorScheme.primary, hatched = false,
+            modifier = Modifier.size(width = 20.dp, height = 10.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(currentName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(16.dp))
+        CompareBar(
+            value = 1L, maxValue = 1L, color = MaterialTheme.colorScheme.onSurfaceVariant, hatched = true,
+            modifier = Modifier.size(width = 20.dp, height = 10.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = stringResource(R.string.analysis_legend_hatched, previousName),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+// Kategori kartı. Çubuklar, GÖSTERİLEN bütün değerlerin en büyüğüne göre ölçeklenir (iki ay ve bütün
+// kategoriler aynı ölçekte) ve eksen 0'dan başlar: çubuk uzunlukları birbiriyle dürüstçe karşılaştırılır.
+@Composable
+private fun CategoryCompareCard(categories: List<CategoryTotal>, month: YearMonth) {
+    val maxValue = categories.maxOfOrNull { max(it.amountInKurus, it.previousAmountInKurus) }?.coerceAtLeast(1L) ?: 1L
+    val locale = appLocale()
+    val currentShort = analysisMonthName(month, short = true, locale = locale)
+    val previousShort = analysisMonthName(month.minusMonths(1), short = true, locale = locale)
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            categories.forEachIndexed { index, categoryTotal ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                CategoryCompareBlock(categoryTotal, maxValue, currentShort, previousShort)
+            }
+        }
+    }
+}
+
+// Tek kategori: üstte ikon + ad + çip, altında iki çubuk.
+@Composable
+private fun CategoryCompareBlock(
+    categoryTotal: CategoryTotal,
+    maxValue: Long,
+    currentLabel: String,
+    previousLabel: String,
+) {
+    Column(modifier = Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CategoryIcon(categoryTotal.category, size = 28.dp)
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = stringResource(categoryTotal.category.labelRes),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            // Geçen ay 0 ise yüzde hesaplanamaz (changePercent null verir); çip sadece tutarı gösterir.
+            ChangeChip(
+                differenceInKurus = categoryTotal.differenceInKurus,
+                percent = changePercent(categoryTotal.amountInKurus, categoryTotal.previousAmountInKurus),
+            )
+        }
+        BarRow(
+            label = currentLabel,
+            value = categoryTotal.amountInKurus,
+            maxValue = maxValue,
+            color = categoryColor(categoryTotal.category),
+            hatched = false,
+        )
+        BarRow(
+            label = previousLabel,
+            value = categoryTotal.previousAmountInKurus,
+            maxValue = maxValue,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            hatched = true,
+        )
+    }
+}
+
+// Bir çubuk satırı: [ay kısaltması] [çubuk .......] [tutar]. mergeDescendants: ekran okuyucu satırı
+// "Ara ₺3.260,00" diye tek öğe olarak okur.
+@Composable
+private fun BarRow(label: String, value: Long, maxValue: Long, color: Color, hatched: Boolean) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
+        modifier = Modifier.semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Renkli nokta: boş bir Box'ı daire kırpıp (CircleShape) kategori rengiyle boyuyoruz.
-        Box(
-            modifier = Modifier
-                .size(12.dp)
-                .background(categoryColor(categoryTotal.category), CircleShape),
-        )
-        Spacer(Modifier.width(12.dp))
-        // weight(1f): kalan boşluğun hepsini ada ver; tutar ve yüzde sağa yaslanır.
         Text(
-            text = stringResource(categoryTotal.category.labelRes),
-            modifier = Modifier.weight(1f),
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(36.dp),
         )
-        // Column: sağ tarafta iki satır üst üste; horizontalAlignment = End ile ikisi de sağa hizalı.
-        Column(horizontalAlignment = Alignment.End) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = formatAmount(categoryTotal.amountInKurus))
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = stringResource(R.string.summary_percent, categoryTotal.percent),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            // Yeni kategoride "yüzde kaç arttı" anlamsız (geçen ay 0); "Yeni" yazıp nötr renk kullanıyoruz.
-            if (categoryTotal.isNew) {
-                Text(
-                    text = stringResource(R.string.summary_new),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Text(
-                    text = differenceText(categoryTotal.differenceInKurus),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = differenceColor(categoryTotal.differenceInKurus),
-                )
-            }
+        CompareBar(
+            value = value, maxValue = maxValue, color = color, hatched = hatched,
+            modifier = Modifier
+                .weight(1f)
+                .height(12.dp),
+        )
+        Box(modifier = Modifier.width(88.dp), contentAlignment = Alignment.CenterEnd) {
+            AmountText(
+                amountInKurus = value,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
-// Farkın yazısı: artışta "+₺500,00 ↑", azalışta "−₺80,00 ↓", değişmediyse oksuz "₺0,00".
-// Oklar ve biçim strings.xml'de (summary_difference_up / _down); koda yazı gömmüyoruz.
-// @Composable: stringResource çağırdığı için bu da bir Composable (Compose'un içinden çağrılmalı).
+// Tek yatay çubuk. Canvas: üzerine serbestçe çizim yaptığımız boş tuval; içindeki kod DrawScope içinde çalışır
+// (size = tuvalin boyutu). Çubuğun uzunluğu = tuval genişliği * değer / en büyük değer; eksen 0'dan başlar.
+// Dolu çubuk: yuvarlak köşeli dikdörtgen. Taralı çubuk: aynı dikdörtgenin İÇİNE eğik çizgiler çizilir;
+// çizgiler dikdörtgenin dışına taşmasın diye clipPath ile (kırpma yolu) dikdörtgen biçimine kırpılır,
+// ardından ince bir çerçeve çizilir. Taramanın amacı: renk körü kullanıcı da iki ayı desenden ayırabilsin.
 @Composable
-private fun differenceText(differenceInKurus: Long): String {
-    val formatted = formatDifference(differenceInKurus)
-    return when {
-        differenceInKurus > 0 -> stringResource(R.string.summary_difference_up, formatted)
-        differenceInKurus < 0 -> stringResource(R.string.summary_difference_down, formatted)
-        else -> formatted
+private fun CompareBar(
+    value: Long,
+    maxValue: Long,
+    color: Color,
+    hatched: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        if (value <= 0L) return@Canvas
+        // Çok küçük değer görünmez olmasın: en az 2dp. min: tuvalden uzun olmasın.
+        val barWidth = min(max(size.width * value / maxValue, 2.dp.toPx()), size.width)
+        val corner = CornerRadius(4.dp.toPx())
+        if (!hatched) {
+            drawRoundRect(color = color, size = Size(barWidth, size.height), cornerRadius = corner)
+        } else {
+            val shape = Path().apply {
+                addRoundRect(RoundRect(0f, 0f, barWidth, size.height, corner))
+            }
+            clipPath(shape) {
+                // Her çizgi sol altta başlayıp yukarı sağa çıkar (yükseklik kadar yatay yol: 45 derece).
+                var x = -size.height
+                while (x < barWidth) {
+                    drawLine(
+                        color = color,
+                        start = Offset(x, size.height),
+                        end = Offset(x + size.height, 0f),
+                        strokeWidth = 1.5.dp.toPx(),
+                    )
+                    x += 4.dp.toPx()
+                }
+            }
+            // Stroke: içini boyamadan sadece kenar çizgisi. Kenar çizgisi yarım kalınlık içeri taşar, yeterince ince.
+            drawRoundRect(
+                color = color,
+                size = Size(barWidth, size.height),
+                cornerRadius = corner,
+                style = Stroke(width = 1.dp.toPx()),
+            )
+        }
     }
 }
 
-// Farkın rengi: harcama artışı kötü haber (kırmızı = extraColors.up), azalışı iyi haber
-// (yeşil = extraColors.down), değişmeme nötr. Açık/koyu tema tonlarını tema kendisi seçiyor (Theme.kt).
+// Boş ay: grafik yok, ortalanmış emoji + iki satır yazı. (EmptyStateView'in butonu burada anlamsız olduğu için
+// aynı görünümü butonsuz kuruyoruz.)
 @Composable
-private fun differenceColor(differenceInKurus: Long): Color = when {
-    differenceInKurus > 0 -> MaterialTheme.extraColors.up
-    differenceInKurus < 0 -> MaterialTheme.extraColors.down
-    else -> MaterialTheme.colorScheme.onSurfaceVariant
+private fun EmptyMonthMessage() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 48.dp, horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(text = "📊", fontSize = 48.sp)
+        Text(
+            text = stringResource(R.string.analysis_empty_title),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = stringResource(R.string.analysis_empty_message),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
 }

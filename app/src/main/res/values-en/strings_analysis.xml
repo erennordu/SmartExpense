@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_analysis.xml (İngilizce)
+    ============================================================
+    Ne yapar:
+      values/strings_analysis.xml'in İngilizce karşılığı; aynı name'ler. Fark: İngilizcede ay "In December ..."
+      diye başta, "than November" diye cümle sonunda durur; bu yüzden kalıplar farklı sıralıdır.
+
+    Bu dosyayı kullananlar:
+      - ui/summary/SummaryScreen.kt, ui/summary/AnalysisText.kt (R.string.analysis_...)
+-->
+<resources>
+    <string name="analysis_title">Analysis</string>
+
+    <!-- %1$s = "In December", %2$s = amount, %3$s = "than November", %4$s = "▲ ₺300.00 (2%)" -->
+    <string name="analysis_summary_first">%1$s you spent %2$s.</string>
+    <string name="analysis_summary_more">%1$s you spent %2$s, %4$s more %3$s.</string>
+    <string name="analysis_summary_less">%1$s you spent %2$s, %4$s less %3$s.</string>
+    <string name="analysis_summary_same">%1$s you spent %2$s, the same as last month.</string>
+
+    <string name="analysis_diff_up">▲ %1$s (%2$s)</string>
+    <string name="analysis_diff_down">▼ %1$s (%2$s)</string>
+
+    <plurals name="analysis_count_up">
+        <item quantity="one">%1$d category went up</item>
+        <item quantity="other">%1$d categories went up</item>
+    </plurals>
+    <plurals name="analysis_count_down">
+        <item quantity="one">%1$d category went down</item>
+        <item quantity="other">%1$d categories went down</item>
+    </plurals>
+    <string name="analysis_counts_both">%1$s, %2$s.</string>
+    <string name="analysis_counts_single">%1$s.</string>
+
+    <string name="analysis_biggest_grocery">Biggest increase is in Grocery.</string>
+    <string name="analysis_biggest_food">Biggest increase is in Food &amp; Drink.</string>
+    <string name="analysis_biggest_transport">Biggest increase is in Transport.</string>
+    <string name="analysis_biggest_bills">Biggest increase is in Bills.</string>
+    <string name="analysis_biggest_shopping">Biggest increase is in Shopping.</string>
+    <string name="analysis_biggest_health">Biggest increase is in Health.</string>
+    <string name="analysis_biggest_entertainment">Biggest increase is in Entertainment.</string>
+    <string name="analysis_biggest_other">Biggest increase is in Other.</string>
+
+    <string-array name="analysis_month_in">
+        <item>In January</item>
+        <item>In February</item>
+        <item>In March</item>
+        <item>In April</item>
+        <item>In May</item>
+        <item>In June</item>
+        <item>In July</item>
+        <item>In August</item>
+        <item>In September</item>
+        <item>In October</item>
+        <item>In November</item>
+        <item>In December</item>
+    </string-array>
+    <string-array name="analysis_month_from">
+        <item>than January</item>
+        <item>than February</item>
+        <item>than March</item>
+        <item>than April</item>
+        <item>than May</item>
+        <item>than June</item>
+        <item>than July</item>
+        <item>than August</item>
+        <item>than September</item>
+        <item>than October</item>
+        <item>than November</item>
+        <item>than December</item>
+    </string-array>
+
+    <string name="analysis_top_title">%1$d biggest changes</string>
+    <string name="analysis_all_title">All categories (%1$d)</string>
+    <string name="analysis_show_all">All categories (%1$d) ›</string>
+    <string name="analysis_show_less">‹ Show less</string>
+
+    <string name="analysis_legend_hatched">%1$s (hatched)</string>
+
+    <string name="analysis_empty_title">No spending this month</string>
+    <string name="analysis_empty_message">Once you add expenses, the comparison with last month shows up here.</string>
+</resources>
