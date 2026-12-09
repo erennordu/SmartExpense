@@ -2,7 +2,7 @@
  * ExpensesViewModelTest.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   ExpensesViewModel.deleteWithUndo'yu sahte (bellekte duran) bir DAO ile dener:
+ *   deleteWithUndo'yu (ve ViewModel.deleteExpense'i) sahte (bellekte duran) bir DAO ile dener:
  *     - sil + GERİ AL: harcama AYNI id, tarih ve fromReceipt ile geri gelir
  *     - sil + bildirim kendiliğinden kapanır: harcama silinmiş kalır
  *     - art arda iki silme: ilk bildirim kapanır; ikinci bildirimdeki GERİ AL SADECE ikinci harcamayı geri koyar
@@ -25,7 +25,14 @@ import com.eren.smartexpense.data.ExpenseRepository
 import com.eren.smartexpense.data.local.ExpenseDao
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import java.time.LocalDate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -66,10 +73,10 @@ class ExpensesViewModelTest {
     @Test
     fun geriAl_ayniHarcamayiAyniIdTarihVeFisBilgisiyleGeriKoyar() = runBlocking {
         val dao = FakeExpenseDao(listOf(a, b))
-        val vm = ExpensesViewModel(ExpenseRepository(dao))
+        val repo = ExpenseRepository(dao)
         val host = SnackbarHostState()
 
-        val job = launch { vm.deleteWithUndo(a, host, "Migros silindi", "GERİ AL") }
+        val job = launch { deleteWithUndo(repo, a, host, "Migros silindi", "GERİ AL") }
         host.awaitSnackbar()
         assertEquals(listOf(b), dao.rows.value) // silindi
         host.currentSnackbarData!!.performAction()
@@ -79,13 +86,39 @@ class ExpensesViewModelTest {
         assertEquals(setOf(a, b), dao.rows.value.toSet())
     }
 
+    // ViewModel temizlenince (sekmeden geri tuşuyla çıkış) GERİ AL yine de çalışmalı: iş ViewModel'in
+    // değil, ayrı bir alanın (undoScope) içinde.
+    @Test
+    fun viewModelTemizlendiktenSonra_geriAlYineCalisir() = runBlocking {
+        val dao = FakeExpenseDao(listOf(a, b))
+        val repo = ExpenseRepository(dao)
+        val host = SnackbarHostState()
+        val undoScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        // ViewModelStore.clear(): gerçek temizleme; ViewModel.onCleared çağrılır, viewModelScope iptal edilir.
+        val store = ViewModelStore()
+        val factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = ExpensesViewModel(repo, undoScope) as T
+        }
+        val vm = ViewModelProvider(store, factory)[ExpensesViewModel::class.java]
+
+        vm.deleteExpense(a, host, "Migros silindi", "GERİ AL")
+        host.awaitSnackbar()
+        assertEquals(listOf(b), dao.rows.value)
+        store.clear()
+        host.currentSnackbarData!!.performAction()
+        undoScope.coroutineContext[Job]!!.children.forEach { it.join() }
+
+        assertEquals(setOf(a, b), dao.rows.value.toSet())
+    }
+
     @Test
     fun bildirimKapaninca_harcamaSilinmisKalir() = runBlocking {
         val dao = FakeExpenseDao(listOf(a, b))
-        val vm = ExpensesViewModel(ExpenseRepository(dao))
+        val repo = ExpenseRepository(dao)
         val host = SnackbarHostState()
 
-        val job = launch { vm.deleteWithUndo(a, host, "Migros silindi", "GERİ AL") }
+        val job = launch { deleteWithUndo(repo, a, host, "Migros silindi", "GERİ AL") }
         host.awaitSnackbar()
         host.currentSnackbarData!!.dismiss()
         job.join()
@@ -96,13 +129,13 @@ class ExpensesViewModelTest {
     @Test
     fun ikinciSilme_birincininKopyasiniKaristirmaz() = runBlocking {
         val dao = FakeExpenseDao(listOf(a, b))
-        val vm = ExpensesViewModel(ExpenseRepository(dao))
+        val repo = ExpenseRepository(dao)
         val host = SnackbarHostState()
 
-        val first = launch { vm.deleteWithUndo(a, host, "Migros silindi", "GERİ AL") }
+        val first = launch { deleteWithUndo(repo, a, host, "Migros silindi", "GERİ AL") }
         host.awaitSnackbar()
         // İkinci silme: showUndo ilk bildirimi kapatır (ilk çağrı false döner), sonra ikincisini gösterir.
-        val second = launch { vm.deleteWithUndo(b, host, "Kahveci silindi", "GERİ AL") }
+        val second = launch { deleteWithUndo(repo, b, host, "Kahveci silindi", "GERİ AL") }
         first.join()
         while (host.currentSnackbarData?.visuals?.message != "Kahveci silindi") yield()
         assertEquals(emptyList<Expense>(), dao.rows.value) // ikisi de silindi

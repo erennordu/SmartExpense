@@ -126,7 +126,7 @@ class ExpensesScreenTest {
     }
 
     @Test
-    fun arama_mağazaAdinaGore_suzer_buyukKucukHarfFarketmez() {
+    fun arama_magazaAdinaGore_suzer_buyukKucukHarfFarketmez() {
         show()
         composeRule.onNodeWithContentDescription(str(R.string.expenses_search_description)).performClick()
         composeRule.onNodeWithText(str(R.string.expenses_search_hint)).performTextInput("MIGROS")

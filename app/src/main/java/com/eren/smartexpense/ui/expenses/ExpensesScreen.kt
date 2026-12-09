@@ -14,7 +14,7 @@
  *
  * Ne işe yarar:
  *   Kullanıcı harcamalarını güne göre toplu görür, süzer, arar; düzenler ya da siler. Silme "Emin misin?"
- *   sormaz; Route geri alma bildirimi gösterir. Her satırda görünen ⋮ menüsü var: kaydırarak silme gibi gizli
+ *   sormaz; ViewModel geri alma bildirimini gösterir. Her satırda görünen ⋮ menüsü var: kaydırarak silme gibi gizli
  *   bir jest gerekmez.
  *
  * Kullandığı dosyalar:
@@ -31,7 +31,17 @@
  */
 package com.eren.smartexpense.ui.expenses
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,6 +89,7 @@ import com.eren.smartexpense.ui.components.emoji
 import com.eren.smartexpense.ui.states.EmptyStateView
 import com.eren.smartexpense.ui.util.appLocale
 import com.eren.smartexpense.ui.util.formatDayMonth
+import com.eren.smartexpense.ui.util.formatFullDate
 import java.time.LocalDate
 
 // today: varsayılanı LocalDate.now(); testler sabit bir gün verebilsin diye parametre.
@@ -92,6 +103,15 @@ fun ExpensesScreen(
     modifier: Modifier = Modifier,
     today: LocalDate = LocalDate.now(),
 ) {
+    // rememberSaveable: ekran döndürülünce ya da süreç kapatılıp açılınca değer korunur (remember korumaz).
+    // Kategoriyi enum yerine adıyla (String?) saklıyoruz: Bundle'a doğrudan yazılabilen basit bir tür.
+    // Bu durumlar erken return'den ÖNCE: liste boşalıp dolunca (ör. son harcama silinip GERİ AL) seçimler kaybolmasın.
+    var categoryName by rememberSaveable { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    // runCatching: valueOf bilinmeyen bir ad görürse hata fırlatır; yakalayıp null (= Tümü) sayıyoruz.
+    val selectedCategory = categoryName?.let { name -> runCatching { Category.valueOf(name) }.getOrNull() }
+
     // Hiç harcama yoksa liste, çipler ve arama anlamsız: sadece boş ekran.
     if (expenses.isEmpty()) {
         EmptyStateView(
@@ -107,12 +127,11 @@ fun ExpensesScreen(
         return
     }
 
-    // rememberSaveable: ekran döndürülünce ya da süreç kapatılıp açılınca değer korunur (remember korumaz).
-    // Kategoriyi enum yerine adıyla (String?) saklıyoruz: Bundle'a doğrudan yazılabilen basit bir tür.
-    var categoryName by rememberSaveable { mutableStateOf<String?>(null) }
-    var query by rememberSaveable { mutableStateOf("") }
-    var searchOpen by rememberSaveable { mutableStateOf(false) }
-    val selectedCategory = categoryName?.let { Category.valueOf(it) }
+    // BackHandler: arama açıkken geri tuşu önce aramayı kapatır (sekmeden çıkmaz).
+    BackHandler(enabled = searchOpen) {
+        searchOpen = false
+        query = ""
+    }
 
     // remember(anahtarlar): anahtarlardan biri değişmedikçe hesaplamayı tekrarlamaz.
     val groups = remember(expenses, selectedCategory, query, today) {
@@ -173,6 +192,9 @@ private fun ExpensesHeader(
     onOpenSearch: () -> Unit,
     onCloseSearch: () -> Unit,
 ) {
+    // FocusRequester: bir alana "odaklan" (klavye açılsın, yazı oraya gitsin) diyebilmenin kolu.
+    val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -180,14 +202,18 @@ private fun ExpensesHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (searchOpen) {
+            // LaunchedEffect(Unit): arama kutusu ekrana geldiğinde bir kez çalışır; kutuya odaklanır.
+            LaunchedEffect(Unit) { focusRequester.requestFocus() }
             TextField(
                 value = query,
                 onValueChange = onQueryChange,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).focusRequester(focusRequester),
                 singleLine = true,
                 placeholder = { Text(stringResource(R.string.expenses_search_hint)) },
                 // Klavyedeki ana tuş "Ara" olur.
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                // "Ara" tuşuna basınca odak bırakılır, klavye kapanır; süzme zaten yazdıkça uygulanıyor.
+                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -203,7 +229,11 @@ private fun ExpensesHeader(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = onOpenSearch) {
+            // Taslaktaki gibi yuvarlak, surfaceVariant zeminli arama düğmesi.
+            IconButton(
+                onClick = onOpenSearch,
+                modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+            ) {
                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.expenses_search_description))
             }
         }
@@ -241,7 +271,7 @@ private fun DayHeader(group: DayGroup, today: LocalDate) {
     val locale = appLocale()
     val dayMonth = formatDayMonth(group.date, locale)
     // Yıl sadece başka bir yıla aitse eklenir: bu yılın günlerinde gereksiz kalabalık olmasın.
-    val dateText = if (group.date.year == today.year) dayMonth else "$dayMonth ${group.date.year}"
+    val dateText = if (group.date.year == today.year) dayMonth else formatFullDate(group.date, locale)
     val text = when (group.label) {
         DayLabel.TODAY -> stringResource(R.string.expenses_day_today, dateText)
         DayLabel.YESTERDAY -> stringResource(R.string.expenses_day_yesterday, dateText)
@@ -254,7 +284,10 @@ private fun DayHeader(group: DayGroup, today: LocalDate) {
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         // Üst boşluk alt boşluktan büyük: başlık kendi satırlarına yakın, önceki güne uzak durur (yakınlık ilkesi).
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp),
+        // semantics { heading() }: ekran okuyucuya "bu bir başlık" der; kullanıcı başlıktan başlığa atlayabilir.
+        modifier = Modifier
+            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)
+            .semantics { heading() },
     )
 }
 
@@ -267,7 +300,8 @@ private fun ExpenseRow(expense: Expense, onEdit: () -> Unit, onDelete: () -> Uni
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .clickable(onClick = onEdit)
+            // onClickLabel: ekran okuyucu "iki kez dokun: Düzenle" diye söyler.
+            .clickable(onClickLabel = stringResource(R.string.expenses_menu_edit), onClick = onEdit)
             .padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

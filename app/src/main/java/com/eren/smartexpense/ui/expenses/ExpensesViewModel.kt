@@ -6,12 +6,13 @@
  *     expenses            -> veritabanındaki canlı liste (null = henüz gelmedi)
  *     deleteExpense(...)  -> harcamayı siler, "X silindi · GERİ AL" bildirimi gösterir;
  *                            GERİ AL'a basılırsa harcamayı ESKİ id'siyle geri koyar
- *     deleteWithUndo(...) -> aynı işin suspend hali (birim testi doğrudan çağırabilsin diye)
+ *     deleteWithUndo(...) -> (dosya düzeyinde fonksiyon) işin suspend hali; birim testi doğrudan çağırabilir
  *
  * Ne işe yarar:
- *   Silmeyi viewModelScope'ta yapıyoruz: bu coroutine alt sekmeler arasında gezince ya da ekran döndürülünce
- *   ölmez. (Ekrana özel rememberCoroutineScope, ekran composition'dan çıkınca iptal olurdu; kullanıcı silip
- *   hemen başka sekmeye geçse GERİ AL çalışmazdı.)
+ *   Silme + GERİ AL bekleme işi expensesUndoScope'ta (uygulama süreciyle yaşayan alan) çalışır; ne
+ *   viewModelScope'ta ne de ekrana özel rememberCoroutineScope'ta. İkisi de sekme geri tuşuyla kapanınca
+ *   iptal olur ve bildirim hâlâ ekrandayken GERİ AL çalışmazdı. Alan yalnız repository'yi ve bildirim
+ *   kumandasını tutar, ViewModel'i değil.
  *   Her silme KENDİ Expense kopyasını fonksiyon parametresinde tutar. İkinci bir silme birinciyi geçersiz
  *   kılmaz: showUndo önceki bildirimi kapatıp onun çağrısı için false döndürür (birinci silme artık geri
  *   alınamaz, bildirimi kapandı); ikinci bildirimde GERİ AL'a basılınca ikinci harcama geri gelir.
@@ -39,12 +40,45 @@ import com.eren.smartexpense.SmartExpenseApplication
 import com.eren.smartexpense.data.ExpenseRepository
 import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.ui.components.showUndo
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class ExpensesViewModel(private val repository: ExpenseRepository) : ViewModel() {
+// Uygulama süreci yaşadığı sürece yaşayan coroutine alanı ("GERİ AL" için).
+// Neden viewModelScope değil: Harcamalar sekmesindeyken geri tuşuna basılınca bu sekmenin kaydı gezinme
+// yığınından çıkar, ViewModel temizlenir ve viewModelScope İPTAL OLUR. Bildirim hâlâ ekrandayken GERİ AL'ı
+// bekleyen coroutine ölürse harcama geri gelmezdi. Bu alan ViewModel'e bağlı olmadığından silme+geri alma sürer.
+// SupervisorJob: içindeki bir iş hata verirse diğerlerini iptal etmez.
+// Dispatchers.Main.immediate: ana iş parçacığında çalışır (bildirim kumandası oradan kullanılır).
+// by lazy: ilk kullanıldığında kurulur (birim testlerinde Android ana iş parçacığı olmadan dosya yüklenebilsin).
+internal val expensesUndoScope: CoroutineScope by lazy {
+    CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+}
+
+// Sil + bildirim + (basılırsa) geri koy. ViewModel'den bağımsız tutuldu: yalnız repository ve kumandayı alır,
+// böylece ViewModel'i yakalayıp bellekte tutmaz. expense bu çağrıya özel kopyadır.
+suspend fun deleteWithUndo(
+    repository: ExpenseRepository,
+    expense: Expense,
+    snackbar: SnackbarHostState,
+    message: String,
+    undoLabel: String,
+) {
+    repository.deleteExpense(expense)
+    if (snackbar.showUndo(message, undoLabel)) {
+        repository.restoreExpense(expense)
+    }
+}
+
+// undoScope: null ise expensesUndoScope kullanılır; testler kendi alanını verir.
+class ExpensesViewModel(
+    private val repository: ExpenseRepository,
+    private val undoScope: CoroutineScope? = null,
+) : ViewModel() {
 
     // stateIn: soğuk Flow'u, ekranın sürekli okuyabildiği StateFlow'a çevirir.
     // initialValue = null: "liste henüz gelmedi" (boş liste ise "hiç harcama yok" demek).
@@ -52,18 +86,11 @@ class ExpensesViewModel(private val repository: ExpenseRepository) : ViewModel()
     val expenses: StateFlow<List<Expense>?> = repository.expenses
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    // Ekranın çağırdığı fonksiyon: işi viewModelScope'ta başlatır ve hemen döner.
+    // Ekranın çağırdığı fonksiyon: işi ViewModel'den bağımsız alanda başlatır ve hemen döner.
+    // repository'yi yerel değişkene alıyoruz: lambda "this"i (ViewModel'i) yakalamasın.
     fun deleteExpense(expense: Expense, snackbar: SnackbarHostState, message: String, undoLabel: String) {
-        viewModelScope.launch { deleteWithUndo(expense, snackbar, message, undoLabel) }
-    }
-
-    // Önce siler, sonra bildirimi gösterip bekler. GERİ AL'a basıldıysa AYNI nesneyi (aynı id, tarih,
-    // fromReceipt) geri koyar. expense parametresi bu çağrıya özel; başka bir silme onu değiştiremez.
-    suspend fun deleteWithUndo(expense: Expense, snackbar: SnackbarHostState, message: String, undoLabel: String) {
-        repository.deleteExpense(expense)
-        if (snackbar.showUndo(message, undoLabel)) {
-            repository.restoreExpense(expense)
-        }
+        val repo = repository
+        (undoScope ?: expensesUndoScope).launch { deleteWithUndo(repo, expense, snackbar, message, undoLabel) }
     }
 
     companion object {
