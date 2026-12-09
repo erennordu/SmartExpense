@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_form.xml (İngilizce)
+    ============================================================
+    Ne yapar:
+      values/strings_form.xml'deki metinlerin İngilizce karşılıkları (aynı name'ler).
+
+    Ne işe yarar:
+      Uygulama dili İngilizce olunca Android metinleri buradan alır. Açıklamalar Türkçe dosyada.
+
+    Bu dosyayı kullananlar:
+      - values/strings_form.xml ile aynı dosyalar.
+-->
+<resources>
+    <string name="form_title_review">Check the receipt</string>
+    <string name="form_back_description">Back</string>
+    <string name="form_title_add">Add expense</string>
+    <string name="form_title_edit">Edit expense</string>
+
+    <string name="form_banner_title">✨ AI read the receipt.</string>
+    <string name="form_banner_body">Check the yellow fields before saving.</string>
+
+    <string name="form_amount_title">Amount</string>
+    <string name="form_note_label">Note</string>
+    <string name="form_note_placeholder">Add a note if you like</string>
+
+    <string name="form_confident">✓ Sure</string>
+    <string name="form_check">⚠ Check</string>
+
+    <string name="form_category_suggested">· ✨ suggested</string>
+    <string name="form_category_more_description">Other categories</string>
+    <string name="form_category_more">Other ▾</string>
+
+    <string name="form_cancel">Cancel</string>
+    <string name="form_save">✓ Save</string>
+    <string name="form_ai_disclaimer">AI can make mistakes. Tap any field to correct it.</string>
+</resources>

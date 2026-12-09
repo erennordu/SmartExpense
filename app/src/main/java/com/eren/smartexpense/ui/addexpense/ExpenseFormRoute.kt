@@ -2,19 +2,22 @@
  * ExpenseFormRoute.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Harcama formunun (yeni ekleme, fişten okuma ve düzenleme) giriş noktası. ŞİMDİLİK bir taslak (stub):
- *   bugünkü AddExpenseScreen'i çizer ve "Kaydet"te gelen harcamaya fromReceipt değerini yazıp onSave'e verir.
- *   HCI fiş kontrol ekranı (Görev 6) bu dosyanın İÇİNİ yeniden yazacak; imza DEĞİŞMEYECEK.
+ *   Harcama formunun (yeni ekleme, fişten okuma ve düzenleme) giriş noktası. AddExpenseScreen'i çizer ve
+ *   MainActivity'nin verdiği her şeyi ona iletir. İmza (parametre listesi) sabittir; MainActivity buna güvenir.
  *
  * Ne işe yarar:
- *   Kaydedilen harcamanın fişten mi geldiğini (✨ fişten) tek bir kuralla belirler:
+ *   MainActivity "route" fonksiyonlarını çağırır, ekranın iç yapısını bilmez. Burası ince bir köprüdür:
+ *   Route = "uygulamaya bağlanan" kısım, Screen = "sadece çizen" kısım. Böylece Screen testte ve önizlemede
+ *   MainActivity olmadan çalışır.
+ *   Kaydedilen harcamanın fişten mi geldiğini (✨ fişten) AddExpenseScreen belirler:
  *     fromReceipt = tarama başarılı oldu (scanState Success) YA DA düzenlenen harcama zaten fiştendi.
  *   Parametreler:
  *     existing          -> düzenlenen harcama (null = yeni harcama)
  *     scanState         -> fiş okumanın durumu (Idle / Loading / Success / Error)
- *     recentCategories  -> son 5 harcamanın kategorileri (Görev 6 bunları önce gösterecek; taslakta kullanılmıyor)
- *     onSave            -> hazır harcamayla çağrılır (MainActivity kaydeder ve sekmeye döner)
- *     onCancel          -> "Vazgeç" (taslakta buton yok; geri tuşunu MainActivity yakalıyor)
+ *     recentCategories  -> son harcamaların kategorileri; çiplerde önerilenden sonra gösterilir
+ *     onSave            -> hazır harcamayla çağrılır (MainActivity kaydeder, "GERİ AL" bildirimini gösterir ve sekmeye döner)
+ *     onCancel          -> "Vazgeç" ve üstteki geri oku (MainActivity formu kapatır)
+ *   Fiş okuma hatasında (Error) bu form bir mesaj çizmez; MainActivity ScanErrorSheet'i formun üstüne açar.
  *
  * Kullandığı dosyalar:
  *   - ui/addexpense/AddExpenseScreen.kt -> asıl form
@@ -33,7 +36,6 @@ import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.ui.scan.ReceiptScanState
 
-@Suppress("UNUSED_PARAMETER")
 @Composable
 fun ExpenseFormRoute(
     existing: Expense?,
@@ -43,15 +45,13 @@ fun ExpenseFormRoute(
     onCancel: () -> Unit,
 ) {
     AddExpenseScreen(
-        onSave = { expense ->
-            // "is": tip kontrolü. scanState bir Success ise fiş okunmuş demektir.
-            // existing?.fromReceipt == true: düzenlenen harcama varsa ve fiştense (null ise false sayılır).
-            val fromReceipt = scanState is ReceiptScanState.Success || existing?.fromReceipt == true
-            onSave(expense.copy(fromReceipt = fromReceipt))
-        },
+        onSave = onSave,
         expenseToEdit = existing,
-        // Düzenlemede tarama durumu forma karışmasın (eski davranış: düzenleme formu scanState almıyordu).
+        // Düzenlemede tarama durumu forma karışmasın: AddExpenseScreen existing doluyken scanState'i zaten yok sayar,
+        // ama burada da Idle veriyoruz ki niyet açık olsun.
         scanState = if (existing != null) ReceiptScanState.Idle else scanState,
+        recentCategories = recentCategories,
+        onCancel = onCancel,
         modifier = Modifier.fillMaxSize(),
     )
 }
