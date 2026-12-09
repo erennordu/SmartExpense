@@ -76,7 +76,7 @@ private fun monthYearFormatter(locale: Locale): DateTimeFormatter = DateTimeForm
 // asıl ayırıcı karakterleri DecimalFormatSymbols dilden alır (tr: "1.250,50", en: "1,250.50").
 // "₺" işaretini kalıba kendimiz yazıyoruz: İngilizce için ülkesiz Locale'de (Locale.ENGLISH) hazır para
 // birimi biçimi "₺" yerine genel bir işaret (¤) verirdi. Böylece iki dilde de simge hep ₺ olur.
-// Her çağrıda yeni DecimalFormat üretiyoruz (DecimalFormat çok kanallı kullanımda güvenli değildir ve
+// Her çağrıda yeni DecimalFormat üretiyoruz (DecimalFormat birden çok iş parçacığından (thread) aynı anda kullanımda güvenli değildir ve
 // dil çalışırken değişebilir, o yüzden tek bir val'da saklamıyoruz).
 private fun currencyFormat(locale: Locale): DecimalFormat =
     DecimalFormat("₺#,##0.00", DecimalFormatSymbols.getInstance(locale))

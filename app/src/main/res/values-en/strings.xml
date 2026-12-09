@@ -35,7 +35,7 @@
     <string name="home_greeting">Hello!</string>
     <string name="home_subtitle">Ready to track your spending?</string>
     <string name="home_recent_expenses">Recent expenses</string>
-    <string name="home_total_label">Total Spending</string>
+    <string name="home_total_label">Total spending</string>
     <string name="home_empty_list">No expenses yet. Tap the + button at the bottom right to add one.</string>
     <string name="home_add_expense_description">Add expense</string>
 
@@ -118,7 +118,7 @@
         <item quantity="other">%1$d expenses</item>
     </plurals>
     <string name="ask_answer_total">%1$s you spent %3$s %2$s (%4$s).</string>
-    <string name="ask_answer_compare">%1$s you spent %3$s %2$s. Compared period (%4$s): %5$s. Difference: %6$s.</string>
+    <string name="ask_answer_compare">%1$s you spent %3$s %2$s. Previous period (%4$s): %5$s. Difference: %6$s.</string>
     <string name="ask_compare_period_all_time">all time</string>
     <string name="ask_compare_period_range">%1$s – %2$s</string>
     <string name="ask_answer_top_category">%1$s you spent the most on %2$s: %3$s.</string>
