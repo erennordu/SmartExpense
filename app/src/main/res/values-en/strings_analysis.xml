@@ -74,7 +74,7 @@
         <item>than December</item>
     </string-array>
 
-    <string name="analysis_top_title">Top %1$d changes</string>
+    <string name="analysis_top_title">Biggest changes (%1$d)</string>
     <string name="analysis_all_title">All categories (%1$d)</string>
     <string name="analysis_show_all">All categories (%1$d) ›</string>
     <string name="analysis_show_less">‹ Show less</string>

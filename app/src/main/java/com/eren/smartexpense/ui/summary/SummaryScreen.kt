@@ -372,7 +372,9 @@ private fun Legend(month: YearMonth) {
     val previousName = analysisMonthName(month.minusMonths(1), short = false, locale = locale)
     Row(verticalAlignment = Alignment.CenterVertically) {
         CompareBar(
-            value = 1L, maxValue = 1L, color = MaterialTheme.colorScheme.primary, hatched = false,
+            // Asıl çubuklar her kategoride kendi renginde; bu yüzden göstergede belirli bir renk
+            // (örneğin mavi) yerine nötr bir renk kullanılır: anlatılan şey renk değil "dolu" olmasıdır.
+            value = 1L, maxValue = 1L, color = MaterialTheme.colorScheme.onSurface, hatched = false,
             modifier = Modifier.size(width = 20.dp, height = 10.dp),
         )
         Spacer(Modifier.width(6.dp))
