@@ -1,0 +1,160 @@
+/*
+ * StatesTest.kt
+ * ------------------------------------------------------------
+ * Ne yapar:
+ *   Üç durum ekranını (boş durum, kamera tanıtımı, fiş okuma hata sayfası) tek tek çizer ve şunları kontrol eder:
+ *     - EmptyStateView: ana ve ikinci butona basınca doğru callback çağrılıyor; footer verilince görünüyor
+ *     - CameraIntroScreen: 4 eylemin (Kamerayı aç, Şimdi değil, Galeriden seç, Elle gir) her biri kendi callback'ini çağırıyor;
+ *       ✕ (kapat) de "Şimdi değil" ile aynı callback'i çağırıyor
+ *     - ScanErrorSheet: NETWORK'te "Sonra oku" var, UNREADABLE'da yok; UNREADABLE'da 3 ipucu görünüyor,
+ *       NETWORK'te ipucu yok; her hata türünün başlığı doğru
+ *
+ * Ne işe yarar:
+ *   Butonlar yanlış callback'e bağlanırsa ya da "Sonra oku" yanlış hatada çıkarsa kullanıcı çıkmaza girer.
+ *   Bu testler o hataları yakalar. Compose testi ekranı çizip yazıları arayabildiği için cihazda/emülatörde
+ *   çalışır (androidTest/ klasörü).
+ *
+ * Kullandığı dosyalar:
+ *   - main/.../ui/states/StateViews.kt, CameraIntroScreen.kt, ScanErrorSheet.kt -> test edilen ekranlar
+ *   - main/.../ui/scan/ReceiptScanState.kt -> ScanErrorKind
+ *   - main/.../ui/theme/Theme.kt           -> SmartExpenseTheme
+ *   - res/values/strings_states.xml, strings_app.xml, strings.xml -> beklenen yazılar koddan okunur, elle yazılmaz
+ *
+ * Bu dosyayı kullanan:
+ *   - Uygulama kullanmıyor. Emülatör açıkken cihaz testleriyle birlikte çalışır.
+ */
+package com.eren.smartexpense.ui.states
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.eren.smartexpense.R
+import com.eren.smartexpense.ui.scan.ScanErrorKind
+import com.eren.smartexpense.ui.theme.SmartExpenseTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class StatesTest {
+
+    // Beklenen yazıları ekranı çizen Activity'den okuyoruz (uygulama içi dil o Activity'ye uygulanır).
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun str(id: Int) = composeRule.activity.getString(id)
+
+    // ---------- EmptyStateView ----------
+
+    @Test
+    fun emptyState_buttonsCallTheirCallbacks_andFooterShows() {
+        var primary = 0
+        var secondary = 0
+        composeRule.setContent {
+            SmartExpenseTheme {
+                EmptyStateView(
+                    emoji = "🧾",
+                    title = "Başlık",
+                    message = "Açıklama",
+                    primaryLabel = "Ana buton",
+                    onPrimary = { primary++ },
+                    secondaryLabel = "İkinci buton",
+                    onSecondary = { secondary++ },
+                    footer = "Alt not",
+                )
+            }
+        }
+        composeRule.onNodeWithText("Alt not").assertIsDisplayed()
+        composeRule.onNodeWithText("Ana buton").performClick()
+        composeRule.onNodeWithText("İkinci buton").performClick()
+        assertEquals(1, primary)
+        assertEquals(1, secondary)
+    }
+
+    // ---------- CameraIntroScreen ----------
+
+    @Test
+    fun cameraIntro_fourActionsCallTheirCallbacks() {
+        val calls = mutableListOf<String>()
+        composeRule.setContent {
+            SmartExpenseTheme {
+                CameraIntroScreen(
+                    onOpenCamera = { calls += "camera" },
+                    onNotNow = { calls += "notNow" },
+                    onPickGallery = { calls += "gallery" },
+                    onManual = { calls += "manual" },
+                )
+            }
+        }
+        composeRule.onNodeWithText(str(R.string.camera_intro_open)).performClick()
+        composeRule.onNodeWithText(str(R.string.camera_intro_not_now)).performClick()
+        composeRule.onNodeWithText(str(R.string.add_menu_gallery), substring = true).performClick()
+        composeRule.onNodeWithText(str(R.string.add_menu_manual), substring = true).performClick()
+        composeRule.onNodeWithContentDescription(str(R.string.camera_intro_close_description)).performClick()
+        assertEquals(listOf("camera", "notNow", "gallery", "manual", "notNow"), calls)
+    }
+
+    @Test
+    fun cameraIntro_showsTitleAndAlternativesNote() {
+        composeRule.setContent {
+            SmartExpenseTheme { CameraIntroScreen({}, {}, {}, {}) }
+        }
+        composeRule.onNodeWithText(str(R.string.camera_intro_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.camera_intro_alternatives)).assertIsDisplayed()
+    }
+
+    // ---------- ScanErrorSheet ----------
+
+    private fun showSheet(kind: ScanErrorKind, onLater: (() -> Unit)?) {
+        composeRule.setContent {
+            SmartExpenseTheme {
+                ScanErrorSheet(kind = kind, onRetake = {}, onManual = {}, onLater = onLater, onDismiss = {})
+            }
+        }
+    }
+
+    @Test
+    fun errorSheet_network_showsReadLater_andNoTips() {
+        var later = 0
+        showSheet(ScanErrorKind.NETWORK, onLater = { later++ })
+        composeRule.onNodeWithText(str(R.string.scan_error_title_network)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.scan_error_later), substring = true).performClick()
+        assertEquals(1, later)
+        composeRule.onNodeWithText(str(R.string.scan_error_tip_light)).assertDoesNotExist()
+    }
+
+    @Test
+    fun errorSheet_unreadable_hasNoReadLater_andShowsThreeTips() {
+        showSheet(ScanErrorKind.UNREADABLE, onLater = null)
+        composeRule.onNodeWithText(str(R.string.scan_error_title_unreadable)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.scan_error_later), substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.scan_error_tip_light)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.scan_error_tip_flat)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.scan_error_tip_frame)).assertIsDisplayed()
+    }
+
+    @Test
+    fun errorSheet_retakeAndManualCallTheirCallbacks() {
+        val calls = mutableListOf<String>()
+        composeRule.setContent {
+            SmartExpenseTheme {
+                ScanErrorSheet(
+                    kind = ScanErrorKind.NO_API_KEY,
+                    onRetake = { calls += "retake" },
+                    onManual = { calls += "manual" },
+                    onLater = null,
+                    onDismiss = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText(str(R.string.scan_error_title_no_key)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.scan_error_retake), substring = true).performClick()
+        composeRule.onNodeWithText(str(R.string.add_menu_manual), substring = true).performClick()
+        assertEquals(listOf("retake", "manual"), calls)
+    }
+}

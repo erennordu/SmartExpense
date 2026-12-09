@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_states.xml (Türkçe)
+    ============================================================
+    Ne yapar:
+      Kamera tanıtım ekranının (HCI ekran 2) ve fiş okuma hata sayfasının (HCI ekran 8) metinlerini tutar:
+      üç fayda satırı, "Kamerasız da devam edebilirsin" notu, hata türüne göre başlık ve sebep, ipuçları.
+      (Boş durum ekranının metinlerini çağıran ekran verir; burada yok.)
+
+    Ne işe yarar:
+      Her ekran alanının kendi strings_<alan>.xml dosyası var; paralel çalışırken dosyalar çakışmasın diye.
+      Android res/values içindeki bütün xml dosyalarını birleştirir; kodda R.string.ad ile ulaşılır.
+      Kalın yazılacak kelimeler CDATA içinde b etiketiyle işaretli; kodda AnnotatedString.fromHtml bunları
+      gerçekten kalın yazıya çevirir. İngilizcesi values-en/strings_states.xml içinde (aynı name'lerle).
+
+    Bu dosyayı kullananlar:
+      - ui/states/CameraIntroScreen.kt -> camera_intro_benefit_..., camera_intro_alternatives
+      - ui/states/ScanErrorSheet.kt    -> scan_error_title_..., scan_error_reason_..., scan_error_tip_...
+-->
+<resources>
+    <!-- Kamera tanıtımı: üç fayda satırı (b ile işaretli kelimeler kalın çizilir) -->
+    <string name="camera_intro_benefit_auto"><![CDATA[Tutar, tarih ve mağaza <b>kendiliğinden dolar</b>, yazmana gerek kalmaz.]]></string>
+    <string name="camera_intro_benefit_private"><![CDATA[Fotoğraf <b>yalnızca fişi okumak için</b> kullanılır, başka bir yerde paylaşılmaz.]]></string>
+    <string name="camera_intro_benefit_control"><![CDATA[Kamerayı <b>istediğin zaman bırakabilirsin</b>; galeriden seçmek ya da elle girmek her zaman açık.]]></string>
+    <string name="camera_intro_alternatives">Kamerasız da devam edebilirsin</string>
+    <string name="camera_intro_close_description">Kapat</string>
+
+    <!-- Hata sayfası: hata türüne göre başlık ve sebep (teknik dil yok) -->
+    <string name="scan_error_title_unreadable">Fiş okunamadı</string>
+    <string name="scan_error_reason_unreadable">Fotoğraf net değil ya da fiş tam görünmüyor.</string>
+    <string name="scan_error_title_network">Bağlantı yok</string>
+    <string name="scan_error_reason_network">İnternete bağlanınca okuyabiliriz.</string>
+    <string name="scan_error_title_no_key">Fiş okuma henüz hazır değil</string>
+    <string name="scan_error_reason_no_key">Claude API anahtarı eklenmedi.</string>
+    <string name="scan_error_title_invalid_key">Fiş okuma şu an çalışmıyor</string>
+    <string name="scan_error_reason_invalid_key">API anahtarı geçersiz.</string>
+
+    <!-- Fiş okunamadı ipuçları -->
+    <string name="scan_error_tip_light">Işığı artır ya da flaşı aç</string>
+    <string name="scan_error_tip_flat">Fişi düz bir zemine koy</string>
+    <string name="scan_error_tip_frame">Fişin tamamı çerçevede olsun</string>
+</resources>
