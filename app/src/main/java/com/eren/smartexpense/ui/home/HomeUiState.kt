@@ -2,35 +2,108 @@
  * HomeUiState.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Ana sayfanın o an göstereceği her şeyi tek pakette toplar: harcama listesi + toplam tutar
- *   + yükleniyor mu bilgisi.
+ *   Ana sayfanın ihtiyaç duyduğu her şeyi tek pakette (HomeUiState) toplar ve bu paketi harcama listesi ile
+ *   ayarlardan hazırlayan düz fonksiyonları içerir:
+ *     HomeUiState       -> ekrana giden paket: ay, toplam, geçen ayın toplamı, en çok değişenler, son harcama,
+ *                          bütçe, tutarlar gizli mi, bekleyen fiş var mı
+ *     BudgetProgress    -> bütçe çubuğunun sayıları: yüzde, kalan, aşım, çubuk oranı
+ *     budgetProgress    -> harcanan ve bütçeden BudgetProgress hesaplar (bütçe yoksa null)
+ *     buildHomeUiState  -> harcama listesi + ayarlar + bugün -> HomeUiState
  *
  * Ne işe yarar:
- *   ViewModel ile ekran arasındaki "tepsi". HomeViewModel paketi hazırlar, HomeScreen sadece okur.
- *   Ekran tek bir değeri dinlediği için liste ile toplam hiçbir zaman birbirinden farklı olamaz.
+ *   ViewModel ile ekran arasındaki "tepsi". Hesaplar (bu ayın toplamı, bütçenin yüzde kaçı...) ekranda değil
+ *   burada, düz fonksiyonlarda yapılır; böylece telefon açmadan birim testiyle denenebilir
+ *   (BudgetProgressTest) ve HomeScreen sadece hazır sayıyı çizer.
  *
  * Kullandığı dosyalar:
- *   - data/model/Expense.kt -> listedeki her eleman bir Expense
+ *   - data/model/Expense.kt         -> listedeki her eleman bir Expense
+ *   - data/settings/SettingsRepository.kt -> AppSettings (bütçe, gizli tutar, bekleyen fiş)
+ *   - ui/summary/MonthlySummary.kt  -> buildMonthlySummary ve topChanges (aylık toplam, "en çok değişen")
  *
  * Bu dosyayı kullananlar:
- *   - ui/home/HomeViewModel.kt -> Room'dan gelen her yeni listeden yeni bir paket üretir (uiState)
- *   - ui/home/HomeRoute.kt     -> uiState'i dinler, paketi HomeScreen'e verir
- *   - ui/home/HomeScreen.kt    -> paketi çizer; önizlemelerde (Preview) elle paket oluşturur
- *   - androidTest/.../ui/home/HomeScreenTest.kt -> testlerde elle paket oluşturur (isLoading true/false)
+ *   - ui/home/HomeViewModel.kt -> Room ve ayarlardan gelen her yeni değerde buildHomeUiState çağırır
+ *   - ui/home/HomeRoute.kt     -> uiState'i dinler, HomeScreen'e verir
+ *   - ui/home/HomeScreen.kt    -> paketi çizer; BudgetProgress ile bütçe çubuğunu çizer
+ *   - test/.../ui/home/BudgetProgressTest.kt -> budgetProgress ve buildHomeUiState'i dener
+ *   - androidTest/.../ui/home/HomeScreenTest.kt -> testlerde elle paket oluşturur
  */
 package com.eren.smartexpense.ui.home
 
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.settings.AppSettings
+import com.eren.smartexpense.ui.summary.CategoryTotal
+import com.eren.smartexpense.ui.summary.buildMonthlySummary
+import com.eren.smartexpense.ui.summary.topChanges
+import java.time.LocalDate
+import java.time.YearMonth
+import kotlin.math.roundToInt
 
-// data class: sadece veri taşıyan sınıf. Kotlin eşitlik (==), toString ve copy gibi
-// fonksiyonları kendisi yazar. Her alanın varsayılan değeri olduğu için HomeUiState()
-// boş bir paket verir (liste boş, toplam 0, yükleniyor).
+// data class: sadece veri taşıyan sınıf. Kotlin eşitlik (==), toString ve copy gibi fonksiyonları
+// kendisi yazar. Her alanın varsayılan değeri olduğu için HomeUiState() "yükleniyor" paketini verir.
 data class HomeUiState(
-    val expenses: List<Expense> = emptyList(), // ekranda gösterilecek harcamalar
-    val totalInKurus: Long = 0,                // hepsinin toplamı, kuruş cinsinden (228665 = ₺2.286,65)
-    // Veritabanından ilk liste henüz gelmediyse true. Neden gerekli? Boş liste iki farklı anlama
-    // gelebiliyor: "hiç harcama yok" ya da "daha yükleniyor". Bu alan ikisini ayırıyor; ekran
-    // "Henüz harcama yok" yazısını sadece yükleme bitince ve liste gerçekten boşsa gösteriyor.
-    // Varsayılanı true: HomeUiState() = "yükleniyor" paketi (ViewModel'in initialValue'su).
+    // Veritabanından ilk liste henüz gelmediyse true. Boş liste iki anlama gelebilir: "hiç harcama yok" ya da
+    // "daha yükleniyor". Bu alan ikisini ayırır; ekran boş durumu sadece yükleme bitince gösterir.
     val isLoading: Boolean = true,
+    val today: LocalDate = LocalDate.now(),          // "Bugün" / "Dün" yazmak için
+    val month: YearMonth = YearMonth.now(),          // ekranda gösterilen ay (şimdilik hep içinde bulunulan ay)
+    val totalInKurus: Long = 0,                      // bu ayın toplamı
+    val previousTotalInKurus: Long = 0,              // geçen ayın toplamı
+    val hasExpensesThisMonth: Boolean = false,       // false ise "Bu ay henüz harcama yok" boş durumu çizilir
+    val topChanges: List<CategoryTotal> = emptyList(), // geçen aya göre en çok değişen en fazla 3 kategori
+    val latestExpense: Expense? = null,              // "Son harcamalar" satırı; hiç harcama yoksa null
+    val budgetInKurus: Long? = null,                 // aylık bütçe; null = belirlenmemiş
+    val amountsHidden: Boolean = false,              // göz düğmesinin durumu (tutarları gizleme MainActivity'de uygulanır)
+    val hasPendingReceipt: Boolean = false,          // "Okunmayı bekleyen fiş" kartı gösterilsin mi
 )
+
+// Bütçe çubuğunun sayıları.
+//   percentUsed  : bütçenin yüzde kaçı harcandı (aşıldıysa 100'ü geçebilir: 111)
+//   leftInKurus  : kalan tutar, hiçbir zaman eksi olmaz (aşıldıysa 0)
+//   overInKurus  : aşılan tutar (aşılmadıysa 0)
+//   fraction     : çubuğun doluluk oranı 0f..1f (aşıldıysa tam dolu: 1f)
+data class BudgetProgress(
+    val percentUsed: Int,
+    val leftInKurus: Long,
+    val overInKurus: Long,
+    val fraction: Float,
+) {
+    // Bütçe aşıldı mı? Hesaplanan bir özellik: ayrı saklanmaz, böylece alanlarla çelişemez.
+    val isOver: Boolean get() = overInKurus > 0L
+}
+
+// BudgetProgress? (soru işaretli): sonuç null olabilir. Bütçe yoksa (null) ya da 0 ise yüzde hesaplanamaz
+// (sıfıra bölme olurdu); ekran bu durumda çubuk yerine "Bütçe belirle" düğmesini gösterir.
+fun budgetProgress(spentInKurus: Long, budgetInKurus: Long?): BudgetProgress? {
+    // "budgetInKurus == null || budgetInKurus <= 0": erken çıkış. Bundan sonra Kotlin bütçeyi null olmayan sayar.
+    if (budgetInKurus == null || budgetInKurus <= 0L) return null
+    val over = (spentInKurus - budgetInKurus).coerceAtLeast(0L)
+    val left = (budgetInKurus - spentInKurus).coerceAtLeast(0L)
+    // 100.0 ile çarpınca hesap Double'a geçer; roundToInt en yakın tam sayıya yuvarlar (85.0 -> 85).
+    val percent = (spentInKurus * 100.0 / budgetInKurus).roundToInt()
+    // coerceIn(0f, 1f): değeri bu aralığa sıkıştırır; aşım olsa da çubuk taşmaz.
+    val fraction = (spentInKurus.toFloat() / budgetInKurus.toFloat()).coerceIn(0f, 1f)
+    return BudgetProgress(percent, left, over, fraction)
+}
+
+// Harcama listesi + ayarlar + bugünün tarihi -> ekrana giden paket. Bugünü dışarıdan almamızın sebebi testler:
+// "bugün" sabit verilince sonuç hep aynı çıkar.
+fun buildHomeUiState(expenses: List<Expense>, settings: AppSettings, today: LocalDate): HomeUiState {
+    val month = YearMonth.from(today)
+    val summary = buildMonthlySummary(expenses, month)
+    return HomeUiState(
+        isLoading = false,
+        today = today,
+        month = month,
+        totalInKurus = summary.totalInKurus,
+        previousTotalInKurus = summary.previousTotalInKurus,
+        // any: listede şartı sağlayan en az bir eleman var mı?
+        hasExpensesThisMonth = expenses.any { YearMonth.from(it.date) == month },
+        topChanges = topChanges(summary, 3),
+        // maxWithOrNull: en büyüğü bulur (liste boşsa null). Önce tarihe, aynı günse id'ye göre:
+        // sonradan eklenen (id'si büyük) harcama daha "son" sayılır.
+        latestExpense = expenses.maxWithOrNull(compareBy<Expense> { it.date }.thenBy { it.id }),
+        budgetInKurus = settings.monthlyBudgetInKurus,
+        amountsHidden = settings.amountsHidden,
+        hasPendingReceipt = settings.pendingReceiptUri != null,
+    )
+}

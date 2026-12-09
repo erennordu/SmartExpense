@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_home.xml (Türkçe)
+    ============================================================
+    Ne yapar:
+      HCI ana sayfasının (ekran 1) ve boş durumunun (ekran 7) metinlerini tutar: toplam kartı, bütçe çubuğu
+      ve bütçe penceresi, "En çok değişenler", "Son harcamalar", bekleyen fiş kartı, boş durum ve
+      göz düğmesinin ekran okuyucu adları.
+
+    Ne işe yarar:
+      strings.xml ile aynı iş, sadece ayrı bir dosya: HCI işinde her ekranın kendi strings_<alan>.xml dosyası
+      var, böylece aynı anda çalışan değişiklikler aynı dosyaya yazıp çakışmıyor. Android res/values içindeki
+      bütün xml dosyalarını tek bir liste gibi birleştirir; kodda R.string.ad ile ulaşılır.
+      İngilizce karşılıkları values-en/strings_home.xml içinde (aynı name ile; yoksa lint hata verir).
+      Tutar içeren metinlerde %1$s zaten "₺" işaretini taşır (maskedAmount çıktısı); yanına ayrıca ₺ yazılmaz.
+
+    Bu dosyayı kullananlar:
+      - ui/home/HomeScreen.kt -> bütün home_... metinleri
+-->
+<resources>
+    <!-- Üst satır: göz düğmesinin ekran okuyucudaki adı (şu anki duruma göre) -->
+    <string name="home_hide_amounts_description">Tutarları gizle</string>
+    <string name="home_show_amounts_description">Tutarları göster</string>
+
+    <!-- Toplam kartı -->
+    <string name="home_hero_label">Bu ay harcadığın</string>
+
+    <!-- "Geçen aya göre" çipinin sonu. Türkçede ek ay adına göre değişir (Ekim'e, Kasım'a), bu yüzden
+         on iki ayın hepsi ayrı yazıldı. Sıra: Ocak'tan Aralık'a. Kodda "geçen ay" numarasıyla seçilir. -->
+    <string-array name="home_vs_previous_month">
+        <item>Ocak\'a göre</item>
+        <item>Şubat\'a göre</item>
+        <item>Mart\'a göre</item>
+        <item>Nisan\'a göre</item>
+        <item>Mayıs\'a göre</item>
+        <item>Haziran\'a göre</item>
+        <item>Temmuz\'a göre</item>
+        <item>Ağustos\'a göre</item>
+        <item>Eylül\'e göre</item>
+        <item>Ekim\'e göre</item>
+        <item>Kasım\'a göre</item>
+        <item>Aralık\'a göre</item>
+    </string-array>
+
+    <!-- Bütçe çubuğunun altı. %1$s = tutar (₺ dahil), %2$d = yüzde. "%%" tek bir % karakteri. -->
+    <string name="home_budget_summary">Bütçe %1$s · %%%2$d kullanıldı</string>
+    <string name="home_budget_left">%1$s kaldı</string>
+    <string name="home_budget_over">%1$s aştın</string>
+    <string name="home_budget_set">Bütçe belirle</string>
+
+    <!-- Bütçe penceresi -->
+    <string name="home_budget_dialog_title">Aylık bütçe</string>
+    <string name="home_budget_dialog_label">Tutar</string>
+    <string name="home_budget_dialog_error">Geçerli bir tutar yaz</string>
+    <string name="home_budget_dialog_save">Kaydet</string>
+    <string name="home_budget_dialog_cancel">Vazgeç</string>
+    <string name="home_budget_dialog_remove">Bütçeyi kaldır</string>
+
+    <!-- Bölüm başlıkları ve bağlantıları (› işareti metnin içinde) -->
+    <string name="home_section_top_changes">En çok değişenler</string>
+    <string name="home_link_analysis">Analiz ›</string>
+    <string name="home_section_recent">Son harcamalar</string>
+    <string name="home_link_all">Tümü ›</string>
+
+    <!-- Son harcama satırının alt yazısı: %1$s = kategori adı, %2$s = "Bugün", "Dün" ya da tarih -->
+    <string name="home_expense_subtitle">%1$s · %2$s</string>
+    <string name="home_date_today">Bugün</string>
+    <string name="home_date_yesterday">Dün</string>
+
+    <!-- Bekleyen fiş kartı: yazı ve düğme ayrı (📷 kodda değil metinde) -->
+    <string name="home_pending_receipt_text">📷 Okunmayı bekleyen 1 fiş</string>
+    <string name="home_pending_receipt_action">Şimdi oku</string>
+
+    <!-- Boş durum (bu ay hiç harcama yok) -->
+    <string name="home_empty_title">Bu ay henüz harcama yok</string>
+    <string name="home_empty_message">İlk fişini tara; tutarı, tarihi ve mağazayı senin için okuyalım.</string>
+    <string name="home_empty_scan">📷 İlk fişini tara</string>
+    <string name="home_empty_manual">✍️ Elle ekle</string>
+    <string name="home_empty_footer">🔒 Fiş fotoğrafı yalnızca okumak için gönderilir.</string>
+</resources>
