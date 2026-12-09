@@ -35,7 +35,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -43,10 +45,12 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -79,10 +83,14 @@ fun ScanErrorSheet(
         ScanErrorKind.INVALID_KEY -> R.string.scan_error_reason_invalid_key
     }
     // onDismissRequest: dışarıya dokunulunca ya da sayfa aşağı çekilince çağrılır.
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    // skipPartiallyExpanded = true: sayfa yarım açılıp durmaz, hemen tam boyuna açılır (UNREADABLE sayfası uzun).
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        // verticalScroll: yatay ekranda ya da büyük yazı boyutunda içerik sığmazsa kaydırılabilsin.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -92,7 +100,7 @@ fun ScanErrorSheet(
                     color = MaterialTheme.extraColors.warnContainer,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(text = "⚠", fontSize = 26.sp, color = MaterialTheme.extraColors.warn)
+                        Text(text = "⚠", fontSize = 26.sp, color = MaterialTheme.extraColors.warn, modifier = Modifier.clearAndSetSemantics {})
                     }
                 }
                 Spacer(Modifier.width(16.dp))
@@ -134,11 +142,7 @@ fun ScanErrorSheet(
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(16.dp),
             ) {
-                Text(
-                    "📷 " + stringResource(R.string.scan_error_retake),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
+                EmojiLabel("📷", stringResource(R.string.scan_error_retake), MaterialTheme.typography.titleMedium)
             }
             Spacer(Modifier.height(12.dp))
             // İki çerçeveli buton yan yana, weight(1f) ile eşit genişlikte. "Sonra oku" yoksa "Elle gir" tek başına
@@ -150,11 +154,7 @@ fun ScanErrorSheet(
                     shape = RoundedCornerShape(16.dp),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 ) {
-                    Text(
-                        "✍️ " + stringResource(R.string.add_menu_manual),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    EmojiLabel("✍️", stringResource(R.string.add_menu_manual), MaterialTheme.typography.titleMedium)
                 }
                 if (onLater != null) {
                     OutlinedButton(
@@ -163,11 +163,7 @@ fun ScanErrorSheet(
                         shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     ) {
-                        Text(
-                            "🕘 " + stringResource(R.string.scan_error_later),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
+                        EmojiLabel("🕘", stringResource(R.string.scan_error_later), MaterialTheme.typography.titleMedium)
                     }
                 }
             }
@@ -179,7 +175,7 @@ fun ScanErrorSheet(
 @Composable
 private fun TipRow(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text = "💡", fontSize = 16.sp)
+        Text(text = "💡", fontSize = 16.sp, modifier = Modifier.clearAndSetSemantics {})
         Spacer(Modifier.width(10.dp))
         Text(text = text, style = MaterialTheme.typography.bodyMedium)
     }

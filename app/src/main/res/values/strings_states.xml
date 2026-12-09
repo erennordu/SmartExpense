@@ -20,7 +20,7 @@
 <resources>
     <!-- Kamera tanıtımı: üç fayda satırı (b ile işaretli kelimeler kalın çizilir) -->
     <string name="camera_intro_benefit_auto"><![CDATA[Tutar, tarih ve mağaza <b>kendiliğinden dolar</b>, yazmana gerek kalmaz.]]></string>
-    <string name="camera_intro_benefit_private"><![CDATA[Fotoğraf <b>yalnızca fişi okumak için</b> kullanılır, başka bir yerde paylaşılmaz.]]></string>
+    <string name="camera_intro_benefit_private"><![CDATA[Fotoğraf <b>yalnızca fişi okumak için yapay zekâya gönderilir</b>, başka amaçla kullanılmaz.]]></string>
     <string name="camera_intro_benefit_control"><![CDATA[Kamerayı <b>istediğin zaman bırakabilirsin</b>; galeriden seçmek ya da elle girmek her zaman açık.]]></string>
     <string name="camera_intro_alternatives">Kamerasız da devam edebilirsin</string>
     <string name="camera_intro_close_description">Kapat</string>

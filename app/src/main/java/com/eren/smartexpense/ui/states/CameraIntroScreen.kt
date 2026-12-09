@@ -3,8 +3,8 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Kamera ilk kez açılmadan önce bir kez gösterilen tanıtım ekranı (HCI ekran 2). Yukarıdan aşağı:
- *   sol üstte ✕ (= "Şimdi değil"); 📷 emojili büyük daire; başlık; üç fayda satırı (✅ kendiliğinden dolar,
- *   🔒 yalnızca fişi okumak için, ↩️ istediğin zaman bırakabilirsin; önemli kelimeler kalın);
+ *   sol üstte kapat simgesi (Icons.Default.Close, = "Şimdi değil"); 📷 emojili büyük daire; başlık; üç fayda satırı (✅ kendiliğinden dolar,
+ *   🔒 fotoğraf yalnızca fişi okumak için yapay zekâya gönderilir, ↩️ istediğin zaman bırakabilirsin; önemli kelimeler kalın);
  *   "Kamerayı aç" ana butonu; aynı boyutta "Şimdi değil" butonu; en altta "Kamerasız da devam edebilirsin"
  *   notu ve iki yazı butonu ("Galeriden seç", "Elle gir").
  *   Not: uygulama kamerayı sistemin kamera uygulamasıyla açar ve çalışma anı izni İSTEMEZ. Bu yüzden buton
@@ -43,6 +43,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -88,7 +92,8 @@ fun CameraIntroScreen(
                 onClick = onNotNow,
                 modifier = Modifier.semantics { contentDescription = closeDescription },
             ) {
-                Text(text = "✕", fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurface)
+                // Icons.Default.Close: Material'in hazır ✕ simgesi (vektör çizim); yazı karakteri yerine bunu kullanırız.
+                Icon(imageVector = Icons.Default.Close, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -98,7 +103,7 @@ fun CameraIntroScreen(
             color = MaterialTheme.colorScheme.primaryContainer,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text(text = "📷", fontSize = 56.sp)
+                Text(text = "📷", fontSize = 56.sp, modifier = Modifier.clearAndSetSemantics {})
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -153,10 +158,10 @@ fun CameraIntroScreen(
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             TextButton(onClick = onPickGallery) {
-                Text("🖼️ " + stringResource(R.string.add_menu_gallery), fontWeight = FontWeight.Bold)
+                EmojiLabel("🖼️", stringResource(R.string.add_menu_gallery), MaterialTheme.typography.labelLarge)
             }
             TextButton(onClick = onManual) {
-                Text("✍️ " + stringResource(R.string.add_menu_manual), fontWeight = FontWeight.Bold)
+                EmojiLabel("✍️", stringResource(R.string.add_menu_manual), MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -174,7 +179,7 @@ private fun BenefitRow(emoji: String, text: String) {
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top,
     ) {
-        Text(text = emoji, fontSize = 20.sp)
+        Text(text = emoji, fontSize = 20.sp, modifier = Modifier.clearAndSetSemantics {})
         Spacer(Modifier.width(12.dp))
         Text(
             text = styled,

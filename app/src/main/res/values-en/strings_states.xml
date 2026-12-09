@@ -15,7 +15,7 @@
 -->
 <resources>
     <string name="camera_intro_benefit_auto"><![CDATA[Amount, date and store <b>fill in automatically</b>, no typing needed.]]></string>
-    <string name="camera_intro_benefit_private"><![CDATA[The photo is <b>only used to read the receipt</b> and is not shared anywhere else.]]></string>
+    <string name="camera_intro_benefit_private"><![CDATA[The photo is sent to the AI <b>only to read the receipt</b> and is not used for anything else.]]></string>
     <string name="camera_intro_benefit_control"><![CDATA[You can <b>stop using the camera any time</b>; picking from the gallery or typing it in is always open.]]></string>
     <string name="camera_intro_alternatives">You can continue without the camera too</string>
     <string name="camera_intro_close_description">Close</string>

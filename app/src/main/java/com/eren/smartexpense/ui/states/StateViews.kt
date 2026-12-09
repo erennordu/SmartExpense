@@ -19,9 +19,11 @@
  *   - ui/theme/Theme.kt -> extraColors.text2 (soluk yazı rengi) ve colorScheme renkleri
  *   - Material 3 kütüphanesi -> Button, OutlinedButton, Text, Surface
  *
+ * Ayrıca bu pakette ortak yardımcı: EmojiLabel (emoji + yazı; emoji ekran okuyucudan gizlenir).
+ *
  * Bu dosyayı kullananlar:
  *   - ui/expenses/ExpensesRoute.kt -> hiç harcama yokken
- *   - ui/home (Ana sayfa)          -> bu ay harcama yokken ("Bu ay henüz harcama yok" metinlerini kendisi verir)
+ *   - ui/home (Ana sayfa)          -> Ana sayfa (Görev 2) kullanacak: bu ay harcama yokken, metinleri kendisi verir
  *   - androidTest/.../ui/states/StatesTest.kt -> buton callback'lerini sınar
  */
 package com.eren.smartexpense.ui.states
@@ -30,12 +32,14 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,6 +52,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -83,7 +89,8 @@ fun EmptyStateView(
         ) {
             // Box + contentAlignment: tek çocuğu (emojiyi) dairenin tam ortasına koyar.
             Box(contentAlignment = Alignment.Center) {
-                Text(text = emoji, fontSize = 56.sp)
+                // clearAndSetSemantics {}: süs emoji ekran okuyucuda ("TalkBack") okunmasın.
+                Text(text = emoji, fontSize = 56.sp, modifier = Modifier.clearAndSetSemantics {})
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -130,5 +137,16 @@ fun EmptyStateView(
                 textAlign = TextAlign.Center,
             )
         }
+    }
+}
+
+// Emoji + yazı yan yana. Emoji sadece süs olduğu için ekran okuyucudan gizlenir; buton etiketi (yazı) okunur kalır.
+// internal: aynı modülün diğer ui/states dosyaları kullanır. Başında boşluk koymayız; araya Spacer gireriz.
+@Composable
+internal fun EmojiLabel(emoji: String, label: String, style: TextStyle) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(text = emoji, style = style, modifier = Modifier.clearAndSetSemantics {})
+        Spacer(Modifier.width(8.dp))
+        Text(text = label, style = style, fontWeight = FontWeight.Bold)
     }
 }

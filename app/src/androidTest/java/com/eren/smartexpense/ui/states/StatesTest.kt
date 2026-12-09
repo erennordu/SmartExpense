@@ -6,6 +6,8 @@
  *     - EmptyStateView: ana ve ikinci butona basınca doğru callback çağrılıyor; footer verilince görünüyor
  *     - CameraIntroScreen: 4 eylemin (Kamerayı aç, Şimdi değil, Galeriden seç, Elle gir) her biri kendi callback'ini çağırıyor;
  *       ✕ (kapat) de "Şimdi değil" ile aynı callback'i çağırıyor
+ *     - CameraIntroScreen'de "izin" / "permission" sözcüğü geçmiyor (uygulama izin istemez)
+ *     - ScanErrorSheet: Geri tuşu onDismiss'i çağırıyor
  *     - ScanErrorSheet: NETWORK'te "Sonra oku" var, UNREADABLE'da yok; UNREADABLE'da 3 ipucu görünüyor,
  *       NETWORK'te ipucu yok; her hata türünün başlığı doğru
  *
@@ -31,6 +33,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.eren.smartexpense.R
 import com.eren.smartexpense.ui.scan.ScanErrorKind
@@ -91,10 +95,11 @@ class StatesTest {
                 )
             }
         }
-        composeRule.onNodeWithText(str(R.string.camera_intro_open)).performClick()
-        composeRule.onNodeWithText(str(R.string.camera_intro_not_now)).performClick()
-        composeRule.onNodeWithText(str(R.string.add_menu_gallery), substring = true).performClick()
-        composeRule.onNodeWithText(str(R.string.add_menu_manual), substring = true).performClick()
+        // Ekran kaydırılabilir olduğu için aşağıdaki düğmelere basmadan önce performScrollTo ile görünür yapılır.
+        composeRule.onNodeWithText(str(R.string.camera_intro_open)).performScrollTo().performClick()
+        composeRule.onNodeWithText(str(R.string.camera_intro_not_now)).performScrollTo().performClick()
+        composeRule.onNodeWithText(str(R.string.add_menu_gallery), substring = true).performScrollTo().performClick()
+        composeRule.onNodeWithText(str(R.string.add_menu_manual), substring = true).performScrollTo().performClick()
         composeRule.onNodeWithContentDescription(str(R.string.camera_intro_close_description)).performClick()
         assertEquals(listOf("camera", "notNow", "gallery", "manual", "notNow"), calls)
     }
@@ -105,7 +110,17 @@ class StatesTest {
             SmartExpenseTheme { CameraIntroScreen({}, {}, {}, {}) }
         }
         composeRule.onNodeWithText(str(R.string.camera_intro_title)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(R.string.camera_intro_alternatives)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.camera_intro_alternatives)).performScrollTo().assertIsDisplayed()
+    }
+
+    // Kamera tanıtımı izin istemez (sistem kamera uygulaması kullanılıyor); "izin" / "permission" geçmemeli.
+    @Test
+    fun cameraIntro_hasNoPermissionWording() {
+        composeRule.setContent {
+            SmartExpenseTheme { CameraIntroScreen({}, {}, {}, {}) }
+        }
+        composeRule.onNodeWithText("izin", substring = true, ignoreCase = true).assertDoesNotExist()
+        composeRule.onNodeWithText("permission", substring = true, ignoreCase = true).assertDoesNotExist()
     }
 
     // ---------- ScanErrorSheet ----------
@@ -136,6 +151,27 @@ class StatesTest {
         composeRule.onNodeWithText(str(R.string.scan_error_tip_light)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.scan_error_tip_flat)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.scan_error_tip_frame)).assertIsDisplayed()
+    }
+
+    // Geri tuşu sayfayı kapatma isteği olarak gelir; onDismiss çağrılmalı.
+    @Test
+    fun errorSheet_backPressCallsOnDismiss() {
+        var dismissed = 0
+        composeRule.setContent {
+            SmartExpenseTheme {
+                ScanErrorSheet(
+                    kind = ScanErrorKind.NETWORK,
+                    onRetake = {},
+                    onManual = {},
+                    onLater = null,
+                    onDismiss = { dismissed++ },
+                )
+            }
+        }
+        composeRule.onNodeWithText(str(R.string.scan_error_title_network)).assertIsDisplayed()
+        Espresso.pressBack()
+        composeRule.waitForIdle()
+        assertEquals(1, dismissed)
     }
 
     @Test
