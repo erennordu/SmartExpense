@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_analysis.xml (Türkçe)
+    ============================================================
+    Ne yapar:
+      Analiz ekranının (ui/summary) metinlerini tutar: başlık, özet paragrafının cümle kalıpları, ay ekleri
+      ("Aralık'ta", "Kasım'dan"), kategoriye özel "En büyük artış ...'de" cümleleri, grafik açıklamaları,
+      "Tüm kategoriler" düğmesi ve boş ay mesajı.
+
+    Ne işe yarar:
+      Türkçe ekler (-da/-de, -dan/-den) sözcüğün son ünlüsüne ve son ünsüzüne göre değişir; bunu kodda
+      hesaplamak yerine her ay ve her kategori için doğru hali burada elle yazıyoruz (hata riskini
+      AnalysisTextTest kontrol eder). İngilizce karşılıkları values-en/strings_analysis.xml içinde, aynı name ile.
+
+    Bu dosyayı kullananlar:
+      - ui/summary/SummaryScreen.kt -> analysis_... (bütün ekran)
+      - ui/summary/AnalysisText.kt  -> analysis_biggest_... (kategoriye özel cümle numaraları)
+-->
+<resources>
+    <string name="analysis_title">Analiz</string>
+
+    <!-- Ay okları: ekran okuyucu adı strings.xml'deki summary_previous/next_month_description'dan gelir -->
+
+    <!-- Özet kartı. %1$s = "Aralık'ta" (bu ayın -da hali), %2$s = harcanan tutar, %3$s = "Kasım'dan" (geçen ayın -dan hali),
+         %4$s = "▲ ₺300,00 (%2)" parçası. Her şey kaynaktan gelir; ek hesaplanmaz. -->
+    <string name="analysis_summary_first">%1$s %2$s harcadın.</string>
+    <string name="analysis_summary_more">%1$s %2$s harcadın, %3$s %4$s fazla.</string>
+    <string name="analysis_summary_less">%1$s %2$s harcadın, %3$s %4$s az.</string>
+    <string name="analysis_summary_same">%1$s %2$s harcadın; geçen ayla aynı.</string>
+
+    <!-- Farkın parçası: %1$s = tutar, %2$s = yüzde yazısı ("%2"); yüzde yoksa sadece tutar -->
+    <string name="analysis_diff_up">▲ %1$s (%2$s)</string>
+    <string name="analysis_diff_down">▼ %1$s (%2$s)</string>
+    <!-- Yüzde yuvarlanınca 0 olursa ya da hesaplanamazsa parantezsiz hali -->
+    <string name="analysis_diff_up_amount">▲ %1$s</string>
+    <string name="analysis_diff_down_amount">▼ %1$s</string>
+
+    <!-- Kategori sayıları. Türkçede tekil/çoğul aynı, ama plurals iki dilde de aynı yapıda kalsın diye kullanıyoruz. -->
+    <plurals name="analysis_count_up">
+        <item quantity="one">%1$d kategori arttı</item>
+        <item quantity="other">%1$d kategori arttı</item>
+    </plurals>
+    <plurals name="analysis_count_down">
+        <item quantity="one">%1$d kategori azaldı</item>
+        <item quantity="other">%1$d kategori azaldı</item>
+    </plurals>
+    <string name="analysis_counts_both">%1$s, %2$s.</string>
+    <string name="analysis_counts_single">%1$s.</string>
+
+    <!-- "En büyük artış ...": her kategorinin sonundaki ek ünlü uyumuna göre elle yazıldı -->
+    <string name="analysis_biggest_grocery">En büyük artış Market\'te.</string>
+    <string name="analysis_biggest_food">En büyük artış Yeme-İçme\'de.</string>
+    <string name="analysis_biggest_transport">En büyük artış Ulaşım\'da.</string>
+    <string name="analysis_biggest_bills">En büyük artış Faturalar\'da.</string>
+    <string name="analysis_biggest_shopping">En büyük artış Alışveriş\'te.</string>
+    <string name="analysis_biggest_health">En büyük artış Sağlık\'ta.</string>
+    <string name="analysis_biggest_entertainment">En büyük artış Eğlence\'de.</string>
+    <string name="analysis_biggest_other">En büyük artış Diğer\'de.</string>
+
+    <!-- Ay ekleri, ocaktan aralığa sırayla (dizin = ay numarası - 1) -->
+    <string-array name="analysis_month_in">
+        <item>Ocak\'ta</item>
+        <item>Şubat\'ta</item>
+        <item>Mart\'ta</item>
+        <item>Nisan\'da</item>
+        <item>Mayıs\'ta</item>
+        <item>Haziran\'da</item>
+        <item>Temmuz\'da</item>
+        <item>Ağustos\'ta</item>
+        <item>Eylül\'de</item>
+        <item>Ekim\'de</item>
+        <item>Kasım\'da</item>
+        <item>Aralık\'ta</item>
+    </string-array>
+    <string-array name="analysis_month_from">
+        <item>Ocak\'tan</item>
+        <item>Şubat\'tan</item>
+        <item>Mart\'tan</item>
+        <item>Nisan\'dan</item>
+        <item>Mayıs\'tan</item>
+        <item>Haziran\'dan</item>
+        <item>Temmuz\'dan</item>
+        <item>Ağustos\'tan</item>
+        <item>Eylül\'den</item>
+        <item>Ekim\'den</item>
+        <item>Kasım\'dan</item>
+        <item>Aralık\'tan</item>
+    </string-array>
+
+    <!-- Başlıklar. %1$d = gösterilen kategori sayısı -->
+    <string name="analysis_top_title">En çok değişen %1$d kategori</string>
+    <string name="analysis_all_title">Tüm kategoriler (%1$d)</string>
+    <string name="analysis_show_all">Tüm kategoriler (%1$d) ›</string>
+    <string name="analysis_show_less">‹ Daha az göster</string>
+
+    <!-- Gösterge: %1$s = ay adı -->
+    <string name="analysis_legend_hatched">%1$s (taralı)</string>
+
+
+    <!-- Çubuk açıklaması (ekran okuyucu): %1$s = ay adı, %2$s = tutar -->
+    <string name="analysis_bar_current">%1$s: %2$s</string>
+    <string name="analysis_bar_previous">%1$s (geçen ay): %2$s</string>
+
+    <!-- Boş ay -->
+    <string name="analysis_empty_title">Harcama yok</string>
+    <string name="analysis_empty_message">Harcama ekledikçe geçen ayla karşılaştırma burada görünür.</string>
+</resources>
