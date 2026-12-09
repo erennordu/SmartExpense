@@ -11,7 +11,7 @@
       strings.xml ile aynı iş, sadece ayrı bir dosya (aynı anda çalışan değişiklikler çakışmasın diye).
       Android res/values içindeki bütün xml dosyalarını tek liste gibi birleştirir; kodda R.string.ad ile
       ulaşılır. Eski form metinleri (add_expense_store_label, add_expense_date_label, add_expense_amount_error,
-      add_expense_category_label, add_expense_title, edit_expense_title, date_picker_ok, date_picker_cancel,
+      add_expense_category_label, date_picker_ok, date_picker_cancel,
       scan_loading) strings.xml'de kalır ve aynen kullanılır.
       İngilizce karşılıkları values-en/strings_form.xml içinde (aynı name'lerle; yoksa lint hata verir).
 
@@ -19,12 +19,14 @@
       - ui/addexpense/AddExpenseScreen.kt -> form_... metinlerinin hepsi
 -->
 <resources>
-    <!-- Üst çubuk: tarama sonrası başlık ("Harcama ekle" ve "Harcamayı düzenle" eski dosyadan gelir) -->
+    <!-- Üst çubuk başlıkları: ekleme, düzenleme ve fişi kontrol etme (cümle düzeni: yalnız ilk harf büyük) -->
     <string name="form_title_review">Fişi kontrol et</string>
     <string name="form_back_description">Geri</string>
+    <string name="form_title_add">Harcama ekle</string>
+    <string name="form_title_edit">Harcamayı düzenle</string>
 
     <!-- Yapay zekâ bannerı (✨ ve 🧾 kodda). İlk cümle kalın yazılır. -->
-    <string name="form_banner_title">Yapay zekâ fişi okudu.</string>
+    <string name="form_banner_title">✨ Yapay zekâ fişi okudu.</string>
     <string name="form_banner_body">Kaydetmeden önce sarı alanlara bak.</string>
 
     <!-- Alan kartları -->
@@ -39,7 +41,11 @@
     <string name="form_check">⚠ Kontrol et</string>
 
     <!-- Kategori başlığının yanı ve "daha fazla" çipi -->
-    <string name="form_category_suggested">✨ önerilen</string>
+    <string name="form_category_suggested">· ✨ önerilen</string>
+    <string name="form_category_more_description">Diğer kategoriler</string>
+    <!-- Seçili çipteki süs işareti; dile göre çevrilmez. Başta boşluklu olan, ad ile arasında boşluk bırakır. -->
+    <string name="form_check_mark" translatable="false"> ✓</string>
+    <string name="form_check_mark_leading" translatable="false">✓ </string>
     <string name="form_category_more">Diğer ▾</string>
 
     <!-- Alt çubuk -->

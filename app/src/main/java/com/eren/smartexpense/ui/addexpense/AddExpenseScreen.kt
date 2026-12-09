@@ -7,6 +7,8 @@
  *       alanlarda "✓ Emin" / "⚠ Kontrol et" etiketleri, altta "Yapay zekâ hata yapabilir" uyarısı.
  *     - Elle ekleme (expenseToEdit = null, tarama yok): başlık "Harcama ekle", etiket ve banner yok.
  *     - Düzenleme (expenseToEdit dolu): başlık "Harcamayı düzenle", kutular o harcamanın değeriyle dolu.
+ *   Kullanıcı bir alanı düzeltince o alanın güven etiketi kalkar (editedMask).
+ *   Klavye açılınca içerik klavyenin üstüne çıkar (imePadding).
  *   Alanlar kart olarak çizilir: Tutar (büyük, eşit genişlikli rakam), Mağaza, Tarih (dokununca takvim açılır) ve Not.
  *   Altta kategori çipleri (önerilen önde, sonra son kullanılanlar, sonra "Diğer ▾") ve sabit alt çubuk
  *   ("Vazgeç" ve "✓ Kaydet").
@@ -54,6 +56,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -75,6 +78,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -86,6 +90,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.TextStyle
@@ -114,6 +119,11 @@ import java.time.ZoneOffset
 internal const val TAG_STORE_FIELD = "form_store_field"
 internal const val TAG_AMOUNT_FIELD = "form_amount_field"
 internal const val TAG_NOTE_FIELD = "form_note_field"
+// Her alan kartının etiketi: testler "Emin" / "Kontrol et" yazısının hangi kartta olduğunu bununla ayırt eder.
+internal const val TAG_AMOUNT_CARD = "form_amount_card"
+internal const val TAG_STORE_CARD = "form_store_card"
+internal const val TAG_DATE_CARD = "form_date_card"
+internal const val TAG_CATEGORY_CARD = "form_category_card"
 
 // Takvim penceresi (DatePicker) tarihi "UTC milisaniye" olarak ister/verir; biz LocalDate kullanıyoruz.
 // Bir günde 86_400_000 milisaniye var (24 saat x 60 dk x 60 sn x 1000). Saat dilimi karışmasın diye
@@ -179,6 +189,12 @@ fun AddExpenseScreen(
     }
     // Takvim penceresi açık mı? Yan çevirince pencere kapanıp kalmasın diye saveable.
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    // Kullanıcının kendisi değiştirdiği alanlar. Bir alanı düzeltince "⚠ Kontrol et" artık anlamsız (kullanıcı
+    // zaten baktı), etiket kalkar. Küme yerine bit maskesi (Int): her alan bir bit (1 shl sıra numarası).
+    // Neden? rememberSaveable basit tipleri saklar; Set<ReceiptField> Bundle'a girmez, Int girer.
+    // or: iki sayının bitlerini birleştirir (bit ekler); and: bit var mı diye bakar.
+    var editedMask by rememberSaveable { mutableIntStateOf(0) }
+    fun markEdited(field: ReceiptField) { editedMask = editedMask or (1 shl field.ordinal) }
     // Fiş sonucu forma uygulandı mı? Aşağıdaki LaunchedEffect'e bak.
     var scanApplied by rememberSaveable { mutableStateOf(false) }
 
@@ -221,8 +237,10 @@ fun AddExpenseScreen(
 
     // Bir alanın güven durumu. Fiş yoksa (elle giriş, düzenleme) hiç etiket yok.
     // Fiş varsa: Claude "emin değilim" dediyse YA DA o alanı hiç okuyamadıysa (değer null) -> CHECK, yoksa SURE.
+    // Kullanıcı o alanı düzenlediyse de etiket yok (NONE).
     fun confidenceOf(field: ReceiptField, wasRead: Boolean): FieldConfidence = when {
         receipt == null -> FieldConfidence.NONE
+        editedMask and (1 shl field.ordinal) != 0 -> FieldConfidence.NONE
         field in receipt.uncertainFields || !wasRead -> FieldConfidence.CHECK
         else -> FieldConfidence.SURE
     }
@@ -235,11 +253,28 @@ fun AddExpenseScreen(
     // (aynı cümleyi her sarı kartta tekrarlamak yorucu olurdu). Sıra ekrandaki sıra: tutar, mağaza, tarih, kategori.
     // firstOrNull: listedeki ilk eşleşeni verir, yoksa null.
     val note = receipt?.uncertaintyNote
+    // Düzenlenip etiketi kalkan alan neden yazısını da götürür; yazı sıradaki hâlâ şüpheli alana geçer.
+    val confidenceByField = mapOf(
+        ReceiptField.TOTAL to amountConfidence,
+        ReceiptField.STORE to storeConfidence,
+        ReceiptField.DATE to dateConfidence,
+        ReceiptField.CATEGORY to categoryConfidence,
+    )
     val noteOwner = if (note == null) null else listOf(
         ReceiptField.TOTAL, ReceiptField.STORE, ReceiptField.DATE, ReceiptField.CATEGORY,
-    ).firstOrNull { it in receipt.uncertainFields }
+    ).firstOrNull { it in receipt.uncertainFields && confidenceByField[it] == FieldConfidence.CHECK }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    // Ekran okuyucuya söylenecek güven yazıları (stateDescription). Görünen etiketlerle aynı metin.
+    val sureText = stringResource(R.string.form_confident)
+    val checkText = stringResource(R.string.form_check)
+    fun stateTextOf(confidence: FieldConfidence): String? = when (confidence) {
+        FieldConfidence.SURE -> sureText
+        FieldConfidence.CHECK -> checkText
+        FieldConfidence.NONE -> null
+    }
+
+    // imePadding: klavye açılınca içeriği klavyenin üstüne iter; böylece "Kaydet" ve alttaki alanlar klavyenin altında kalmaz.
+    Column(modifier = modifier.fillMaxSize().imePadding()) {
         // --- Üst çubuk: ← ve başlık ---
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
@@ -254,9 +289,9 @@ fun AddExpenseScreen(
             Text(
                 text = stringResource(
                     when {
-                        expenseToEdit != null -> R.string.edit_expense_title // "Harcamayı düzenle"
-                        scanning -> R.string.form_title_review               // "Fişi kontrol et"
-                        else -> R.string.add_expense_title                   // "Harcama ekle"
+                        expenseToEdit != null -> R.string.form_title_edit // "Harcamayı düzenle"
+                        scanning -> R.string.form_title_review            // "Fişi kontrol et"
+                        else -> R.string.form_title_add                   // "Harcama ekle"
                     },
                 ),
                 style = MaterialTheme.typography.headlineSmall,
@@ -292,6 +327,7 @@ fun AddExpenseScreen(
             FieldCard(
                 label = amountLabel,
                 confidence = amountConfidence,
+                modifier = Modifier.testTag(TAG_AMOUNT_CARD),
                 note = if (noteOwner == ReceiptField.TOTAL) note else null,
             ) {
                 // BasicTextField: süssüz yazı kutusu (çerçevesiz). Kartın kendisi çerçeveyi çiziyor.
@@ -301,7 +337,10 @@ fun AddExpenseScreen(
                 //   boşken "0,00" ipucunu, yanında da ₺ işaretini gösteriyoruz.
                 BasicTextField(
                     value = amountText,
-                    onValueChange = { amountText = it },
+                    onValueChange = {
+                        amountText = it
+                        markEdited(ReceiptField.TOTAL)
+                    },
                     singleLine = true,
                     // KeyboardType.Decimal: bu kutuya dokununca harfli klavye yerine rakam klavyesi açılsın.
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -312,14 +351,18 @@ fun AddExpenseScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag(TAG_AMOUNT_FIELD)
-                        .semantics { contentDescription = amountLabel }, // ekran okuyucu kutunun ne olduğunu söylesin
+                        // Ekran okuyucu: kutunun adı (contentDescription) ve güven durumu (stateDescription).
+                        .semantics {
+                            contentDescription = amountLabel
+                            stateTextOf(amountConfidence)?.let { stateDescription = it }
+                        },
                     decorationBox = { innerTextField ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             // Row içindeki Box: ipucu yazısı ile gerçek yazı üst üste durur; yazı varsa ipucu çizilmez.
                             Box {
                                 if (amountText.isEmpty()) {
                                     Text(
-                                        text = "0,00",
+                                        text = formatAmountForInput(0L), // dile göre "0,00" / "0.00"
                                         style = MaterialTheme.typography.headlineLarge.merge(AmountTextStyle),
                                         color = MaterialTheme.extraColors.text2,
                                     )
@@ -350,11 +393,15 @@ fun AddExpenseScreen(
             FieldCard(
                 label = storeLabel,
                 confidence = storeConfidence,
+                modifier = Modifier.testTag(TAG_STORE_CARD),
                 note = if (noteOwner == ReceiptField.STORE) note else null,
             ) {
                 BasicTextField(
                     value = storeName,
-                    onValueChange = { storeName = it },
+                    onValueChange = {
+                        storeName = it
+                        markEdited(ReceiptField.STORE)
+                    },
                     singleLine = true, // tek satır: Enter alt satıra geçirmez
                     textStyle = MaterialTheme.typography.titleLarge.merge(
                         TextStyle(color = MaterialTheme.colorScheme.onSurface),
@@ -363,7 +410,10 @@ fun AddExpenseScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag(TAG_STORE_FIELD)
-                        .semantics { contentDescription = storeLabel },
+                        .semantics {
+                            contentDescription = storeLabel
+                            stateTextOf(storeConfidence)?.let { stateDescription = it }
+                        },
                 )
             }
 
@@ -371,6 +421,7 @@ fun AddExpenseScreen(
             FieldCard(
                 label = stringResource(R.string.add_expense_date_label), // "Tarih"
                 confidence = dateConfidence,
+                modifier = Modifier.testTag(TAG_DATE_CARD),
                 note = if (noteOwner == ReceiptField.DATE) note else null,
                 onClick = { showDatePicker = true },
             ) {
@@ -418,7 +469,11 @@ fun AddExpenseScreen(
                 recent = recentCategories,
                 categoryUncertain = categoryConfidence == FieldConfidence.CHECK,
                 categoryNote = if (noteOwner == ReceiptField.CATEGORY) note else null,
-                onSelect = { selectedCategory = it },
+                onSelect = {
+                    selectedCategory = it
+                    markEdited(ReceiptField.CATEGORY)
+                },
+                modifier = Modifier.testTag(TAG_CATEGORY_CARD),
             )
         }
 
@@ -479,6 +534,8 @@ fun AddExpenseScreen(
                         datePickerState.selectedDateMillis?.let {
                             dateEpochDay = utcMillisToLocalDate(it).toEpochDay()
                         }
+                        // "Tamam"a basmak = kullanıcı tarihe baktı ve onayladı (aynı gün kalsa bile): sarı etiket kalkar.
+                        markEdited(ReceiptField.DATE)
                         showDatePicker = false
                     },
                 ) { Text(stringResource(R.string.date_picker_ok)) }

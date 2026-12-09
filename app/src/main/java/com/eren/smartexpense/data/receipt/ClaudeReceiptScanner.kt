@@ -17,6 +17,7 @@
  *   - data/receipt/ReceiptParser.kt   -> parseReceiptJson: Claude'un JSON metnini ScannedReceipt'e çevirir
  *   - data/receipt/ScannedReceipt.kt  -> döndürdüğü paket
  *   - data/model/Category.kt          -> şemadaki izin verilen kategori listesi (Category.entries)
+ *   - ui/util/Formatters.kt           -> appLocale(): uncertaintyNote'un hangi dilde yazılacağını söylemek için
  *   - Anthropic Java SDK              -> API isteği (com.anthropic.*)
  *
  * Bu dosyayı kullananlar:
@@ -42,9 +43,11 @@ import com.anthropic.models.messages.OutputConfig
 import com.anthropic.models.messages.StopReason
 import com.anthropic.models.messages.TextBlockParam
 import com.eren.smartexpense.data.model.Category
+import com.eren.smartexpense.ui.util.appLocale
 import java.time.Duration
 import java.time.LocalDate
 import java.util.Base64
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -139,7 +142,10 @@ class ClaudeReceiptScanner(private val apiKey: String) : ReceiptScanner {
     // Claude'a ne istediğimizi anlatan Türkçe talimat. Kategori listesi koddan gelir: yeni kategori
     // eklenince talimat ve şema kendiliğinden güncellenir.
     // internal: aynı modülde (testlerde) görünür, dışarıya kapalı. Test talimatın güven kısmını kontrol ediyor.
-    internal fun buildInstruction(): String {
+    // locale: uygulamanın metin dili (varsayılan appLocale()). uncertaintyNote kullanıcıya gösterildiği için
+    // Claude'dan o dilde yazmasını isteriz; ad İngilizce yazılır ("Turkish", "English") çünkü modelin en iyi anladığı budur.
+    internal fun buildInstruction(locale: Locale = appLocale()): String {
+        val noteLanguage = locale.getDisplayLanguage(Locale.ENGLISH)
         val categories = Category.entries.joinToString(", ") { it.name }
         return "Bu bir market/alışveriş fişi fotoğrafı. Şu bilgileri oku: " +
             "storeName (mağaza adı), total (toplam tutar), date (tarih), category (kategori). " +
@@ -150,8 +156,8 @@ class ClaudeReceiptScanner(private val apiKey: String) : ReceiptScanner {
             "Okuyamadığın her alan için null ver. " +
             "Bir alanı tahmin ettiysen ya da fişteki yazı net değilse, o alanın adını (storeName, total, date, category) " +
             "uncertainFields listesine yaz; emin olduğun alanları yazma. " +
-            "uncertainFields boş değilse uncertaintyNote alanına nedeni tek kısa Türkçe cümleyle yaz " +
-            "(örnek: \"Fişteki tarih bulanık, ayı tahmin ettim.\"); liste boşsa uncertaintyNote null olsun. " +
+            "uncertainFields boş değilse uncertaintyNote alanına nedeni tek kısa cümleyle yaz; cümlenin dili: $noteLanguage " +
+            "(örnek, Türkçe için: \"Fişteki tarih bulanık, ayı tahmin ettim.\"); liste boşsa uncertaintyNote null olsun. " +
             "Kategoriyi şu listeden seç: $categories."
     }
 

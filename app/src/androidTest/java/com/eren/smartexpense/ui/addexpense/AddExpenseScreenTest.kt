@@ -10,6 +10,7 @@
  *       düzenleme, fişten gelen değerle ezilmez
  *     - Fiş okunurken kullanıcı mağaza adını yazdıysa sonuç onu ezmez; boş kalan tutar yine dolar
  *     - Güven seviyeleri: tarihi şüpheli fişte "Kontrol et" + neden yazısı görünür, diğer alanlarda "Emin" görünür
+ *     - Bir alan düzeltilince (tarih onayı, tutar yazma) o alanın güven etiketi kalkar
  *     - Elle girişte banner, "Emin" ve "Kontrol et" yoktur
  *     - Kaydet: fişten gelen harcama fromReceipt = true ile kaydedilir; elle girilen false; düzenlemede eski değer korunur
  *     - "Vazgeç" onCancel'ı çağırır; "Diğer ▾" menüsü kalan kategorileri açar
@@ -37,10 +38,13 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -74,7 +78,7 @@ class AddExpenseScreenTest {
     // Neden createAndroidComposeRule<ComponentActivity>() ve composeRule.activity: beklenen metinleri ekranı
     // çizen Activity'den okuyoruz. Uygulama içi dil (ör. Türkçe) bu Activity'ye uygulanır; targetContext ise
     // telefonun dilini (ör. İngilizce) kullanır. targetContext'ten okusaydık ekran "Vazgeç" yazarken test
-    // "Cancel" arardı ve test, kod doğruken kırmızı olurdu.
+    // "Cancel" arardı ve test, kod doğruyken kırmızı olurdu.
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -171,17 +175,51 @@ class AddExpenseScreenTest {
         uncertaintyNote = "Fişteki tarih bulanık, ayı tahmin ettim.",
     )
 
+    // Bir kartın içinde (testTag ile bulunan) şu yazı var mı? useUnmergedTree: kartın içindeki ayrı Text'lere de bakar.
+    private fun assertCardHas(tag: String, text: String) {
+        composeRule.onNodeWithTag(tag, useUnmergedTree = true).assert(hasAnyDescendant(hasText(text)))
+    }
+
+    private fun assertCardLacks(tag: String, text: String) {
+        composeRule.onNodeWithTag(tag, useUnmergedTree = true).assert(!hasAnyDescendant(hasText(text)))
+    }
+
     @Test
     fun uncertain_date_shows_check_label_and_note_while_certain_fields_show_sure() {
         showForm(ReceiptScanState.Success(uncertainDateReceipt))
-        // Tek sarı kart (tarih): "Kontrol et" bir kez, neden yazısı görünür.
-        composeRule.onAllNodesWithText(context.getString(R.string.form_check)).assertCountEquals(1)
-        composeRule.onNodeWithText("Fişteki tarih bulanık, ayı tahmin ettim.").assertIsDisplayed()
-        // Emin olunan iki kart (tutar ve mağaza): "Emin" iki kez (kategori çipleri etiket taşımaz).
-        composeRule.onAllNodesWithText(context.getString(R.string.form_confident)).assertCountEquals(2)
+        val sure = context.getString(R.string.form_confident)
+        val check = context.getString(R.string.form_check)
+        // Tarih kartı sarı: "Kontrol et" ve neden yazısı o kartın içinde.
+        assertCardHas(TAG_DATE_CARD, check)
+        assertCardHas(TAG_DATE_CARD, "Fişteki tarih bulanık, ayı tahmin ettim.")
+        assertCardLacks(TAG_DATE_CARD, sure)
+        // Tutar ve mağaza kartları emin.
+        assertCardHas(TAG_AMOUNT_CARD, sure)
+        assertCardLacks(TAG_AMOUNT_CARD, check)
+        assertCardHas(TAG_STORE_CARD, sure)
+        assertCardLacks(TAG_STORE_CARD, check)
         // Banner ve alt uyarı görünür.
         composeRule.onNodeWithText(context.getString(R.string.form_banner_body)).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.form_ai_disclaimer)).assertIsDisplayed()
+    }
+
+    @Test
+    fun editing_the_date_clears_its_check_label() {
+        showForm(ReceiptScanState.Success(uncertainDateReceipt))
+        assertCardHas(TAG_DATE_CARD, context.getString(R.string.form_check))
+        // Tarih kartına dokun, takvimde "Tamam"a bas: kullanıcı tarihi onayladı, sarı etiket ve neden kalkar.
+        composeRule.onNodeWithText(formatFullDate(LocalDate.of(2026, 12, 3))).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.date_picker_ok)).performClick()
+        assertCardLacks(TAG_DATE_CARD, context.getString(R.string.form_check))
+        composeRule.onNodeWithText("Fişteki tarih bulanık, ayı tahmin ettim.").assertDoesNotExist()
+    }
+
+    @Test
+    fun editing_the_amount_clears_its_sure_label() {
+        showForm(ReceiptScanState.Success(receipt))
+        assertCardHas(TAG_AMOUNT_CARD, context.getString(R.string.form_confident))
+        composeRule.onNodeWithTag(TAG_AMOUNT_FIELD).performTextReplacement("300,00")
+        assertCardLacks(TAG_AMOUNT_CARD, context.getString(R.string.form_confident))
     }
 
     @Test
@@ -194,7 +232,7 @@ class AddExpenseScreenTest {
     @Test
     fun manual_mode_has_no_banner_and_no_confidence_labels() {
         showForm(ReceiptScanState.Idle)
-        composeRule.onNodeWithText(context.getString(R.string.add_expense_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.form_title_add)).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.form_banner_body)).assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.form_ai_disclaimer)).assertDoesNotExist()
         composeRule.onAllNodesWithText(context.getString(R.string.form_confident)).assertCountEquals(0)
@@ -266,8 +304,9 @@ class AddExpenseScreenTest {
         )
         showRoute(existing = existing, scanState = ReceiptScanState.Idle, onSave = { saved = it })
         // Düzenlemede başlık "Harcamayı düzenle", etiketler yok.
-        composeRule.onNodeWithText(context.getString(R.string.edit_expense_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.form_title_edit)).assertIsDisplayed()
         composeRule.onAllNodesWithText(context.getString(R.string.form_confident)).assertCountEquals(0)
+        composeRule.onAllNodesWithText(context.getString(R.string.form_check)).assertCountEquals(0)
         composeRule.onNodeWithText(context.getString(R.string.form_save)).performClick()
         assertEquals(7L, saved!!.id)
         assertTrue(saved!!.fromReceipt)
@@ -295,6 +334,8 @@ class AddExpenseScreenTest {
     @Test
     fun more_chip_opens_the_rest_of_the_categories() {
         showForm(ReceiptScanState.Idle)
+        // Menü kapalıyken Sağlık henüz yok (ilk 4 çip: Market, Yeme-İçme, Ulaşım, Faturalar).
+        composeRule.onNodeWithText(context.getString(Category.HEALTH.labelRes), substring = true).assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.form_category_more), substring = true).performClick()
         // Menüde çip olarak görünmeyen kategorilerden biri (Sağlık) çıkar.
         composeRule.onNodeWithText(context.getString(Category.HEALTH.labelRes), substring = true).assertIsDisplayed()

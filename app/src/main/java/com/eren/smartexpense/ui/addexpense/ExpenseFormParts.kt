@@ -28,7 +28,7 @@
 package com.eren.smartexpense.ui.addexpense
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,10 +57,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.invisibleToUser
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eren.smartexpense.R
@@ -100,7 +103,7 @@ internal fun ScanBanner(modifier: Modifier = Modifier) {
             }
             Column {
                 Text(
-                    text = "✨ " + stringResource(R.string.form_banner_title),
+                    text = stringResource(R.string.form_banner_title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -130,42 +133,49 @@ internal fun FieldCard(
 ) {
     val isCheck = confidence == FieldConfidence.CHECK
     val extra = MaterialTheme.extraColors
-    Surface(
-        // let: onClick varsa modifier'a clickable ekler, yoksa olduğu gibi bırakır. Role.Button ekran okuyucuya "düğme" der.
-        modifier = modifier
-            .fillMaxWidth()
-            .let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it },
-        shape = RoundedCornerShape(20.dp),
-        color = if (isCheck) extra.warnContainer else MaterialTheme.colorScheme.surface,
-        // Sarı kartta çerçeve daha kalın ve sarı; normal kartta ince gri çerçeve.
-        border = if (isCheck) BorderStroke(2.dp, extra.warnBorder)
-        else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    val shape = RoundedCornerShape(20.dp)
+    val color = if (isCheck) extra.warnContainer else MaterialTheme.colorScheme.surface
+    // Sarı kartta çerçeve daha kalın ve sarı; normal kartta ince gri çerçeve.
+    val border = if (isCheck) BorderStroke(2.dp, extra.warnBorder)
+    else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+
+    // Yazı kutulu kartlarda (onClick yok) başlığı ve etiketi ekran okuyucuya KUTUNUN kendisi söyler
+    // (contentDescription = başlık, stateDescription = güven; AddExpenseScreen'de). Burada tekrar okunmasın diye
+    // invisibleToUser: "ekran okuyucudan gizle ama ekranda göster". Tarih kartı tek bir düğme olduğu için
+    // orada her şey okunur.
+    val hideFromReader = onClick == null
+    val readerModifier = if (hideFromReader) Modifier.semantics { invisibleToUser() } else Modifier
+
+    // Kartın içi: üstte başlık; altta değer satırı (solda değer, sağda güven etiketi); en altta neden yazısı.
+    val body: @Composable () -> Unit = {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (isCheck) extra.warn else extra.text2,
+                modifier = readerModifier,
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (isCheck) extra.warn else extra.text2,
-                    modifier = Modifier.weight(1f), // etiket kalan yeri doldurur; güven etiketi sağa yaslanır
-                )
+                // weight(1f): değer kalan yeri doldurur; güven etiketi sağa yaslanır.
+                Column(modifier = Modifier.weight(1f)) { content() }
                 when (confidence) {
                     FieldConfidence.SURE -> Text(
                         text = stringResource(R.string.form_confident),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = extra.down, // yeşil: "harcama azaldı" rengi burada "emin" anlamında da kullanılıyor
+                        modifier = readerModifier.padding(start = 8.dp),
                     )
                     FieldConfidence.CHECK -> Text(
                         text = stringResource(R.string.form_check),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = extra.warn,
+                        modifier = readerModifier.padding(start = 8.dp),
                     )
                     FieldConfidence.NONE -> Unit
                 }
             }
-            content()
             if (isCheck && note != null) {
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -175,6 +185,21 @@ internal fun FieldCard(
                 )
             }
         }
+    }
+
+    // Surface(onClick = ...) sürümü: dokunma dalgası (ripple) kartın yuvarlak şeklini izler.
+    // (clickable ile dalga dikdörtgen taşardı.) Role.Button'ı bu sürüm kendisi ekler.
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            modifier = modifier.fillMaxWidth(),
+            shape = shape,
+            color = color,
+            border = border,
+            content = body,
+        )
+    } else {
+        Surface(modifier = modifier.fillMaxWidth(), shape = shape, color = color, border = border, content = body)
     }
 }
 
@@ -202,7 +227,7 @@ internal fun categoryChipOrder(
     return result
 }
 
-// "Kategori" başlığı + çipler. Seçili çipte ✓ görünür.
+// "Kategori" başlığı + çipler. Seçili çipte ✓ görünür (✓ süstür, ekran okuyucudan gizlenir).
 // Başlığın yanında: fiş bir kategori önerdiyse "✨ önerilen"; kategori şüpheliyse sağda "⚠ Kontrol et".
 // categoryNote: şüpheli kategorinin nedeni (yoksa null).
 @OptIn(ExperimentalLayoutApi::class) // FlowRow henüz "deneysel" işaretli; bilerek kullanıyoruz.
@@ -226,13 +251,16 @@ internal fun CategoryPicker(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(R.string.add_expense_category_label), // "Kategori"
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.labelLarge, // alan kartlarının başlıklarıyla aynı stil
+                color = extra.text2,
             )
             if (suggested != null) {
                 Text(
-                    text = "  · " + stringResource(R.string.form_category_suggested), // "✨ önerilen"
+                    // "· ✨ önerilen": ayraç ve ✨ metnin kendisinde (strings_form.xml), kodda yapıştırma yok.
+                    text = stringResource(R.string.form_category_suggested),
                     style = MaterialTheme.typography.labelLarge,
                     color = extra.ai,
+                    modifier = Modifier.padding(start = 6.dp),
                 )
             }
             Spacer(Modifier.weight(1f))
@@ -258,11 +286,14 @@ internal fun CategoryPicker(
                     selected = isSelected,
                     onClick = { onSelect(category) },
                     leadingIcon = { Text(category.emoji()) },
-                    // Row içinde iki Text: ad ve (seçiliyse) ✓. Ekran okuyucu seçili durumunu FilterChip'ten zaten söyler.
+                    // Row içinde iki Text: ad ve (seçiliyse) ✓. Ekran okuyucu seçili durumunu FilterChip'ten zaten
+                    // söylüyor; ✓ sadece süs olduğu için clearAndSetSemantics ile okuyucudan gizli ("seçili, tik" denmesin).
                     label = {
                         Row {
                             Text(stringResource(category.labelRes))
-                            if (isSelected) Text(" ✓")
+                            if (isSelected) {
+                                Text(stringResource(R.string.form_check_mark), modifier = Modifier.clearAndSetSemantics { })
+                            }
                         }
                     },
                 )
@@ -272,12 +303,20 @@ internal fun CategoryPicker(
                 Box {
                     // Seçili kategori "Diğer" ise ve ayrı bir çipi yoksa bu çip seçili görünür.
                     val otherIsSelected = selected == Category.OTHER && Category.OTHER !in shown
+                    // contentDescription: ekran okuyucu "Diğer aşağı üçgen" demesin, "Diğer kategoriler" desin.
+                    val moreDescription = stringResource(R.string.form_category_more_description)
                     FilterChip(
                         selected = otherIsSelected,
                         onClick = { menuOpen = true },
+                        modifier = Modifier.semantics { contentDescription = moreDescription },
                         label = {
                             Row {
-                                if (otherIsSelected) Text("✓ ")
+                                if (otherIsSelected) {
+                                    Text(
+                                        stringResource(R.string.form_check_mark_leading),
+                                        modifier = Modifier.clearAndSetSemantics { },
+                                    )
+                                }
                                 Text(stringResource(R.string.form_category_more))
                             }
                         },
@@ -309,7 +348,7 @@ internal fun FormBottomBar(
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.background) {
+    Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Column(
@@ -321,6 +360,8 @@ internal fun FormBottomBar(
                         text = stringResource(R.string.form_ai_disclaimer),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.extraColors.text2,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
