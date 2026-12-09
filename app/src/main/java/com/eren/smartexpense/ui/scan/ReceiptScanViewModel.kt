@@ -5,6 +5,8 @@
  *   Seçilen fiş fotoğrafının Uri'sini alır; ImageLoader ile küçültülmüş JPEG'e çevirir, ReceiptScanner
  *   (Claude) ile okutur ve sonucu ReceiptScanState olarak yayınlar (Idle -> Loading -> Success/Error).
  *   scanErrorMessage: bir hatayı kullanıcıya gösterilecek Türkçe mesajın (string kaynağı) numarasına çevirir.
+ *   scanErrorKind: bir hatayı türüne (ScanErrorKind) çevirir; hata alt sayfası (ScanErrorSheet) buna göre çizilir.
+ *   lastUri: en son taranan fotoğrafın adresi ("Sonra oku" denince bu adres ayarlara kaydedilir).
  *
  * Ne işe yarar:
  *   Ekranlar ile tarayıcı arasındaki köprü (MVVM'deki ViewModel). Ekran sadece "şu fotoğrafı tara" der
@@ -15,13 +17,14 @@
  *   - data/receipt/ReceiptScanner.kt     -> fotoğrafı okutan sözleşme + hata türleri
  *   - data/receipt/ImageLoader.kt        -> Uri'den JPEG baytlarını çıkarır
  *   - data/receipt/ScannedReceipt.kt     -> okunan bilgiler (Success içinde)
- *   - ui/scan/ReceiptScanState.kt        -> yayınlanan durumlar
+ *   - ui/scan/ReceiptScanState.kt        -> yayınlanan durumlar ve ScanErrorKind
  *   - SmartExpenseApplication.kt         -> Factory, scanner ve imageLoader'ı AppContainer'dan alıyor
  *   - res/values/strings.xml             -> hata mesajları (scan_error_*)
  *
  * Bu dosyayı kullanan(lar):
  *   - ui/scan/ScanErrorMessageTest.kt (test) -> scanErrorMessage'ı kontrol eder
- *   - MainActivity.kt -> viewModel(factory = ReceiptScanViewModel.Factory) ile alır; scan'i çağırır, state'i forma verir
+ *   - MainActivity.kt -> viewModel(factory = ReceiptScanViewModel.Factory) ile alır; scan'i çağırır, state'i forma verir,
+ *                        "Sonra oku"da lastUri'yi SettingsRepository.setPendingReceipt'e verir
  *   - ui/ask/AskViewModel.kt -> scanErrorMessage: geçersiz anahtar hatasının mesajını buradan alır
  */
 package com.eren.smartexpense.ui.scan
@@ -67,6 +70,20 @@ fun scanErrorMessage(error: Throwable): Int =
         R.string.scan_error_unreadable
     }
 
+// Hata -> tür eşlemesi. scanErrorMessage ile aynı kalıp ve aynı kural: bizim türümüz olmayan her hata
+// "okunamadı" sayılır (UNREADABLE).
+fun scanErrorKind(error: Throwable): ScanErrorKind =
+    if (error is ReceiptScanException) {
+        when (error) {
+            is ReceiptScanException.NoApiKey -> ScanErrorKind.NO_API_KEY
+            is ReceiptScanException.InvalidKey -> ScanErrorKind.INVALID_KEY
+            is ReceiptScanException.Network -> ScanErrorKind.NETWORK
+            is ReceiptScanException.Unreadable -> ScanErrorKind.UNREADABLE
+        }
+    } else {
+        ScanErrorKind.UNREADABLE
+    }
+
 class ReceiptScanViewModel(
     private val scanner: ReceiptScanner,
     private val imageLoader: ImageLoader,
@@ -84,11 +101,18 @@ class ReceiptScanViewModel(
     // iki tarama başlarsa yavaş kalan ilki ikincinin sonucunu ezmesin.
     private var scanJob: Job? = null
 
+    // En son taranmaya başlanan fotoğrafın adresi. "private set": dışarıdan okunur, sadece bu sınıf değiştirir.
+    // İnternet yokken "Sonra oku" denirse MainActivity bu adresi ayarlara kaydeder, sonra tekrar okutur.
+    // ViewModel'de durduğu için telefon döndürülünce kaybolmaz.
+    var lastUri: Uri? = null
+        private set
+
     // Fotoğrafı okutmaya başlar. Sonuç state'e yazılır; fonksiyon hemen döner.
     fun scan(uri: Uri) {
         // Loading'i coroutine başlamadan, burada ayarlıyoruz: ekran bir sonraki karede
         // "okunuyor" görsün, arada Idle görünüp titremesin.
         _state.value = ReceiptScanState.Loading
+        lastUri = uri
 
         // Önceki iş hâlâ sürüyorsa iptal et; sadece en yeni tarama sonuç yazabilsin.
         scanJob?.cancel()
@@ -105,7 +129,7 @@ class ReceiptScanViewModel(
                 // Yutarsak iptal sistemi bozulur; bu yüzden aynen yukarı fırlatıyoruz.
                 throw e
             } catch (e: Exception) {
-                _state.value = ReceiptScanState.Error(scanErrorMessage(e))
+                _state.value = ReceiptScanState.Error(scanErrorMessage(e), scanErrorKind(e))
             }
         }
     }

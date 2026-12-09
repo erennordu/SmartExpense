@@ -20,6 +20,7 @@
  * Bu dosyayı kullananlar:
  *   - data/local/ExpenseDatabase.kt     -> expenseDao() fonksiyonuyla bu DAO'yu verir
  *   - data/ExpenseRepository.kt         -> bütün okuma/yazma işlerini bu DAO üzerinden yapar
+ *                                          (addExpense ve restoreExpense ikisi de insert'i kullanır)
  *   - androidTest/.../ExpenseDaoTest.kt -> emülatörde çalışan testler
  */
 package com.eren.smartexpense.data.local
@@ -52,7 +53,9 @@ interface ExpenseDao {
     // @Insert: "bu nesneyi tabloya ekle". SQL'ini Room kendisi yazar.
     // suspend: diske yazmak zaman alabilir. suspend fonksiyon, ekranı dondurmadan beklemeyi sağlar ve
     //   sadece bir coroutine içinden çağrılabilir (ViewModel'de viewModelScope.launch ile).
-    // Long dönüş: Room'un yeni satıra verdiği id (autoGenerate). Şimdilik sadece testte kullanılıyor.
+    // Long dönüş: Room'un yeni satıra verdiği id (autoGenerate). ExpenseRepository.addExpense bunu döndürür
+    // ("GERİ AL" denince silinecek satırı bilmek için). id 0 değilse Room o id'yi aynen kullanır
+    // (ExpenseRepository.restoreExpense silinen harcamayı böyle eski id'siyle geri koyar).
     @Insert
     suspend fun insert(expense: Expense): Long
 
@@ -64,7 +67,7 @@ interface ExpenseDao {
 
     // @Update: "bu harcamanın kayıtlı halini verdiğim yeni değerlerle değiştir".
     // delete gibi satırı id'ye bakarak bulur, diğer bütün sütunları yeni değerlerle yazar:
-    //   UPDATE expenses SET storeName = ?, amountInKurus = ?, date = ?, category = ?, note = ? WHERE id = ?
+    //   UPDATE expenses SET storeName = ?, amountInKurus = ?, date = ?, category = ?, note = ?, fromReceipt = ? WHERE id = ?
     // Bu yüzden verilen Expense'in id'si eskisiyle AYNI olmalı (id = 0 verilirse hiçbir satır bulunmaz,
     // hata da verilmez; sessizce hiçbir şey olmaz).
     @Update

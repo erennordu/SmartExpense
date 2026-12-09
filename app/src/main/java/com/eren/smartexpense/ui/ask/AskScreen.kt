@@ -29,7 +29,7 @@
  *   - material-icons-core    -> geri oku ve gönder ikonu (Icons.AutoMirrored.Filled...)
  *
  * Bu dosyayı kullananlar:
- *   - MainActivity.kt -> "ask" adresinde çizer; onAsk = askViewModel::ask, onBack = popBackStack
+ *   - ui/ask/AskRoute.kt -> "ask" sekmesinde çizer; onAsk = askViewModel::ask, onBack = sistemin geri tuşu (ana sayfaya döner)
  *   - androidTest/.../ui/ask/AskScreenTest.kt -> ekranı sahte paketlerle dener
  */
 package com.eren.smartexpense.ui.ask

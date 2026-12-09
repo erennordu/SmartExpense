@@ -28,23 +28,22 @@
  * Kullandığı dosyalar:
  *   - ui/summary/SummaryViewModel.kt -> SummaryUiState (ekrana gelen paket)
  *   - ui/summary/MonthlySummary.kt   -> CategoryTotal / MonthlySummary tipleri
- *   - ui/summary/CategoryColors.kt   -> categoryColor: dilim ve nokta renkleri
+ *   - ui/components/CategoryVisuals.kt -> categoryColor: dilim ve nokta renkleri
  *   - data/model/Category.kt         -> category.labelRes (kategori adı)
- *   - ui/theme/Color.kt              -> SavingsGreenLight / SavingsGreenDark: "harcama azaldı" yeşili
+ *   - ui/theme/Theme.kt              -> MaterialTheme.extraColors.up / down: "harcama arttı" kırmızısı, "azaldı" yeşili
  *   - ui/util/Formatters.kt          -> formatAmount (para), formatMonthYear (ay başlığı),
  *                                       formatDifference (işaretli fark)
  *   - res/values/strings.xml         -> summary_... yazıları
  *   - material-icons-core            -> geri ve ok ikonları (Icons.AutoMirrored.Filled...)
  *
  * Bu dosyayı kullananlar:
- *   - MainActivity.kt -> "summary" adresinde çizer; onBack = popBackStack
+ *   - ui/summary/AnalysisRoute.kt -> "analysis" sekmesinde çizer; onBack = sistemin geri tuşu (ana sayfaya döner)
  *   - androidTest/.../ui/summary/SummaryScreenTest.kt -> ekranı sahte paketlerle dener
  */
 package com.eren.smartexpense.ui.summary
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,8 +80,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.eren.smartexpense.R
-import com.eren.smartexpense.ui.theme.SavingsGreenDark
-import com.eren.smartexpense.ui.theme.SavingsGreenLight
+import com.eren.smartexpense.ui.components.categoryColor
+import com.eren.smartexpense.ui.theme.extraColors
 import com.eren.smartexpense.ui.util.formatDifference
 import com.eren.smartexpense.ui.util.formatAmount
 import com.eren.smartexpense.ui.util.formatMonthYear
@@ -335,12 +334,11 @@ private fun differenceText(differenceInKurus: Long): String {
     }
 }
 
-// Farkın rengi: harcama artışı kötü haber (kırmızı = error), azalışı iyi haber (yeşil), değişmeme nötr.
-// isSystemInDarkTheme(): telefon şu an koyu temada mı? Yeşilin iki tonu var (Color.kt): koyu zeminde
-// açık yeşil, açık zeminde koyu yeşil okunur; hangisini kullanacağımızı buna bakarak seçiyoruz.
+// Farkın rengi: harcama artışı kötü haber (kırmızı = extraColors.up), azalışı iyi haber
+// (yeşil = extraColors.down), değişmeme nötr. Açık/koyu tema tonlarını tema kendisi seçiyor (Theme.kt).
 @Composable
 private fun differenceColor(differenceInKurus: Long): Color = when {
-    differenceInKurus > 0 -> MaterialTheme.colorScheme.error
-    differenceInKurus < 0 -> if (isSystemInDarkTheme()) SavingsGreenDark else SavingsGreenLight
+    differenceInKurus > 0 -> MaterialTheme.extraColors.up
+    differenceInKurus < 0 -> MaterialTheme.extraColors.down
     else -> MaterialTheme.colorScheme.onSurfaceVariant
 }

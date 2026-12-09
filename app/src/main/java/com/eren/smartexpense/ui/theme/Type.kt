@@ -4,6 +4,7 @@
  * Ne yapar:
  *   Uygulamadaki yazı stillerini (boyut, kalınlık, satır aralığı) tanımlar: Typography.
  *   Bu dosya da projeyle birlikte Android Studio şablonundan hazır geldi.
+ *   AmountTextStyle: tutarlar için "eşit genişlikli rakam" (tabular digits) ayarı.
  *
  * Ne işe yarar:
  *   UI katmanının görünüşünün bir parçası. Ekranlarda MaterialTheme.typography.headlineMedium,
@@ -15,6 +16,7 @@
  *
  * Bu dosyayı kullanan:
  *   - ui/theme/Theme.kt -> Typography'yi MaterialTheme'e veriyor
+ *   - ui/components/AmountText.kt -> AmountTextStyle'ı her tutar yazısının stiline ekler (merge)
  *   - Dolaylı olarak (MaterialTheme.typography.xxx ile):
  *       ui/home/HomeScreen.kt, ui/addexpense/AddExpenseScreen.kt
  */
@@ -39,3 +41,10 @@ val Typography = Typography(
         letterSpacing = 0.5.sp           // harfler arası boşluk
     )
 )
+
+// Tutar yazılarının ek stili. fontFeatureSettings: yazı tipinin isteğe bağlı özelliklerini açar.
+// "tnum" (tabular numbers): her rakam AYNI genişlikte çizilir. Normalde "1" dar, "8" geniştir; alt alta
+// duran tutarlarda basamaklar kayar ve karşılaştırmak zorlaşır. tnum ile virgüller ve basamaklar hizalanır.
+// Tek başına bir stil değil, bir "ek": AmountText bunu verilen stille birleştirir
+// (style.merge(AmountTextStyle): boyut ve kalınlık verilen stilden, rakam ayarı buradan gelir).
+val AmountTextStyle = TextStyle(fontFeatureSettings = "tnum")

@@ -22,11 +22,11 @@
  *   - kotlinx-coroutines (lifecycle kütüphaneleriyle birlikte gelir) -> launch, map, stateIn
  *
  * Bu dosyayı kullanan:
- *   - MainActivity.kt -> viewModel(factory = HomeViewModel.Factory) ile bu sınıfı istiyor,
+ *   - ui/home/HomeRoute.kt -> viewModel(factory = HomeViewModel.Factory) ile bu sınıfı istiyor,
  *                        uiState'i dinleyip HomeScreen'e veriyor,
- *                        ekleme formundan gelen harcamayı addExpense() ile kaydediyor,
- *                        düzenleme formundan geleni updateExpense() ile güncelliyor,
  *                        ana sayfadaki silme onayında deleteExpense() çağırıyor
+ *   (Formdan gelen ekleme ve düzenleme artık MainViewModel üzerinden kaydediliyor; addExpense ve
+ *    updateExpense şu an kullanılmıyor.)
  */
 package com.eren.smartexpense.ui.home
 
@@ -53,7 +53,7 @@ class HomeViewModel(private val repository: ExpenseRepository) : ViewModel() {
     //   repository.expenses  -> veritabanından gelen canlı liste akışı (Flow<List<Expense>>)
     //   .map { ... }          -> akıştan gelen HER yeni listeyi bir HomeUiState paketine çevir
     //   .stateIn(...)         -> bu akışı StateFlow'a çevir (her zaman bir "şu anki değeri" olan akış),
-    //                            böylece MainActivity collectAsStateWithLifecycle ile dinleyebiliyor
+    //                            böylece HomeRoute collectAsStateWithLifecycle ile dinleyebiliyor
     //
     // Listeyi biz elle değiştirmiyoruz (MutableStateFlow yok): tek doğru kaynak veritabanı.
     // Veritabanı değişince Room yeni listeyi gönderiyor, map yeni paketi yapıyor, ekran yeniden çiziliyor.

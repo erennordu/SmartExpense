@@ -2,89 +2,205 @@
  * Theme.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   SmartExpenseTheme adında bir "kap" tanımlar. İçine konan her ekran bu temanın
- *   renklerini ve yazı stillerini kullanır. Renk şemasını şöyle seçer:
- *     - Android 12+ ise: telefonun duvar kâğıdından üretilen renkler (dynamic color)
- *     - Değilse: Color.kt'deki renklerden kurulan koyu ya da açık şema
- *   Telefon koyu moddaysa koyu, değilse açık renkler kullanılır.
- *   Bu dosya Android Studio şablonundan geldi; açıklamalar sonradan eklendi.
+ *   SmartExpenseTheme adında bir "kap" tanımlar. İçine konan her ekran bu temanın renklerini ve
+ *   yazı stillerini kullanır. Telefon koyu moddaysa koyu, değilse açık HCI renkleri seçilir.
+ *   Ayrıca ExtraColors'u tanımlar: Material'ın renk şemasında karşılığı olmayan renk görevleri
+ *   (ikinci yazı, artış/azalış, uyarı, yapay zekâ). Ekranlar bunlara MaterialTheme.extraColors ile ulaşır.
  *
  * Ne işe yarar:
- *   Uygulamanın görünüşü (UI katmanı) tek bir yerden yönetiliyor. Ekranlarda renk yazmak
- *   yerine MaterialTheme.colorScheme.xxx ve MaterialTheme.typography.xxx diyoruz;
- *   doğru renk ve yazı stili buradan geliyor. Koyu tema desteği de bu sayede kendiliğinden çalışıyor.
+ *   Uygulamanın görünüşü tek bir yerden yönetiliyor. Ekranlarda renk yazmak yerine
+ *   MaterialTheme.colorScheme.xxx, MaterialTheme.extraColors.xxx ve MaterialTheme.typography.xxx diyoruz;
+ *   doğru renk buradan geliyor. Koyu tema desteği de bu sayede kendiliğinden çalışıyor.
+ *   Eskiden Android 12+ telefonlarda duvar kâğıdından renk üretiliyordu (dynamic color); HCI tasarımı
+ *   sabit marka renkleri istediği için bu kaldırıldı: uygulama her telefonda aynı görünür.
  *
  * Kullandığı dosyalar:
- *   - ui/theme/Color.kt -> Purple80, Purple40 gibi renkler
+ *   - ui/theme/Color.kt -> LightPrimary, DarkUp gibi renk jetonları
  *   - ui/theme/Type.kt  -> Typography (yazı stilleri)
  *
  * Bu dosyayı kullananlar:
  *   - MainActivity.kt                   -> bütün uygulamayı SmartExpenseTheme { } içine alıyor
- *   - ui/home/HomeScreen.kt             -> önizlemelerde (Preview) aynı temayı kullanıyor
- *   - ui/addexpense/AddExpenseScreen.kt -> önizlemelerde (Preview) aynı temayı kullanıyor
+ *   - ui/components/ChangeChip.kt        -> MaterialTheme.extraColors (ChangeChip: up/down renkleri)
+ *   - ekranların önizlemeleri (Preview) ve androidTest'teki ekran testleri -> aynı temayı kullanıyor
  */
 package com.eren.smartexpense.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 
-// Renk şeması (color scheme): Material 3'ün "hangi iş için hangi renk" tablosu.
-// primary: ana renk (butonlar, vurgular), secondary/tertiary: yardımcı renkler.
-// Burada yazmadığımız renkler (background, surface, onPrimary...) Material'ın varsayılanlarıyla gelir;
-// istersek onları da buraya ekleyip değiştirebiliriz.
-//
-// Koyu mod için şema: koyu zeminde iyi okunsun diye açık tonlar (80'ler) seçilmiş.
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+/**
+ * Material'ın renk şemasında (ColorScheme) olmayan renk görevleri.
+ *   text2                -> ikinci (soluk) yazı: açıklamalar, etiketler
+ *   up / upContainer     -> harcama ARTTI: ▲ çipinin yazısı / zemini (kırmızı)
+ *   down / downContainer -> harcama AZALDI: ▼ çipinin yazısı / zemini (yeşil)
+ *   warn / warnContainer / warnBorder -> "⚠ Kontrol et" kartı: yazı / zemin / çerçeve (sarı)
+ *   ai / aiContainer     -> yapay zekâ vurgusu (✨): yazı / zemin (mor)
+ */
+// @Immutable: Compose'a "bu nesnenin alanları hiç değişmez" sözü. Compose da bu sayede gereksiz
+// yeniden çizimleri atlayabilir.
+@Immutable
+data class ExtraColors(
+    val text2: Color,
+    val up: Color,
+    val upContainer: Color,
+    val down: Color,
+    val downContainer: Color,
+    val warn: Color,
+    val warnContainer: Color,
+    val warnBorder: Color,
+    val ai: Color,
+    val aiContainer: Color,
 )
 
-// Açık mod için şema: açık zeminde iyi okunsun diye koyu tonlar (40'lar) seçilmiş.
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
+private val LightExtraColors = ExtraColors(
+    text2 = LightText2,
+    up = LightUp,
+    upContainer = LightUpContainer,
+    down = LightDown,
+    downContainer = LightDownContainer,
+    warn = LightWarn,
+    warnContainer = LightWarnContainer,
+    warnBorder = LightWarnBorder,
+    ai = LightAi,
+    aiContainer = LightAiContainer,
 )
+
+private val DarkExtraColors = ExtraColors(
+    text2 = DarkText2,
+    up = DarkUp,
+    upContainer = DarkUpContainer,
+    down = DarkDown,
+    downContainer = DarkDownContainer,
+    warn = DarkWarn,
+    warnContainer = DarkWarnContainer,
+    warnBorder = DarkWarnBorder,
+    ai = DarkAi,
+    aiContainer = DarkAiContainer,
+)
+
+// CompositionLocal: bir değeri ekran ağacının içine "havadan" dağıtmanın yolu. Parametre olarak her
+// fonksiyona tek tek geçirmek yerine, üstte bir kez "provide" edilir (CompositionLocalProvider),
+// alttaki her Composable onu .current ile okur. MaterialTheme.colorScheme de aslında böyle çalışır.
+// staticCompositionLocalOf: değeri neredeyse hiç değişmeyenler için (tema renkleri böyle); değişirse
+// altındaki her şey baştan çizilir, ama okuyanları tek tek takip etmediği için daha ucuzdur.
+// { LightExtraColors }: hiç provide edilmemişse (ör. temasız bir test) kullanılacak varsayılan değer.
+private val LocalExtraColors = staticCompositionLocalOf { LightExtraColors }
+
+// Material şeması. Mockup'taki her CSS rengini Material'ın bir görevine eşliyoruz:
+//   background = --bg, surface = --sf, surfaceVariant = --sv, onSurface = --tx, onSurfaceVariant = --tx2
+//   outline = --ol, primary = --p, onPrimary = --onp, primaryContainer = --pc, error = --up
+// surfaceContainer* : Material 3 bileşenlerinin zeminleri (alt sayfa, pencere, menü) bunlardan gelir;
+//   kart zemini (--sf) olsun diye surface'e eşitledik. En yükseği (Highest) --sv: dolu kutular için.
+// secondaryContainer: NavigationBar'ın seçili sekme "hap"ı varsayılan olarak bu rengi kullanır -> --pc.
+// inverseSurface / inverseOnSurface / inversePrimary: Snackbar'ın zemini / yazısı / "GERİ AL" rengi
+//   (mockup'taki .snack: açık temada koyu, koyu temada açık bir şerit).
+private val LightColors = lightColorScheme(
+    primary = LightPrimary,
+    onPrimary = LightOnPrimary,
+    primaryContainer = LightPrimaryContainer,
+    onPrimaryContainer = LightPrimary,
+    secondary = LightPrimary,
+    onSecondary = LightOnPrimary,
+    secondaryContainer = LightPrimaryContainer,
+    onSecondaryContainer = LightText,
+    tertiary = LightAi,
+    tertiaryContainer = LightAiContainer,
+    onTertiaryContainer = LightText,
+    background = LightBackground,
+    onBackground = LightText,
+    surface = LightSurface,
+    onSurface = LightText,
+    surfaceVariant = LightSurfaceVariant,
+    onSurfaceVariant = LightText2,
+    surfaceContainerLowest = LightSurface,
+    surfaceContainerLow = LightSurface,
+    surfaceContainer = LightSurface,
+    surfaceContainerHigh = LightSurface,
+    surfaceContainerHighest = LightSurfaceVariant,
+    outline = LightOutline,
+    outlineVariant = LightOutline,
+    error = LightUp,
+    onError = LightOnPrimary,
+    errorContainer = LightUpContainer,
+    onErrorContainer = LightUp,
+    inverseSurface = Color(0xFF2B2D33),
+    inverseOnSurface = Color(0xFFF1F2F5),
+    inversePrimary = Color(0xFFA8C0FF),
+)
+
+private val DarkColors = darkColorScheme(
+    primary = DarkPrimary,
+    onPrimary = DarkOnPrimary,
+    primaryContainer = DarkPrimaryContainer,
+    onPrimaryContainer = DarkPrimary,
+    secondary = DarkPrimary,
+    onSecondary = DarkOnPrimary,
+    secondaryContainer = DarkPrimaryContainer,
+    onSecondaryContainer = DarkText,
+    tertiary = DarkAi,
+    tertiaryContainer = DarkAiContainer,
+    onTertiaryContainer = DarkText,
+    background = DarkBackground,
+    onBackground = DarkText,
+    surface = DarkSurface,
+    onSurface = DarkText,
+    surfaceVariant = DarkSurfaceVariant,
+    onSurfaceVariant = DarkText2,
+    surfaceContainerLowest = DarkSurface,
+    surfaceContainerLow = DarkSurface,
+    surfaceContainer = DarkSurface,
+    surfaceContainerHigh = DarkSurface,
+    surfaceContainerHighest = DarkSurfaceVariant,
+    outline = DarkOutline,
+    outlineVariant = DarkOutline,
+    error = DarkUp,
+    onError = DarkOnPrimary,
+    errorContainer = DarkUpContainer,
+    onErrorContainer = DarkUp,
+    inverseSurface = DarkText,
+    inverseOnSurface = LightText,
+    inversePrimary = LightPrimary,
+)
+
+/**
+ * Ekranların ek renklere ulaşma yolu: MaterialTheme.extraColors.up gibi.
+ * Bu bir "extension property": MaterialTheme'e dışarıdan eklenmiş bir alan. MaterialTheme'in kodunu
+ * değiştirmeden ona yeni bir şey eklemiş gibi kullanabiliyoruz.
+ * @Composable: değeri CompositionLocal'dan (.current) okuduğu için sadece Composable içinde okunabilir.
+ * @ReadOnlyComposable: "sadece okuyor, ekrana bir şey çizmiyor" demek; Compose bunu daha ucuz çalıştırır.
+ */
+val MaterialTheme.extraColors: ExtraColors
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalExtraColors.current
 
 @Composable
 fun SmartExpenseTheme(
     // Telefon koyu modda mı? Varsayılan olarak telefonun ayarına bakıyor.
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // dynamicColor: Android 12 ve üstünde renkleri kullanıcının duvar kâğıdından üretir.
-    // false yapılırsa her telefonda Color.kt'deki renkler kullanılır.
-    dynamicColor: Boolean = true,
     // content: temanın içine konan ekran. MainActivity'de { } içine yazdığımız şey buraya geliyor.
     // @Composable () -> Unit: parametre almayan, ekrana bir şey çizen fonksiyon.
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
-    // when: birden fazla koşul arasından ilk doğru olanı seçer (if-else zincirinin kısa hali).
-    val colorScheme = when {
-        // 1) Dinamik renk açıksa ve telefon Android 12 (S) veya üstüyse -> duvar kâğıdı renkleri.
-        //    Eski telefonlarda bu fonksiyonlar yok, o yüzden sürüm kontrolü şart.
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
+    // if bir ifade (değer üretir): koyu moddaysa koyu renkler, değilse açık renkler.
+    val colorScheme = if (darkTheme) DarkColors else LightColors
+    val extraColors = if (darkTheme) DarkExtraColors else LightExtraColors
 
-        // 2) Değilse, koyu moddaysa yukarıdaki koyu şema
-        darkTheme -> DarkColorScheme
-        // 3) Hiçbiri değilse açık şema
-        else -> LightColorScheme
+    // CompositionLocalProvider: içindeki her şey LocalExtraColors.current dediğinde extraColors'u alır.
+    CompositionLocalProvider(LocalExtraColors provides extraColors) {
+        // Seçilen renkleri ve yazı stillerini içerideki her şeye uygular.
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content,
+        )
     }
-
-    // Seçilen renkleri ve yazı stillerini içerideki her şeye uygular.
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
 }

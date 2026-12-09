@@ -35,13 +35,13 @@
  *   - data/SampleData.kt     -> düzenleme önizlemesindeki örnek harcama (sadece önizlemede)
  *
  * Bu dosyayı kullanan:
- *   - MainActivity.kt -> "add_expense" adresinde formu boş çizer. onSave'de harcamayı
- *                        HomeViewModel.addExpense'e verir (o da Repository üzerinden Room'a kaydettirir)
- *                        ve ana sayfaya geri döner.
- *                     -> "edit_expense/{expenseId}" adresinde expenseToEdit ile dolu çizer. onSave'de
- *                        HomeViewModel.updateExpense çağrılır ve ana sayfaya geri dönülür.
- *                     -> "add_expense" adresinde ReceiptScanViewModel'in canlı scanState'ini de verir;
- *                        düzenleme adresinde scanState verilmez (varsayılan Idle).
+ *   - ui/addexpense/ExpenseFormRoute.kt -> formu çizer; onSave'de gelen harcamaya fromReceipt'i yazıp
+ *                        MainActivity'ye verir. MainActivity:
+ *                     -> "add_expense" adresinde: MainViewModel.addExpense ile kaydeder, sekmeye döner,
+ *                        "… kaydedildi · GERİ AL" bildirimini gösterir. ReceiptScanViewModel'in canlı
+ *                        scanState'i de forma gelir.
+ *                     -> "edit_expense/{expenseId}" adresinde: expenseToEdit ile dolu çizilir; onSave'de
+ *                        MainViewModel.updateExpense çağrılır ve sekmeye geri dönülür (scanState Idle).
  */
 package com.eren.smartexpense.ui.addexpense
 

@@ -3,7 +3,7 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Bir harcamanın hangi bilgilerden oluştuğunu tarif eder: hangi mağazada, ne kadar,
- *   hangi gün, hangi kategoride ve (varsa) hangi notla. İçinde hesap ya da ekran kodu yok,
+ *   hangi gün, hangi kategoride, (varsa) hangi notla ve fişten mi okundu (fromReceipt). İçinde hesap ya da ekran kodu yok,
  *   sadece bir veri kalıbı. Room bu kalıbı veritabanında "expenses" tablosu olarak saklar.
  *
  * Ne işe yarar:
@@ -14,7 +14,7 @@
  * Kullandığı dosyalar:
  *   - data/model/Category.kt -> harcamanın kategorisi (Category tipi)
  *   - java.time.LocalDate    -> tarih tipi (Java'nın hazır sınıfı)
- *   - Room kütüphanesi       -> @Entity, @PrimaryKey etiketleri
+ *   - Room kütüphanesi       -> @Entity, @PrimaryKey, @ColumnInfo etiketleri
  *
  * Bu dosyayı kullananlar:
  *   - data/local/ExpenseDatabase.kt     -> entities = [Expense::class] ile tabloyu Room'a tanıtır
@@ -29,9 +29,14 @@
  *   - MainActivity.kt                   -> düzenlenecek harcamayı id'sine göre listede bulur
  *   - androidTest/.../ExpenseDaoTest.kt -> DAO testlerinde örnek harcamalar
  *   - data/ask/SpendingAnswer.kt        -> sorgu filtrelerini harcamaların tarih, tutar, mağaza ve kategorisine uygular
+ *   - data/local/ExpenseDatabase.kt     -> MIGRATION_1_2: fromReceipt sütununu eski veritabanına ekler
+ *   - ui/addexpense/ExpenseFormRoute.kt -> kaydederken fromReceipt'i (fiş tarandı mı) doldurur
+ *   - ui/expenses (Harcamalar)          -> fromReceipt true ise satırda "✨ fişten" yazar
+ *   - androidTest/.../MigrationTest.kt  -> eski (v1) satırın göçten sonra fromReceipt = false olduğunu dener
  */
 package com.eren.smartexpense.data.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import java.time.LocalDate
@@ -72,4 +77,14 @@ data class Expense(
 
     // String?: soru işareti "boş (null) olabilir" demek. Her harcamanın notu olmak zorunda değil.
     val note: String? = null,
+
+    // Bu harcama fiş fotoğrafından mı okundu (true) yoksa elle mi girildi (false)?
+    // Harcamalar listesi buna bakıp satıra "✨ fişten" yazar.
+    // Bu alan sonradan (veritabanı sürüm 2'de) eklendi. Eski satırlarda bu sütun yoktu;
+    // MIGRATION_1_2 (ExpenseDatabase.kt) sütunu ekler ve eski satırlara 0 (= false) yazar.
+    // @ColumnInfo(defaultValue = "0"): sütunun SQL'deki varsayılan değeri. Yeni kurulan veritabanında da
+    // göçün eklediği sütunla AYNI tanım (DEFAULT 0) olsun diye; Room açılışta ikisini karşılaştırır.
+    // Room Boolean'ı INTEGER olarak saklar: false = 0, true = 1.
+    @ColumnInfo(defaultValue = "0")
+    val fromReceipt: Boolean = false,
 )

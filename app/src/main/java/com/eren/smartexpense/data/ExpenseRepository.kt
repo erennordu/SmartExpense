@@ -4,7 +4,8 @@
  * Ne yapar:
  *   Harcama verilerinin uygulamanın geri kalanına açılan TEK kapısı:
  *     expenses        -> bütün harcamaların canlı akışı (Flow)
- *     addExpense()    -> yeni harcamayı kaydeder
+ *     addExpense()    -> yeni harcamayı kaydeder ve Room'un verdiği id'yi döndürür
+ *     restoreExpense() -> silinen harcamayı AYNI id ile geri koyar ("GERİ AL")
  *     deleteExpense() -> harcamayı siler
  *     updateExpense() -> harcamanın kayıtlı halini yeni değerlerle değiştirir
  *   Şimdilik her iş, aynı adlı DAO fonksiyonuna iletilmekten ibaret.
@@ -24,6 +25,8 @@
  *   - ui/home/HomeViewModel.kt -> listeyi buradan dinler; ekle / sil / güncelle isteklerini buraya verir
  *   - ui/summary/SummaryViewModel.kt -> expenses akışını dinler; seçili ayın özetini çıkarır
  *   - ui/ask/AskViewModel.kt -> soru sorulduğunda expenses akışından güncel listeyi okur
+ *   - MainViewModel.kt -> formdan gelen yeni harcamayı ekler (id'yi "GERİ AL" için saklar), düzenlemeyi kaydeder
+ *   - ui/expenses (Harcamalar) -> silme ve "GERİ AL" ile restoreExpense
  */
 package com.eren.smartexpense.data
 
@@ -40,8 +43,14 @@ class ExpenseRepository(private val dao: ExpenseDao) {
     val expenses: Flow<List<Expense>> = dao.getAll()
 
     // suspend: içinde suspend olan dao.insert'i çağırdığı için kendisi de suspend olmak zorunda.
-    // Aşağıdaki iki fonksiyon için de aynı sebep geçerli.
-    suspend fun addExpense(expense: Expense) {
+    // Aşağıdaki fonksiyonlar için de aynı sebep geçerli.
+    // Long dönüş: Room'un yeni satıra verdiği id. Kaydettikten sonra "GERİ AL" denirse hangi satırın
+    // silineceğini bu id'den biliriz (yeni harcama id = 0 ile gelir, gerçek id'yi Room verir).
+    suspend fun addExpense(expense: Expense): Long = dao.insert(expense)
+
+    // Silinmiş bir harcamayı ESKİ id'siyle geri koyar ("GERİ AL"). dao.insert, id 0 değilse o id'yi kullanır;
+    // böylece geri gelen harcama tarihiyle, id'siyle ve fromReceipt'iyle silinmeden önceki halinin aynısı olur.
+    suspend fun restoreExpense(expense: Expense) {
         dao.insert(expense)
     }
 

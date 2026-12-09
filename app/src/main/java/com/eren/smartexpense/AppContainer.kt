@@ -8,6 +8,7 @@
  *     receiptScanner    -> ClaudeReceiptScanner (fişi Claude'a okutur; API anahtarını BuildConfig'ten alır)
  *     imageLoader       -> ImageLoader (fiş fotoğrafını küçültüp JPEG'e çevirir)
  *     questionParser    -> ClaudeQuestionParser (yazılan soruyu Claude'a filtreli sorguya çevirtir)
+ *     settingsRepository -> SettingsRepository (bütçe, tutar gizleme gibi ayarlar; DataStore)
  *
  * Ne işe yarar:
  *   "Kim kimi oluşturuyor?" sorusunun cevabı tek yerde dursun diye. ViewModel'ler ihtiyaç
@@ -21,6 +22,7 @@
  *   - data/receipt/ClaudeReceiptScanner.kt -> API anahtarını (BuildConfig.ANTHROPIC_API_KEY) vererek oluşturur
  *   - data/receipt/ImageLoader.kt   -> Context'i vererek oluşturur
  *   - data/ask/ClaudeQuestionParser.kt -> API anahtarını vererek oluşturur
+ *   - data/settings/SettingsRepository.kt -> Context'i vererek oluşturur
  *
  * Bu dosyayı kullananlar:
  *   - SmartExpenseApplication.kt -> uygulama açılınca bir tane AppContainer oluşturur
@@ -28,6 +30,7 @@
  *   - ui/summary/SummaryViewModel.kt -> Factory içinde application.container.expenseRepository'yi alır
  *   - ui/scan/ReceiptScanViewModel.kt -> Factory içinde receiptScanner ve imageLoader'ı alır
  *   - ui/ask/AskViewModel.kt -> Factory içinde questionParser'ı ve expenseRepository.expenses akışını alır
+ *   - MainViewModel.kt -> Factory içinde expenseRepository ve settingsRepository'yi alır
  */
 package com.eren.smartexpense
 
@@ -39,6 +42,7 @@ import com.eren.smartexpense.data.local.ExpenseDatabase
 import com.eren.smartexpense.data.receipt.ClaudeReceiptScanner
 import com.eren.smartexpense.data.receipt.ImageLoader
 import com.eren.smartexpense.data.receipt.ReceiptScanner
+import com.eren.smartexpense.data.settings.SettingsRepository
 
 // context: Android'in "bağlam" nesnesi. Veritabanı dosyasının telefonda nereye yazılacağını bilmek için gerekli.
 class AppContainer(context: Context) {
@@ -70,5 +74,11 @@ class AppContainer(context: Context) {
     // Aynı API anahtarı kullanılır; boşsa parse NoApiKey fırlatır.
     val questionParser: QuestionParser by lazy {
         ClaudeQuestionParser(BuildConfig.ANTHROPIC_API_KEY)
+    }
+
+    // Ayarlar deposu (DataStore). Diğerleri gibi by lazy: ilk istendiğinde bir kez oluşur, herkes aynısını alır.
+    // (Ayar dosyasının kendisi SettingsRepository.kt'deki Context.settingsDataStore'da zaten tek kopya.)
+    val settingsRepository: SettingsRepository by lazy {
+        SettingsRepository(context)
     }
 }

@@ -10,7 +10,7 @@
  * Ne işe yarar:
  *   Kullanıcının uygulamayı açınca gördüğü ilk ekran (MVVM'deki "UI" katmanı). Sadece çizer:
  *   hesap yapmaz, silmez, gezinmez, verinin nereden geldiğini bilmez. Liste ve toplam HomeViewModel'de
- *   hazırlanıp HomeUiState paketi içinde MainActivity üzerinden gelir.
+ *   hazırlanıp HomeUiState paketi içinde HomeRoute üzerinden gelir.
  *   Bu sayede aynı ekranı sahte veriyle (Preview) de gerçek veriyle de kullanabiliyoruz.
  *
  * İçindeki parçalar:
@@ -31,9 +31,10 @@
  *   - data/SampleData.kt      -> örnek liste (sadece önizlemede)
  *
  * Bu dosyayı kullanan:
- *   - MainActivity.kt -> NavHost'taki "home" adresinde HomeScreen'i çiziyor,
+ *   - ui/home/HomeRoute.kt -> "home" adresinin giriş noktası; HomeScreen'i çiziyor,
  *                        onDeleteExpense'e homeViewModel.deleteExpense'i bağlıyor,
- *                        onExpenseClick'te düzenleme formunu ("edit_expense/{id}") açıyor
+ *                        onExpenseClick'te onEditExpense(id) ile MainActivity'ye haber veriyor
+ *                        (MainActivity düzenleme formunu "edit_expense/{id}" açıyor)
  *   - androidTest/.../ui/home/HomeScreenTest.kt -> "Henüz harcama yok" yazısının yükleme
  *                        sırasında görünmediğini test ediyor
  */
@@ -85,9 +86,9 @@ import com.eren.smartexpense.ui.util.formatDayMonth
 fun HomeScreen(
     uiState: HomeUiState,                // ekranın göstereceği her şey: liste + hazır toplam
     // Callback (geri çağırma): onay penceresinde "Sil"e basılınca çağrılır. Ekran harcamayı kendisi
-    // silmez, "bunu sil" diye MainActivity'ye haber verir. AddExpenseScreen'deki onSave ile aynı fikir.
+    // silmez, "bunu sil" diye HomeRoute'a haber verir. AddExpenseScreen'deki onSave ile aynı fikir.
     onDeleteExpense: (Expense) -> Unit,
-    // Bir karta dokunulunca çağrılır. Ekran formu kendisi açmaz; açma işi MainActivity'deki NavHost'ta.
+    // Bir karta dokunulunca çağrılır. Ekran formu kendisi açmaz; HomeRoute üzerinden MainActivity'deki NavHost açar.
     onExpenseClick: (Expense) -> Unit,
     modifier: Modifier = Modifier,       // çağıran yer boşluk/boyut verebilsin diye; verilmezse boş Modifier
 ) {
@@ -103,7 +104,7 @@ fun HomeScreen(
 
     // LazyColumn: kaydırılabilir liste. Sadece ekranda görünen satırları çizer.
     LazyColumn(
-        // Küçük harfli modifier: MainActivity'den gelen padding'i kullanmak için.
+        // Küçük harfli modifier: HomeRoute'dan gelen boyut ayarını kullanmak için.
         // Büyük harfli Modifier yazsaydık o boşluk kaybolur, yazılar saatin altına girerdi.
         modifier = modifier.fillMaxWidth(),
         // Listenin kenarlardan boşluğu. Altta daha fazla (88dp = "+" butonu 56dp + kenar boşluğu 16dp
@@ -150,7 +151,7 @@ fun HomeScreen(
         DeleteExpenseDialog(
             expense = expense,
             onConfirm = {
-                onDeleteExpense(expense)   // dışarıya haber ver: "bunu sil" (MainActivity -> HomeViewModel)
+                onDeleteExpense(expense)   // dışarıya haber ver: "bunu sil" (HomeRoute -> HomeViewModel)
                 expenseIdToDelete = null   // pencereyi kapat
             },
             onDismiss = { expenseIdToDelete = null }, // "Vazgeç" ya da pencerenin dışına dokunma: sadece kapat

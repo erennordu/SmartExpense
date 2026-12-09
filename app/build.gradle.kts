@@ -138,6 +138,9 @@ dependencies {
     implementation(libs.androidx.room.ktx)                    // Room ile Flow ve suspend kullanmak için
     ksp(libs.androidx.room.compiler)                          // Room'un kod üreten kısmı (bkz. ksp)
     implementation(libs.anthropic.java)                       // Claude API (fiş okuma)
+    // DataStore Preferences: ayarları (aylık bütçe, tutarları gizle, kamera tanıtımı görüldü mü,
+    // sonra okunacak fiş) telefonda kalıcı saklar. data/settings/SettingsRepository.kt kullanıyor.
+    implementation(libs.androidx.datastore.preferences)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

@@ -1,0 +1,111 @@
+/*
+ * MigrationTest.kt
+ * ------------------------------------------------------------
+ * Ne yapar:
+ *   Telefonda sürüm 1 (fromReceipt sütunu YOK) bir veritabanı dosyasını elle, düz SQL ile kurar,
+ *   içine bir harcama yazar, sonra dosyayı Room ile MIGRATION_1_2 vererek açar ve harcamanın
+ *   bütün alanlarının aynen durduğunu, yeni fromReceipt alanının da false geldiğini kontrol eder.
+ *
+ * Ne işe yarar:
+ *   Kullanıcının telefonundaki gerçek veri sürüm 1 dosyasında. Uygulama güncellenince bu dosya göçle
+ *   (migration) sürüm 2'ye çevrilir. Göç yanlış yazılırsa ya uygulama açılışta çöker ya da harcamalar
+ *   kaybolur. Bu test bunu emülatörde, gerçek SQLite ile dener.
+ *   Neden dosya elle kuruluyor: Room'un hazır göç test aracı (MigrationTestHelper) dışa aktarılmış şema
+ *   dosyası ister; projede exportSchema = false. Bu yüzden sürüm 1 tablosunu Room'un o zaman ürettiği
+ *   SQL'in birebir kopyasıyla kendimiz kuruyoruz.
+ *
+ * Kullandığı dosyalar:
+ *   - main/.../data/local/ExpenseDatabase.kt -> açılan veritabanı ve MIGRATION_1_2
+ *   - main/.../data/local/ExpenseDao.kt      -> göçten sonra satırları okumak için getAll()
+ *   - main/.../data/model/Expense.kt, Category.kt -> beklenen değerler
+ *   - android.database.sqlite (Android'in kendi SQLite'ı) -> sürüm 1 dosyasını Room olmadan kurmak için
+ *
+ * Bu dosyayı kullananlar:
+ *   - Uygulama kullanmıyor. Sadece ./gradlew connectedDebugAndroidTest (emülatörde) çalıştırıyor.
+ */
+package com.eren.smartexpense.data.local
+
+import android.database.sqlite.SQLiteDatabase
+import androidx.room.Room
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.eren.smartexpense.data.model.Category
+import com.eren.smartexpense.data.model.Expense
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.LocalDate
+
+@RunWith(AndroidJUnit4::class)
+class MigrationTest {
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    // Gerçek uygulamanın dosyasıyla (smart_expense.db) karışmasın diye ayrı bir ad.
+    private val dbName = "migration-test.db"
+
+    // Her testten önce ve sonra test dosyasını sil: önceki çalıştırmadan kalan dosya sonucu bozmasın.
+    @Before
+    @After
+    fun deleteFile() {
+        context.deleteDatabase(dbName)
+    }
+
+    @Test
+    fun migrate1to2_keepsRows() = runBlocking {
+        // 1) Sürüm 1 dosyasını Room OLMADAN kur. CREATE TABLE satırı, Room'un sürüm 1 için ürettiği
+        //    koddan (ExpenseDatabase_Impl) birebir kopyalandı: fromReceipt sütunu yok.
+        //    room_master_table ve kimlik özeti (identity hash) de Room'un yazdığı gibi: gerçek telefondaki dosya da böyle.
+        val file = context.getDatabasePath(dbName)
+        file.parentFile?.mkdirs()
+        val v1 = SQLiteDatabase.openOrCreateDatabase(file, null)
+        v1.execSQL(
+            "CREATE TABLE IF NOT EXISTS `expenses` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`storeName` TEXT NOT NULL, `amountInKurus` INTEGER NOT NULL, `date` TEXT NOT NULL, " +
+                "`category` TEXT NOT NULL, `note` TEXT)",
+        )
+        v1.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+        v1.execSQL(
+            "INSERT OR REPLACE INTO room_master_table (id,identity_hash) " +
+                "VALUES(42, '4b690a033051b7bf8eea01876e7e91ea')",
+        )
+        // Kullanıcının emülatördeki gerçek kaydına benzeyen bir satır (tarih yazı olarak, kategori enum adıyla).
+        v1.execSQL(
+            "INSERT INTO expenses (id, storeName, amountInKurus, date, category, note) " +
+                "VALUES (7, 'Migros', 12550, '2026-12-02', 'FOOD', 'Kahve')",
+        )
+        // version: SQLite dosyasının içindeki sürüm numarası (user_version). Room göç gerekip gerekmediğine buna bakar.
+        v1.version = 1
+        v1.close()
+
+        // 2) Aynı dosyayı Room ile, göçü vererek aç. Yıkıcı (her şeyi silen) seçenek YOK:
+        //    göç çalışmazsa test hata verir.
+        val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
+            .addMigrations(MIGRATION_1_2)
+            .build()
+        try {
+            val rows = database.expenseDao().getAll().first()
+
+            // 3) Satır aynen duruyor, yeni alan false.
+            assertEquals(1, rows.size)
+            val expected = Expense(
+                id = 7,
+                storeName = "Migros",
+                amountInKurus = 12550,
+                date = LocalDate.of(2026, 12, 2),
+                category = Category.FOOD,
+                note = "Kahve",
+                fromReceipt = false,
+            )
+            assertEquals(expected, rows.single())
+            assertFalse(rows.single().fromReceipt)
+        } finally {
+            database.close()
+        }
+    }
+}

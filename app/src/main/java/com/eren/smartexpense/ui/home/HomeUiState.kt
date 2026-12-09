@@ -14,8 +14,7 @@
  *
  * Bu dosyayı kullananlar:
  *   - ui/home/HomeViewModel.kt -> Room'dan gelen her yeni listeden yeni bir paket üretir (uiState)
- *   - MainActivity.kt          -> uiState'i dinler, paketi HomeScreen'e verir, düzenlenecek harcamayı
- *                                 uiState.expenses içinden bulur
+ *   - ui/home/HomeRoute.kt     -> uiState'i dinler, paketi HomeScreen'e verir
  *   - ui/home/HomeScreen.kt    -> paketi çizer; önizlemelerde (Preview) elle paket oluşturur
  *   - androidTest/.../ui/home/HomeScreenTest.kt -> testlerde elle paket oluşturur (isLoading true/false)
  */

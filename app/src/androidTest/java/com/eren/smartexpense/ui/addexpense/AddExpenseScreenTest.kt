@@ -43,6 +43,7 @@ import com.eren.smartexpense.R
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.receipt.ScannedReceipt
 import com.eren.smartexpense.ui.scan.ReceiptScanState
+import com.eren.smartexpense.ui.scan.ScanErrorKind
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
 import com.eren.smartexpense.ui.util.formatAmountForInput
 import com.eren.smartexpense.ui.util.formatFullDate
@@ -92,7 +93,7 @@ class AddExpenseScreenTest {
 
     @Test
     fun error_shows_message() {
-        showForm(ReceiptScanState.Error(R.string.scan_error_no_key))
+        showForm(ReceiptScanState.Error(R.string.scan_error_no_key, ScanErrorKind.NO_API_KEY))
         composeRule.onNodeWithText(context.getString(R.string.scan_error_no_key)).assertIsDisplayed()
     }
 
