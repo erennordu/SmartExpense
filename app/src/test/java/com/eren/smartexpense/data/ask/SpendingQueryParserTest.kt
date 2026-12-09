@@ -1,0 +1,84 @@
+/*
+ * SpendingQueryParserTest.kt
+ * ------------------------------------------------------------
+ * Ne yapar:
+ *   parseSpendingQueryJson fonksiyonunun birim testleri: Claude'un JSON cevabı doğru SpendingQuery'ye
+ *   çevriliyor mu, bozuk cevaplarda null dönüyor mu?
+ *
+ * Ne işe yarar:
+ *   Telefon ya da internet olmadan, JSON çözme kurallarını saniyeler içinde denetler.
+ *
+ * Kullandığı dosyalar:
+ *   - data/ask/SpendingQueryParser.kt -> test edilen fonksiyon
+ *   - data/ask/SpendingQuery.kt       -> beklenen sonucun tipi
+ *   - data/model/Category.kt          -> kategori beklentileri
+ *
+ * Bu dosyayı kullananlar:
+ *   - Gradle (./gradlew test) -> testleri çalıştırır
+ */
+package com.eren.smartexpense.data.ask
+
+import com.eren.smartexpense.data.model.Category
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class SpendingQueryParserTest {
+
+    @Test
+    fun `full TOTAL query is parsed`() {
+        val json = """{"type":"TOTAL","category":"GROCERY","store":null,"from":"2026-12-01","to":"2026-12-31","compareFrom":null,"compareTo":null}"""
+        val expected = SpendingQuery(
+            type = QueryType.TOTAL,
+            category = Category.GROCERY,
+            from = LocalDate.of(2026, 12, 1),
+            to = LocalDate.of(2026, 12, 31),
+        )
+        assertEquals(expected, parseSpendingQueryJson(json))
+    }
+
+    @Test
+    fun `bad json returns null`() {
+        assertNull(parseSpendingQueryJson("merhaba"))
+    }
+
+    @Test
+    fun `unknown type returns null`() {
+        assertNull(parseSpendingQueryJson("""{"type":"DANCE"}"""))
+        assertNull(parseSpendingQueryJson("""{"category":"FOOD"}"""))
+    }
+
+    @Test
+    fun `unknown category becomes null`() {
+        val query = parseSpendingQueryJson("""{"type":"TOTAL","category":"PETS"}""")
+        assertEquals(QueryType.TOTAL, query?.type)
+        assertNull(query?.category)
+    }
+
+    @Test
+    fun `blank store becomes null`() {
+        val query = parseSpendingQueryJson("""{"type":"TOTAL","store":"  "}""")
+        assertEquals(QueryType.TOTAL, query?.type)
+        assertNull(query?.store)
+    }
+
+    @Test
+    fun `nonsense date becomes null`() {
+        val query = parseSpendingQueryJson("""{"type":"TOTAL","from":"0026-01-01","to":"abc"}""")
+        assertEquals(QueryType.TOTAL, query?.type)
+        assertNull(query?.from)
+        assertNull(query?.to)
+    }
+
+    @Test
+    fun `reversed range is swapped`() {
+        val query = parseSpendingQueryJson(
+            """{"type":"COMPARE","from":"2026-12-31","to":"2026-12-01","compareFrom":"2026-11-30","compareTo":"2026-11-01"}"""
+        )
+        assertEquals(LocalDate.of(2026, 12, 1), query?.from)
+        assertEquals(LocalDate.of(2026, 12, 31), query?.to)
+        assertEquals(LocalDate.of(2026, 11, 1), query?.compareFrom)
+        assertEquals(LocalDate.of(2026, 11, 30), query?.compareTo)
+    }
+}

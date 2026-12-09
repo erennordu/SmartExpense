@@ -23,6 +23,9 @@
  *   - ui/summary/CategoryColors.kt      -> her kategoriye sabit bir renk verir
  *   - ui/summary/SummaryScreen.kt       -> listede kategori adını gösterir (labelRes)
  *   - androidTest/.../ExpenseDaoTest.kt -> test harcamalarına kategori verir
+ *   - data/ask/SpendingQuery.kt         -> sorudaki kategori filtresinin tipi
+ *   - data/ask/SpendingQueryParser.kt   -> Claude'un yazdığı kategori adını Category.entries ile tanır
+ *   - data/ask/SpendingAnswer.kt        -> en çok harcanan kategoriyi bulur
  *
  * Yeni kategori eklemek için: buraya bir satır, strings.xml'e bir satır.
  * Dikkat: Room kategoriyi veritabanında sabitin ADIYLA ("GROCERY") saklar. Var olan bir sabitin

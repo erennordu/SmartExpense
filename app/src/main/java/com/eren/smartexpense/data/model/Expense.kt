@@ -28,6 +28,7 @@
  *   - ui/addexpense/AddExpenseScreen.kt -> formdan yeni Expense oluşturur ya da var olanı düzenler
  *   - MainActivity.kt                   -> düzenlenecek harcamayı id'sine göre listede bulur
  *   - androidTest/.../ExpenseDaoTest.kt -> DAO testlerinde örnek harcamalar
+ *   - data/ask/SpendingAnswer.kt        -> sorgu filtrelerini harcamaların tarih, tutar, mağaza ve kategorisine uygular
  */
 package com.eren.smartexpense.data.model
 
