@@ -30,6 +30,8 @@
  *                                          scan(uri) seçilen fotoğrafı okutur, reset() eski sonucu siler,
  *                                          state formu doldurur (AddExpenseScreen'e scanState olarak gider)
  *   - ui/scan/ReceiptScanState.kt       -> state'in tipi (Idle / Loading / Success / Error)
+ *   - ui/util/Formatters.kt             -> setAppLocale: onCreate'te tutar/tarih biçim dilini,
+ *                                          res/values(-en)/strings.xml'deki format_locale değerine eşitler
  *   - res/xml/file_paths.xml + AndroidManifest.xml (FileProvider) -> kameranın fotoğrafı yazacağı
  *                                          cache/receipts/receipt.jpg için güvenli content:// adresi
  *   - activity-compose kütüphanesi      -> galeri (PickVisualMedia) ve kamera (TakePicture) sonuç alıcıları, BackHandler
