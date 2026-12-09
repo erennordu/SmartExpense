@@ -89,9 +89,9 @@ class SummaryScreenTest {
         composeRule.onNodeWithText(context.getString(R.string.summary_total, formatAmount(200_000)))
             .assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(Category.GROCERY.labelRes)).assertIsDisplayed()
-        composeRule.onNodeWithText("%75").assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.summary_percent, 75)).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(Category.FOOD.labelRes)).assertIsDisplayed()
-        composeRule.onNodeWithText("%25").assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.summary_percent, 25)).assertIsDisplayed()
     }
 
     @Test
@@ -120,7 +120,7 @@ class SummaryScreenTest {
             .assertIsDisplayed()
         // Ulaşım geçen ay yoktu: fark yerine "Yeni".
         composeRule.onNodeWithText(context.getString(R.string.summary_new)).assertIsDisplayed()
-        // Toplam: 1000 -> 2200, fark +1200 ("Geçen aya göre" önekli toplam satırı ekranda tek kez geçer).
+        // Toplam: 1000 -> 2200, fark +1200 (önekli toplam satırı ekranda tek kez geçer).
         composeRule.onNodeWithText(
             context.getString(
                 R.string.summary_compare,

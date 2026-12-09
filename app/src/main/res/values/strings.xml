@@ -9,7 +9,8 @@
     Ne işe yarar:
       Metinler koda gömülmüyor, hepsi burada. Böylece:
         - Uygulamayı başka dile çevirmek için values-en/strings.xml gibi bir dosya eklemek yeterli,
-          kod değişmez.
+          kod değişmez. Bu dosya varsayılan (Türkçe); İngilizce karşılıkları values-en/strings.xml içinde.
+          Buraya yeni bir metin eklenince values-en'e de aynı name ile eklenmeli (yoksa lint hata verir).
         - Bir yazıyı değiştirmek için kodu aramak gerekmiyor.
 
     Bu dosyayı kullananlar:

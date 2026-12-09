@@ -19,7 +19,8 @@
  *   - main/.../ui/scan/ReceiptScanState.kt       -> ekrana verilen tarama durumu
  *   - main/.../data/receipt/ScannedReceipt.kt    -> fişten okunan değerler
  *   - main/.../ui/theme/Theme.kt                 -> SmartExpenseTheme
- *   - res/values/strings.xml                     -> metinler (testte de koddan okunuyor)
+ *   - ui/util/Formatters.kt                      -> beklenen tarih ve tutar yazısını biçimlendirici üretiyor (dil değişse de test geçer)
+ *   - res/values/strings.xml                     -> metinler (testte de koddan okunuyor; dil değişse de test geçer)
  *
  * Bu dosyayı kullanan:
  *   - Uygulama kullanmıyor. Emülatör açıkken cihaz testleriyle birlikte çalışıyor.
@@ -43,6 +44,8 @@ import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.receipt.ScannedReceipt
 import com.eren.smartexpense.ui.scan.ReceiptScanState
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
+import com.eren.smartexpense.ui.util.formatAmountForInput
+import com.eren.smartexpense.ui.util.formatFullDate
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,8 +79,8 @@ class AddExpenseScreenTest {
     fun success_fills_fields() {
         showForm(ReceiptScanState.Success(receipt))
         composeRule.onNodeWithText("Migros").assertIsDisplayed()
-        composeRule.onNodeWithText("245,90").assertIsDisplayed()
-        composeRule.onNodeWithText("3 Aralık 2026").assertIsDisplayed()
+        composeRule.onNodeWithText(formatAmountForInput(24_590)).assertIsDisplayed()
+        composeRule.onNodeWithText(formatFullDate(LocalDate.of(2026, 12, 3))).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.add_expense_save)).assertIsEnabled()
     }
 
@@ -130,6 +133,6 @@ class AddExpenseScreenTest {
 
         composeRule.onNodeWithText("Benim Marketim").assertIsDisplayed()
         composeRule.onNodeWithText("Migros").assertDoesNotExist()
-        composeRule.onNodeWithText("245,90").assertIsDisplayed()
+        composeRule.onNodeWithText(formatAmountForInput(24_590)).assertIsDisplayed()
     }
 }

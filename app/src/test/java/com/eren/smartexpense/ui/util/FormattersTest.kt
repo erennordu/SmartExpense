@@ -9,6 +9,9 @@
  *   - formatFullDate: tarihi yıl dahil Türkçe yazar ("3 Aralık 2026").
  *   - formatMonthYear: ayı Türkçe yazar ("Aralık 2026"; aylık özet başlığı için).
  *   - formatDifference: farkı işaretli yazar ("+₺320,00", "−₺80,00", "₺0,00"; geçen ayla karşılaştırma için).
+ *   - İngilizce biçimler (formatAmount, formatMonthYear, formatFullDate, formatDifference) ve appLocale:
+ *     uygulama dili İngilizceyken nokta/virgül ve ay adlarının doğru çıktığını, desteklenmeyen dilde Türkçeye
+ *     dönüldüğünü kontrol eder.
  *
  * Ne işe yarar:
  *   Fonksiyonu her değiştirdiğimizde emülatörü açıp elle denemek yerine
@@ -27,12 +30,31 @@ package com.eren.smartexpense.ui.util
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.After
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.Locale
 
 class FormattersTest {
+
+    // @Before / @After: her testten önce ve sonra çalışır. Formatlayıcılar artık telefonun diline bakıyor
+    // (appLocale); testlerin hangi bilgisayarda çalıştığından etkilenmemesi için varsayılan dili Türkçeye
+    // sabitleyip test bitince eski haline döndürüyoruz.
+    private lateinit var originalLocale: Locale
+
+    @Before
+    fun pinTurkishLocale() {
+        originalLocale = Locale.getDefault()
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+    }
+
+    @After
+    fun restoreLocale() {
+        Locale.setDefault(originalLocale)
+    }
 
     // @Test: JUnit'e "bu fonksiyonu çalıştır ve kontrol et" der.
     // Ters tırnak (`...`) içindeki ad boşluk içerebilir; test kırılınca raporda bu cümle görünür.
@@ -184,5 +206,37 @@ class FormattersTest {
         // Eksi işareti: U+2212 (gerçek eksi), tireyle (-) aynı karakter değil.
         assertEquals("−" + formatAmount(8_000), formatDifference(-8_000))
         assertEquals(formatAmount(0), formatDifference(0))
+    }
+
+    @Test
+    fun `amount in English uses dot decimals and comma grouping`() {
+        assertEquals("₺1,250.50", formatAmount(125_050, Locale.ENGLISH))
+    }
+
+    @Test
+    fun `month name in English`() {
+        assertEquals("December 2026", formatMonthYear(YearMonth.of(2026, 12), Locale.ENGLISH))
+    }
+
+    @Test
+    fun `full date in English`() {
+        assertEquals("3 December 2026", formatFullDate(LocalDate.of(2026, 12, 3), Locale.ENGLISH))
+    }
+
+    @Test
+    fun `difference in English`() {
+        assertEquals("−₺80.00", formatDifference(-8_000, Locale.ENGLISH))
+    }
+
+    @Test
+    fun `appLocale falls back to Turkish for unsupported language`() {
+        Locale.setDefault(Locale.forLanguageTag("de-DE"))
+        assertEquals("tr", appLocale().language)
+    }
+
+    @Test
+    fun `appLocale is English for English`() {
+        Locale.setDefault(Locale.forLanguageTag("en-US"))
+        assertEquals("en", appLocale().language)
     }
 }

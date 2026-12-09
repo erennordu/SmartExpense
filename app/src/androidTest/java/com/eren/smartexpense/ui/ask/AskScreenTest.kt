@@ -4,7 +4,7 @@
  * Ne yapar:
  *   AskScreen'i internet ve veritabanı olmadan, elle hazırlanmış AskUiState paketleriyle çizer ve kontrol eder:
  *     - mesaj yokken örnek soru ipucu görünüyor mu
- *     - soru ve toplam cevabı balonları görünüyor mu (tutar ve "2 harcama" yazısı)
+ *     - soru ve toplam cevabı balonları görünüyor mu (tutar ve harcama sayısı yazısı)
  *     - karşılaştırma cevabında iki tutar, karşılaştırılan ay ve fark görünüyor mu
  *     - "Düşünüyorum…" balonu ve hata balonu görünüyor mu
  *     - cevap beklenirken gönder butonu kapalı mı
@@ -17,7 +17,8 @@
  * Kullandığı dosyalar:
  *   - main/.../ui/ask/AskScreen.kt, ChatMessage.kt (AskUiState), data/ask/SpendingAnswer.kt
  *   - main/.../ui/util/Formatters.kt -> beklenen yazıyı formatAmount ile üretiyoruz (para biçimi görünmez karakterler içerebilir)
- *   - res/values/strings.xml         -> metinler testte de koddan okunuyor
+ *   - res/values/strings.xml         -> metinler testte de koddan okunuyor; cevap cümleleri de şablondan kurulduğu için
+ *                                       test Türkçe ya da İngilizce çalışsa da geçer
  *   - ui-test-junit4 kütüphanesi     -> createComposeRule
  *
  * Bu dosyayı kullananlar:
@@ -43,11 +44,13 @@ import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
 import com.eren.smartexpense.ui.util.formatAmount
 import com.eren.smartexpense.ui.util.formatDifference
+import com.eren.smartexpense.ui.util.formatMonthYear
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import java.time.YearMonth
 
 @RunWith(AndroidJUnit4::class)
 class AskScreenTest {
@@ -56,6 +59,16 @@ class AskScreenTest {
     val composeRule = createComposeRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    // Cevap cümlesini testte de uygulamadaki şablonlardan kuruyoruz (elle Türkçe/İngilizce yazmıyoruz):
+    // böylece test hangi dilde çalışırsa çalışsın doğru cümleyi bekler. Cümleyi kuran asıl kod AnswerText.kt'de.
+    private fun monthPeriod(month: YearMonth) =
+        context.getString(R.string.ask_period_month, formatMonthYear(month))
+
+    private fun expenseCount(count: Int) =
+        context.resources.getQuantityString(R.plurals.ask_expense_count, count, count)
+
+    private fun categoryLabel(category: Category) = context.getString(category.labelRes)
 
     private fun setScreen(
         state: AskUiState,
@@ -94,7 +107,7 @@ class AskScreenTest {
         composeRule.onNodeWithText("Bu ay ne kadar harcadım?").assertIsDisplayed()
         // Cümlenin tamamını yazmak yerine içinde tutar ve "2 harcama" geçiyor mu bakıyoruz.
         composeRule.onNodeWithText(formatAmount(19850), substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText("2 harcama", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(expenseCount(2), substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -113,9 +126,9 @@ class AskScreenTest {
         )
         setScreen(AskUiState(messages = listOf(ChatMessage.Answer(answer))))
 
-        // Cümle: "Aralık 2026 ayında toplam için ₺500,00 harcadın. Karşılaştırılan dönem (Kasım 2026): ₺300,00. Fark: +₺200,00 ↑."
+        // Cümle (Türkçe örnek): "Aralık 2026 ayında toplam ₺500,00 harcadın. Karşılaştırılan dönem (Kasım 2026): ₺300,00. Fark: +₺200,00 ↑."
         composeRule.onNodeWithText(formatAmount(50000), substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText("Kasım 2026", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(formatMonthYear(YearMonth.of(2026, 11)), substring = true).assertIsDisplayed()
         composeRule.onNodeWithText(formatAmount(30000), substring = true).assertIsDisplayed()
         composeRule.onNodeWithText(formatDifference(20000) + " ↑", substring = true).assertIsDisplayed()
     }
@@ -134,16 +147,30 @@ class AskScreenTest {
     fun totalWithoutFiltersReadsNaturally() {
         showAnswer(SpendingAnswer.Total(december, 19850, 2))
 
-        composeRule.onNodeWithText("Aralık 2026 ayında toplam ${formatAmount(19850)} harcadın (2 harcama).")
-            .assertIsDisplayed()
+        composeRule.onNodeWithText(
+            context.getString(
+                R.string.ask_answer_total,
+                monthPeriod(YearMonth.of(2026, 12)),
+                context.getString(R.string.ask_scope_total),
+                formatAmount(19850),
+                expenseCount(2),
+            ),
+        ).assertIsDisplayed()
     }
 
     @Test
     fun totalWithStoreOnlyReadsNaturally() {
         showAnswer(SpendingAnswer.Total(december.copy(store = "Migros"), 19850, 2))
 
-        composeRule.onNodeWithText("Aralık 2026 ayında Migros için ${formatAmount(19850)} harcadın (2 harcama).")
-            .assertIsDisplayed()
+        composeRule.onNodeWithText(
+            context.getString(
+                R.string.ask_answer_total,
+                monthPeriod(YearMonth.of(2026, 12)),
+                context.getString(R.string.ask_scope_store, "Migros"),
+                formatAmount(19850),
+                expenseCount(2),
+            ),
+        ).assertIsDisplayed()
     }
 
     @Test
@@ -153,7 +180,13 @@ class AskScreenTest {
         )
 
         composeRule.onNodeWithText(
-            "Aralık 2026 ayında Migros için Market kategorisine ${formatAmount(19850)} harcadın (2 harcama).",
+            context.getString(
+                R.string.ask_answer_total,
+                monthPeriod(YearMonth.of(2026, 12)),
+                context.getString(R.string.ask_scope_store_category, "Migros", categoryLabel(Category.GROCERY)),
+                formatAmount(19850),
+                expenseCount(2),
+            ),
         ).assertIsDisplayed()
     }
 
@@ -168,7 +201,13 @@ class AskScreenTest {
         )
 
         composeRule.onNodeWithText(
-            "Aralık 2026 ayında Migros için en çok Market kategorisine ${formatAmount(19850)} harcadın.",
+            context.getString(
+                R.string.ask_answer_top_category_store,
+                monthPeriod(YearMonth.of(2026, 12)),
+                "Migros",
+                categoryLabel(Category.GROCERY),
+                formatAmount(19850),
+            ),
         ).assertIsDisplayed()
     }
 

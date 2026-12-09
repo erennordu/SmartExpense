@@ -2,7 +2,8 @@
  * Formatters.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Para ve tarih için sekiz küçük fonksiyon içerir:
+ *   Para ve tarih için dokuz küçük fonksiyon içerir:
+ *     appLocale            -> (telefon dili)     =>  İngilizce ya da Türkçe (başka dil gelirse Türkçe)
  *     formatAmount         -> 84750 (kuruş)      =>  "₺847,50"   (ekranda göstermek için)
  *     formatDayMonth       -> 2026-11-21 (tarih) =>  "21 Kasım"
  *     formatFullDate       -> 2026-12-03 (tarih) =>  "3 Aralık 2026" (formdaki tarih alanı için)
@@ -15,10 +16,13 @@
  * Ne işe yarar:
  *   UI katmanının yardımcısı. Para ve tarih yazımı her ekranda aynı görünsün diye tek bir yerde duruyor;
  *   biçimi değiştirmek istersek sadece bu dosyayı değiştirmemiz yeterli.
- *   Türkçe kurallar kullanılıyor: binlik ayırıcı nokta, kuruş ayırıcı virgül, ay adları Türkçe.
+ *   Biçimler uygulamanın diline uyar (appLocale): Türkçede binlik ayırıcı nokta, kuruş virgül, ay adları Türkçe
+ *   ("₺1.250,50", "Aralık"); İngilizcede binlik virgül, kuruş nokta, ay adları İngilizce ("₺1,250.50", "December").
+ *   Dil çalışırken değişebildiği için biçimlendiriciler her çağrıda yeniden kuruluyor (tek val'da saklanmıyor).
+ *   parseAmountToKurus / isAmountIncomplete / formatAmountForInput dilden bağımsız: giriş kuralları hep aynı.
  *
  * Kullandığı dosyalar:
- *   - Sadece Java'nın hazır sınıfları (NumberFormat, DateTimeFormatter, Locale, BigDecimal).
+ *   - Sadece Java'nın hazır sınıfları (DecimalFormat, DateTimeFormatter, Locale, BigDecimal).
  *     Projedeki başka bir dosyaya bağlı değil.
  *
  * Bu dosyayı kullanan:
@@ -31,7 +35,7 @@
  *                                         formatFullDate: tarih alanında seçili günü yazarken
  *   - ui/ask/AnswerText.kt -> formatAmount, formatDifference, formatMonthYear ve formatFullDate: cevap cümlesinde tutar ve tarihler
  *   - test/.../ui/util/FormattersTest.kt -> parseAmountToKurus, isAmountIncomplete ve formatAmountForInput ve formatFullDate'in
- *                                          birim testleri; ayrıca formatMonthYear ve formatDifference testleri
+ *                                          birim testleri; ayrıca formatMonthYear, formatDifference ve appLocale (İngilizce dahil) testleri
  *
  * Not: Bu dosyada sınıf yok. Fonksiyonlar dosyanın en üst seviyesinde (top-level) duruyor,
  * o yüzden başka dosyalardan import edilip doğrudan formatAmount(...) diye çağrılabiliyor.
@@ -39,7 +43,8 @@
 package com.eren.smartexpense.ui.util
 
 import java.math.RoundingMode
-import java.text.NumberFormat
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -49,36 +54,55 @@ import java.util.Locale
 // ay adları Türkçe.
 private val turkishLocale: Locale = Locale.forLanguageTag("tr-TR")
 
-// Para birimini Türkiye para birimi kurallarına göre yazar ("₺" işareti, binlik nokta, kuruş virgülü).
-private val currencyFormat: NumberFormat = NumberFormat.getCurrencyInstance(turkishLocale)
+// Uygulamanın o an konuştuğu dil: telefonun/uygulamanın dili İngilizceyse İngilizce, başka her durumda Türkçe.
+// Neden Türkçeye dönüyoruz: metinlerimiz sadece iki dilde (values = Türkçe, values-en = İngilizce). Telefon
+// Almanca olsa bile Android Türkçe metinleri gösterir; tarih ve tutarı da Türkçe yazarsak ikisi karışmaz.
+// Locale.getDefault(): o anki varsayılan dil. Kullanıcı dili değiştirince bu değer değişir; bu yüzden
+// biçimlendiricileri tek seferlik (val) saklamıyoruz, her çağrıda bu fonksiyona bakıyoruz.
+fun appLocale(): Locale =
+    if (Locale.getDefault().language == "en") Locale.ENGLISH else turkishLocale
 
 // "d MMMM" kalıbı: d = gün (başına 0 koymadan), MMMM = ayın tam adı.
-private val dayMonthFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", turkishLocale)
+private fun dayMonthFormatter(locale: Locale): DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", locale)
 
 // "d MMMM yyyy" kalıbı: yyyy = dört haneli yıl. Tarih seçici alanında yıl da görünsün diye.
-private val fullDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", turkishLocale)
+private fun fullDateFormatter(locale: Locale): DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", locale)
 
 // "LLLL yyyy" kalıbı: LLLL = ayın tek başına yazılan adı (Aralık), yyyy = yıl.
 // MMMM yerine LLLL: bazı dillerde ay adı cümle içinde ve tek başına farklı yazılır; başlıkta tek başına yazılanı isteriz.
-private val monthYearFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("LLLL yyyy", turkishLocale)
+private fun monthYearFormatter(locale: Locale): DateTimeFormatter = DateTimeFormatter.ofPattern("LLLL yyyy", locale)
+
+// Para biçimi: "₺" + binlik ayırıcı + iki kuruş hanesi. Kalıptaki "#,##0.00" sadece şekli anlatır;
+// asıl ayırıcı karakterleri DecimalFormatSymbols dilden alır (tr: "1.250,50", en: "1,250.50").
+// "₺" işaretini kalıba kendimiz yazıyoruz: İngilizce için ülkesiz Locale'de (Locale.ENGLISH) hazır para
+// birimi biçimi "₺" yerine genel bir işaret (¤) verirdi. Böylece iki dilde de simge hep ₺ olur.
+// Her çağrıda yeni DecimalFormat üretiyoruz (DecimalFormat çok kanallı kullanımda güvenli değildir ve
+// dil çalışırken değişebilir, o yüzden tek bir val'da saklamıyoruz).
+private fun currencyFormat(locale: Locale): DecimalFormat =
+    DecimalFormat("₺#,##0.00", DecimalFormatSymbols.getInstance(locale))
 
 // Kuruşu TL'ye çevirmek için 100'e bölüyoruz.
 // 100 değil 100.0 yazmamızın sebebi: iki tam sayı bölünürse küsurat atılır (23425 / 100 = 234 olurdu).
-/** 84750 kuruş -> "₺847,50" */
-fun formatAmount(amountInKurus: Long): String = currencyFormat.format(amountInKurus / 100.0)
+// locale = appLocale(): varsayılan parametre. Çağıran bir şey vermezse o anki uygulama dili kullanılır;
+// bu yüzden formatAmount(x) diye çağıran eski kodlar değişmeden derlenir. Testler dili elle verebilir.
+/** 84750 kuruş -> "₺847,50" (Türkçe) / "₺847.50" (İngilizce) */
+fun formatAmount(amountInKurus: Long, locale: Locale = appLocale()): String =
+    currencyFormat(locale).format(amountInKurus / 100.0)
 
-/** 2026-11-21 -> "21 Kasım" */
-fun formatDayMonth(date: LocalDate): String = date.format(dayMonthFormatter)
+/** 2026-11-21 -> "21 Kasım" / "21 November" */
+fun formatDayMonth(date: LocalDate, locale: Locale = appLocale()): String =
+    date.format(dayMonthFormatter(locale))
 
-/** 2026-12-03 -> "3 Aralık 2026" */
-fun formatFullDate(date: LocalDate): String = date.format(fullDateFormatter)
+/** 2026-12-03 -> "3 Aralık 2026" / "3 December 2026" */
+fun formatFullDate(date: LocalDate, locale: Locale = appLocale()): String =
+    date.format(fullDateFormatter(locale))
 
-// YearMonth'u da (gün yok) aynı formatter ile yazabiliriz. Türkçe ay adları zaten büyük harfle başlar;
-// yine de ilk harfi Türkçe kurallarıyla büyütüyoruz ki Java'nın sürümüne göre sonuç değişmesin
-// (Türkçede "i" büyüyünce "İ" olur, bu yüzden turkishLocale veriyoruz).
-/** 2026-12 -> "Aralık 2026" */
-fun formatMonthYear(month: YearMonth): String =
-    month.format(monthYearFormatter).replaceFirstChar { it.titlecase(turkishLocale) }
+// YearMonth'u da (gün yok) aynı formatter ile yazabiliriz. Ay adları zaten büyük harfle başlar;
+// yine de ilk harfi dilin kurallarıyla büyütüyoruz ki Java'nın sürümüne göre sonuç değişmesin
+// (Türkçede "i" büyüyünce "İ" olur, bu yüzden verilen locale'i titlecase'e de veriyoruz).
+/** 2026-12 -> "Aralık 2026" / "December 2026" */
+fun formatMonthYear(month: YearMonth, locale: Locale = appLocale()): String =
+    month.format(monthYearFormatter(locale)).replaceFirstChar { it.titlecase(locale) }
 
 // Gerçek eksi işareti (U+2212). Klavyedeki tire (-) kısa çizgidir; eksi işareti "+" ile aynı
 // genişlikte ve hizada durur, sayının önünde daha düzgün görünür.
@@ -88,11 +112,11 @@ private const val MINUS_SIGN = "\u2212"
 // Geçen ayla farkı işaretli yazar: pozitife "+", negatife eksi işareti koyar ve tutarı hep
 // pozitif (mutlak değer) yazar; çünkü işareti kendimiz ekliyoruz. Sıfırda işaret yok: "değişmedi".
 // when: sırayla koşullara bakar, ilk doğru olanı seçer.
-/** 32000 -> "+₺320,00", -8000 -> "−₺80,00", 0 -> "₺0,00" */
-fun formatDifference(differenceInKurus: Long): String = when {
-    differenceInKurus > 0 -> "+" + formatAmount(differenceInKurus)
-    differenceInKurus < 0 -> MINUS_SIGN + formatAmount(-differenceInKurus)
-    else -> formatAmount(0)
+/** 32000 -> "+₺320,00", -8000 -> "−₺80,00", 0 -> "₺0,00" (İngilizcede "+₺320.00" gibi) */
+fun formatDifference(differenceInKurus: Long, locale: Locale = appLocale()): String = when {
+    differenceInKurus > 0 -> "+" + formatAmount(differenceInKurus, locale)
+    differenceInKurus < 0 -> MINUS_SIGN + formatAmount(-differenceInKurus, locale)
+    else -> formatAmount(0, locale)
 }
 
 // Tutarın iki kabul edilen şekli var (Regex = düzenli ifade, metnin "şekli" için bir kural).

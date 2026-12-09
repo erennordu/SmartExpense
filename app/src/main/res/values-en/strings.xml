@@ -1,0 +1,131 @@
+<!--
+    values-en/strings.xml
+    ============================================================
+    Ne yapar:
+      values/strings.xml dosyasındaki (Türkçe, varsayılan) bütün metinlerin İngilizce karşılığını tutar.
+      name'ler birebir aynıdır; sadece değerler İngilizcedir.
+
+    Ne işe yarar:
+      "values-en" klasör adındaki "-en" bir niteleyicidir (qualifier). Android, uygulama dili İngilizce
+      olduğunda kaynakları önce values-en içinde arar; orada yoksa values (Türkçe) içine düşer.
+      Kod hiç değişmez: stringResource(R.string.ad) hangi dil seçiliyse onun metnini getirir.
+      Her metin burada da olmalı; eksik kalırsa lint "MissingTranslation" hatası verir.
+
+    Dikkat: Yer tutucular (%1$s, %2$d ...) Türkçe dosyadakiyle aynı numara ve türde olmalı, yoksa
+    çalışırken çöker. Kelime sırası değişebilir: İngilizce cümlede %3$s, %2$s'den önce gelebilir;
+    numara sayesinde yine doğru değer doğru yere konur.
+
+    Bu dosyayı kullananlar:
+      - values/strings.xml ile aynı yerler (bkz. o dosyanın başlığı); Android doğru dili kendisi seçer.
+-->
+<resources>
+    <string name="app_name">SmartExpense</string>
+
+    <!-- Categories -->
+    <string name="category_grocery">Grocery</string>
+    <string name="category_food">Food &amp; Drink</string>
+    <string name="category_transport">Transport</string>
+    <string name="category_bills">Bills</string>
+    <string name="category_shopping">Shopping</string>
+    <string name="category_health">Health</string>
+    <string name="category_entertainment">Entertainment</string>
+    <string name="category_other">Other</string>
+
+    <!-- Home -->
+    <string name="home_greeting">Hello!</string>
+    <string name="home_subtitle">Ready to track your spending?</string>
+    <string name="home_recent_expenses">Recent expenses</string>
+    <string name="home_total_label">Total Spending</string>
+    <string name="home_empty_list">No expenses yet. Tap the + button at the bottom right to add one.</string>
+    <string name="home_add_expense_description">Add expense</string>
+
+    <!-- Add menu -->
+    <string name="add_menu_camera">Take photo</string>
+    <string name="add_menu_gallery">Choose from gallery</string>
+    <string name="add_menu_manual">Enter manually</string>
+    <string name="add_menu_camera_unavailable">No camera app found</string>
+
+    <!-- Add expense form -->
+    <string name="add_expense_title">Add Expense</string>
+    <string name="add_expense_store_label">Store</string>
+    <string name="add_expense_amount_label">Amount (₺)</string>
+    <string name="add_expense_amount_error">Enter a valid amount (e.g. 125.50)</string>
+    <string name="add_expense_category_label">Category</string>
+    <string name="add_expense_save">Save</string>
+    <string name="add_expense_date_label">Date</string>
+    <string name="date_picker_ok">OK</string>
+    <string name="date_picker_cancel">Cancel</string>
+    <string name="edit_expense_title">Edit Expense</string>
+
+    <!-- Delete expense -->
+    <string name="home_delete_expense_description">Delete expense</string>
+    <string name="delete_dialog_title">Delete expense?</string>
+    <string name="delete_dialog_message">%1$s (%2$s) will be permanently deleted.</string>
+    <string name="delete_dialog_confirm">Delete</string>
+    <string name="delete_dialog_cancel">Cancel</string>
+
+    <!-- Receipt scanning -->
+    <string name="scan_loading">Reading receipt…</string>
+    <string name="scan_error_no_key">The Claude API key has not been added yet. You can enter the expense manually.</string>
+    <string name="scan_error_invalid_key">The Claude API key is invalid.</string>
+    <string name="scan_error_network">No internet connection. Try again or enter it manually.</string>
+    <string name="scan_error_unreadable">Could not read the receipt. You can enter the details manually.</string>
+
+    <!-- Monthly summary -->
+    <string name="summary_title">Summary</string>
+    <string name="summary_open_description">Monthly summary</string>
+    <string name="summary_back_description">Back</string>
+    <string name="summary_previous_month_description">Previous month</string>
+    <string name="summary_next_month_description">Next month</string>
+    <string name="summary_chart_description">Spending by category chart</string>
+    <string name="summary_total">Total: %1$s</string>
+    <string name="summary_empty">No expenses this month</string>
+    <string name="summary_percent">%1$d%%</string>
+    <string name="summary_compare">vs. last month %1$s</string>
+    <string name="summary_difference_up">%1$s ↑</string>
+    <string name="summary_difference_down">%1$s ↓</string>
+    <string name="summary_new">New</string>
+
+    <!-- Ask screen -->
+    <string name="ask_open_description">Ask a question</string>
+    <string name="ask_title">Ask a question</string>
+    <string name="ask_back_description">Back</string>
+    <string name="ask_input_placeholder">E.g. How much did I spend on groceries this month?</string>
+    <string name="ask_send_description">Send</string>
+    <string name="ask_thinking">Thinking…</string>
+    <string name="ask_empty_hint">You can ask about your spending amounts. For example:</string>
+    <string name="ask_example_1">How much did I spend on groceries this month?</string>
+    <string name="ask_example_2">Which category did I spend the most on last month?</string>
+    <string name="ask_example_3">How much more did I spend this month than last month?</string>
+    <string name="ask_error_no_key">The Claude API key has not been added yet. A key is required to ask questions.</string>
+    <string name="ask_error_network">Could not connect to the internet. Check your connection and try again.</string>
+    <string name="ask_error_not_understood">I did not understand the question. Could you ask it another way?</string>
+
+    <!-- Periods. These start the sentence, so they are capitalized. -->
+    <string name="ask_period_all_time">So far</string>
+    <string name="ask_period_month">In %1$s</string>
+    <string name="ask_period_range">Between %1$s and %2$s</string>
+    <string name="ask_period_since">Since %1$s</string>
+    <string name="ask_period_until">Until %1$s</string>
+
+    <!-- Answer sentences. Argument numbers match the Turkish file; only the word order differs. -->
+    <string name="ask_scope_total">in total</string>
+    <string name="ask_scope_category">on %1$s</string>
+    <string name="ask_scope_store">at %1$s</string>
+    <string name="ask_scope_store_category">at %1$s on %2$s</string>
+    <plurals name="ask_expense_count">
+        <item quantity="one">%1$d expense</item>
+        <item quantity="other">%1$d expenses</item>
+    </plurals>
+    <string name="ask_answer_total">%1$s you spent %3$s %2$s (%4$s).</string>
+    <string name="ask_answer_compare">%1$s you spent %3$s %2$s. Compared period (%4$s): %5$s. Difference: %6$s.</string>
+    <string name="ask_compare_period_all_time">all time</string>
+    <string name="ask_compare_period_range">%1$s – %2$s</string>
+    <string name="ask_answer_top_category">%1$s you spent the most on %2$s: %3$s.</string>
+    <string name="ask_answer_top_category_store">%1$s at %2$s you spent the most on %3$s: %4$s.</string>
+    <string name="ask_answer_top_expense">%1$s your biggest expense was %2$s, %3$s (%4$s).</string>
+    <string name="ask_answer_none">%1$s no expenses were found.</string>
+    <string name="ask_answer_unsupported">I cannot answer this kind of question yet. You can ask about spending amounts.</string>
+    <string name="ask_difference_up">%1$s ↑</string>
+    <string name="ask_difference_down">%1$s ↓</string>
+</resources>
