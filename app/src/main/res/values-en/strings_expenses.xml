@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_expenses.xml (İngilizce)
+    ============================================================
+    Ne yapar:
+      values/strings_expenses.xml'deki yazıların İngilizce karşılıkları (aynı name'ler).
+
+    Ne işe yarar:
+      Uygulama dili İngilizce olunca Android yazıları buradan alır. Açıklamalar Türkçe dosyada.
+
+    Bu dosyayı kullananlar:
+      - values/strings_expenses.xml ile aynı dosyalar.
+-->
+<resources>
+    <string name="expenses_search_description">Search</string>
+    <string name="expenses_search_hint">Search store or note</string>
+    <string name="expenses_search_close">Close search</string>
+    <string name="expenses_filter_all">All</string>
+    <string name="expenses_day_today">Today · %1$s</string>
+    <string name="expenses_day_yesterday">Yesterday · %1$s</string>
+    <string name="expenses_row_subtitle_receipt">%1$s · ✨ from receipt</string>
+    <string name="expenses_row_menu_description">Options for %1$s</string>
+    <string name="expenses_menu_edit">Edit</string>
+    <string name="expenses_menu_delete">Delete</string>
+    <string name="expenses_no_results">No results</string>
+</resources>
