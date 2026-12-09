@@ -9,6 +9,9 @@
  *     - "Düşünüyorum…" balonu ve hata balonu görünüyor mu
  *     - cevap beklenirken gönder butonu kapalı mı
  *     - yazıp gönderince onAsk doğru metinle çağrılıyor ve yazı kutusu boşalıyor mu
+ *     - örnek soru çipine dokununca onAsk o soruyla çağrılıyor mu; cevap beklerken çipler kapalı mı
+ *     - cevaptan sonra "Sonraki soru" çipleri görünüyor mu
+ *     - tutarlar gizliyken cevap "••••" gösteriyor, gerçek tutarı göstermiyor mu
  *
  * Ne işe yarar:
  *   Ekranın doğru veriyi doğru yerde gösterdiğini emülatörde elle bakmadan doğrular.
@@ -16,6 +19,7 @@
  *
  * Kullandığı dosyalar:
  *   - main/.../ui/ask/AskScreen.kt, ChatMessage.kt (AskUiState), data/ask/SpendingAnswer.kt
+ *   - main/.../ui/components/AmountText.kt -> LocalAmountsHidden (gizli tutar testi), amount_hidden metni
  *   - main/.../ui/util/Formatters.kt -> beklenen yazıyı formatAmount ile üretiyoruz (para biçimi görünmez karakterler içerebilir)
  *   - res/values/strings.xml         -> metinler testte de koddan okunuyor; cevap cümleleri de şablondan kurulduğu için
  *                                       test Türkçe ya da İngilizce çalışsa da geçer
@@ -28,9 +32,13 @@ package com.eren.smartexpense.ui.ask
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -41,6 +49,7 @@ import com.eren.smartexpense.data.ask.QueryType
 import com.eren.smartexpense.data.ask.SpendingAnswer
 import com.eren.smartexpense.data.ask.SpendingQuery
 import com.eren.smartexpense.data.model.Category
+import com.eren.smartexpense.ui.components.LocalAmountsHidden
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
 import com.eren.smartexpense.ui.util.formatAmount
 import com.eren.smartexpense.ui.util.formatDifference
@@ -81,7 +90,7 @@ class AskScreenTest {
     ) {
         composeRule.setContent {
             SmartExpenseTheme {
-                AskScreen(uiState = state, onAsk = onAsk, onBack = {})
+                AskScreen(uiState = state, onAsk = onAsk)
             }
         }
     }
@@ -264,5 +273,90 @@ class AskScreenTest {
         assertEquals(listOf("Bu ay markete ne kadar harcadım?"), asked)
         // Yazı kutusu boşalınca ipucu yazısı (placeholder) yeniden görünür.
         composeRule.onNodeWithText(context.getString(R.string.ask_input_placeholder)).assertIsDisplayed()
+    }
+
+    @Test
+    fun tappingSuggestionChipSendsThatExactQuestion() {
+        val asked = mutableListOf<String>()
+        setScreen(AskUiState(), onAsk = { asked += it })
+
+        composeRule.onNodeWithText(context.getString(R.string.ask_example_2)).performClick()
+
+        assertEquals(listOf(context.getString(R.string.ask_example_2)), asked)
+    }
+
+    @Test
+    fun suggestionChipsAreDisabledWhileAsking() {
+        val asked = mutableListOf<String>()
+        setScreen(AskUiState(isAsking = true), onAsk = { asked += it })
+
+        composeRule.onNodeWithText(context.getString(R.string.ask_example_1)).assertIsNotEnabled()
+        composeRule.onNodeWithText(context.getString(R.string.ask_example_1)).performClick()
+
+        assertEquals(emptyList<String>(), asked)
+    }
+
+    @Test
+    fun nextQuestionChipsShowAfterAnswerAndSendWhenTapped() {
+        val asked = mutableListOf<String>()
+        setScreen(
+            AskUiState(messages = listOf(ChatMessage.Answer(SpendingAnswer.Total(december, 19850, 2)))),
+            onAsk = { asked += it },
+        )
+
+        composeRule.onNodeWithText(context.getString(R.string.assistant_next_question)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.ask_example_3)).assertIsEnabled().performClick()
+
+        assertEquals(listOf(context.getString(R.string.ask_example_3)), asked)
+    }
+
+    @Test
+    fun nextQuestionChipsAreHiddenWhileAsking() {
+        setScreen(AskUiState(messages = listOf(ChatMessage.Thinking), isAsking = true))
+
+        composeRule.onAllNodesWithText(context.getString(R.string.assistant_next_question)).assertCountEquals(0)
+    }
+
+    @Test
+    fun hiddenAmountsShowDotsAndNotTheNumberInAnswer() {
+        composeRule.setContent {
+            SmartExpenseTheme {
+                // CompositionLocalProvider: LocalAmountsHidden'ı bu ekran için true yapar (göz ikonu kapalı gibi).
+                CompositionLocalProvider(LocalAmountsHidden provides true) {
+                    AskScreen(
+                        uiState = AskUiState(
+                            messages = listOf(ChatMessage.Answer(SpendingAnswer.Total(december, 19850, 2))),
+                        ),
+                        onAsk = {},
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText(context.getString(R.string.amount_hidden), substring = true).assertIsDisplayed()
+        composeRule.onAllNodesWithText(formatAmount(19850), substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun hiddenAmountsAlsoHideCompareAndDifference() {
+        val query = SpendingQuery(
+            type = QueryType.COMPARE,
+            from = LocalDate.of(2026, 12, 1),
+            to = LocalDate.of(2026, 12, 31),
+            compareFrom = LocalDate.of(2026, 11, 1),
+            compareTo = LocalDate.of(2026, 11, 30),
+        )
+        val answer = SpendingAnswer.Compare(query, 50000, 3, 30000, 2)
+        composeRule.setContent {
+            SmartExpenseTheme {
+                CompositionLocalProvider(LocalAmountsHidden provides true) {
+                    AskScreen(uiState = AskUiState(messages = listOf(ChatMessage.Answer(answer))), onAsk = {})
+                }
+            }
+        }
+
+        composeRule.onAllNodesWithText(formatAmount(50000), substring = true).assertCountEquals(0)
+        composeRule.onAllNodesWithText(formatAmount(30000), substring = true).assertCountEquals(0)
+        composeRule.onAllNodesWithText(formatAmount(20000), substring = true).assertCountEquals(0)
     }
 }

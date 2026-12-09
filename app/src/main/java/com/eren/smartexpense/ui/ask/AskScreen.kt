@@ -2,95 +2,103 @@
  * AskScreen.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Soru sorma (sohbet) ekranını çizer:
- *     - üstte "Soru sor" başlıklı çubuk ve geri oku
- *     - ortada balonlar: kullanıcının soruları sağda (primaryContainer), cevaplar ve hatalar solda
- *       (surfaceVariant; hata yazısı kırmızı), cevap beklerken küçük dönen halka + "Düşünüyorum…"
- *     - henüz hiç mesaj yokken 3 örnek soruyla kısa bir ipucu
- *     - altta yazı kutusu ve gönder butonu (yazı boşsa ya da cevap beklenirken gönder kapalı;
- *       klavyedeki "Gönder" tuşu da aynı işi yapar)
+ *   Asistan (soru sorma) ekranını çizer:
+ *     - üstte "Asistan ✨" başlığı ve altında "Rakamları kayıtlarından hesaplarım" satırı
+ *       (geri oku yok: bu bir alt sekme, sistemin geri tuşu zaten çalışıyor)
+ *     - ortada balonlar: kullanıcının soruları sağda (primaryContainer), asistanın cevapları, "Düşünüyorum…"
+ *       ve hata mesajları solda (aiContainer, başında ✨ işareti; hata yazısı kırmızı)
+ *     - cevaptaki tutarlar kalın yazılır (AnswerText.kt); tutarlar göz ikonuyla gizlenebilir
+ *     - henüz hiç mesaj yokken kısa bir ipucu ve TIKLANABİLİR örnek sorular (çip): çipe dokunmak
+ *       o soruyu aynen gönderir
+ *     - cevaptan sonra, yazı kutusunun üstünde "Sonraki soru" etiketiyle aynı örnek sorular yine çip olarak durur
+ *     - altta yuvarlak köşeli yazı kutusu ve yuvarlak gönder butonu (yazı boşsa ya da cevap beklenirken
+ *       gönder kapalı; klavyedeki "Gönder" tuşu da aynı işi yapar)
  *
  * Ne işe yarar:
  *   MVVM'deki "UI" katmanı. Sadece çizer; soruyu anlamaz, hesap yapmaz. Ne çizileceği AskUiState'ten gelir;
- *   gönderilince onAsk(soru) ile sadece "bu soru soruldu" diye haber verir. Bu sayede aynı ekran sahte
- *   veriyle (testte) de gerçek veriyle de çalışır. Yazılmakta olan metin ekranda (rememberSaveable) durur;
- *   ViewModel'e gönderilmeden önce henüz kimseyi ilgilendirmiyor.
+ *   gönderilince (yazıyla ya da çiple) onAsk(soru) ile sadece "bu soru soruldu" diye haber verir. Bu sayede
+ *   aynı ekran sahte veriyle (testte) de gerçek veriyle de çalışır. Yazılmakta olan metin ekranda
+ *   (rememberSaveable) durur; ViewModel'e gönderilmeden önce henüz kimseyi ilgilendirmiyor.
  *
  * İçindeki parçalar:
- *   - AskScreen   -> ekranın tamamı (dışarıdan çağrılan bu)
- *   - EmptyHint   -> mesaj yokken gösterilen ipucu ve örnek sorular
- *   - MessageBubble -> tek bir balon (türe göre renk, hizalama ve içerik)
- *   - ChatInput   -> alttaki yazı kutusu + gönder butonu
+ *   - AskScreen         -> ekranın tamamı (dışarıdan çağrılan bu)
+ *   - AssistantHeader   -> başlık + alt satır
+ *   - EmptyHint         -> mesaj yokken gösterilen ipucu ve örnek soru çipleri
+ *   - MessageBubble     -> tek bir balon (türe göre renk, hizalama ve içerik)
+ *   - SuggestionStrip   -> cevaptan sonra "Sonraki soru" çipleri (yatay kayar)
+ *   - ChatInput         -> alttaki yazı kutusu + gönder butonu
  *
  * Kullandığı dosyalar:
  *   - ui/ask/ChatMessage.kt -> AskUiState ve balon türleri
- *   - ui/ask/AnswerText.kt  -> answerText: cevap balonunun cümlesi
- *   - res/values/strings.xml -> ask_... yazıları
- *   - material-icons-core    -> geri oku ve gönder ikonu (Icons.AutoMirrored.Filled...)
+ *   - ui/ask/AnswerText.kt  -> answerText: cevap balonunun cümlesi (tutarlar maskedAmount'tan geçer)
+ *   - ui/theme/Theme.kt     -> MaterialTheme.extraColors.ai / aiContainer / text2
+ *   - res/values/strings.xml -> ask_... yazıları (örnek sorular, hatalar, placeholder)
+ *   - res/values/strings_assistant.xml -> assistant_... yazıları (başlık, alt satır, "Sonraki soru")
+ *   - material-icons-core    -> gönder ikonu (Icons.AutoMirrored.Filled.Send)
  *
  * Bu dosyayı kullananlar:
- *   - ui/ask/AskRoute.kt -> "ask" sekmesinde çizer; onAsk = askViewModel::ask, onBack = sistemin geri tuşu (ana sayfaya döner)
+ *   - ui/ask/AskRoute.kt -> "ask" sekmesinde çizer; onAsk = askViewModel::ask
  *   - androidTest/.../ui/ask/AskScreenTest.kt -> ekranı sahte paketlerle dener
  */
 package com.eren.smartexpense.ui.ask
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.eren.smartexpense.R
+import com.eren.smartexpense.ui.theme.extraColors
 
-// @OptIn(ExperimentalMaterial3Api::class): TopAppBar Material 3'te "deneysel" işaretli.
-// Bunu bilerek kullandığımızı söylüyoruz; yoksa derleyici hata verir.
-// ExperimentalLayoutApi: WindowInsets.isImeVisible (klavye açık mı) foundation'da "deneysel" işaretli;
-// aynı şekilde bilerek kullandığımızı bildiriyoruz.
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+// ExperimentalLayoutApi: WindowInsets.isImeVisible (klavye açık mı) ve FlowRow foundation'da "deneysel"
+// işaretli; bilerek kullandığımızı bildiriyoruz, yoksa derleyici hata verir.
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AskScreen(
     uiState: AskUiState,
     onAsk: (String) -> Unit,
-    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Yazılmakta olan metin. rememberSaveable: telefon yan çevrilince (ekran yeniden kurulunca) metin silinmesin.
@@ -122,23 +130,18 @@ fun AskScreen(
         }
     }
 
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.ask_title)) },
-                navigationIcon = {
-                    // AutoMirrored: sağdan sola yazılan dillerde ok kendiliğinden döner.
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.ask_back_description),
-                        )
-                    }
-                },
-            )
-        },
-    ) { innerPadding ->
+    // Önerilen soruların metinleri. Metinler strings.xml'deki eski örnek sorulardır; çipe dokunmak o metni
+    // AYNEN gönderir. Cevap beklerken gönderilmez (yoksa iki soru aynı anda çalışırdı).
+    val suggestions = listOf(
+        stringResource(R.string.ask_example_1),
+        stringResource(R.string.ask_example_2),
+        stringResource(R.string.ask_example_3),
+    )
+    fun sendSuggestion(question: String) {
+        if (!uiState.isAsking) onAsk(question)
+    }
+
+    Scaffold(modifier = modifier) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -150,9 +153,16 @@ fun AskScreen(
                 // yazı kutusu klavyenin altında kalmaz.
                 .imePadding(),
         ) {
+            AssistantHeader()
+
             if (uiState.messages.isEmpty()) {
                 // weight(1f): Column'da yazı kutusu dışında kalan bütün yüksekliği bu parça alır.
-                EmptyHint(modifier = Modifier.weight(1f))
+                EmptyHint(
+                    suggestions = suggestions,
+                    enabled = !uiState.isAsking,
+                    onSuggestion = ::sendSuggestion,
+                    modifier = Modifier.weight(1f),
+                )
             } else {
                 LazyColumn(
                     state = listState,
@@ -170,6 +180,10 @@ fun AskScreen(
                         MessageBubble(message)
                     }
                 }
+                // Cevap beklenirken öneri şeridi gizlenir (zaten tıklanamaz olurdu).
+                if (!uiState.isAsking) {
+                    SuggestionStrip(suggestions = suggestions, onSuggestion = ::sendSuggestion)
+                }
             }
 
             ChatInput(
@@ -182,32 +196,95 @@ fun AskScreen(
     }
 }
 
-// Mesaj yokken ipucu: ne sorulabileceğini 3 örnekle gösterir.
+// Başlık: "Asistan ✨" ve altında asistanın ne yapabildiğini söyleyen satır (beklentiyi doğru kurar).
 @Composable
-private fun EmptyHint(modifier: Modifier = Modifier) {
+private fun AssistantHeader() {
+    Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.assistant_title),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            // ✨ süs olduğu için ekran okuyucu "Asistan" başlığını okuyup bunu atlasın diye açıklaması boş.
+            Text(
+                text = "✨",
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.extraColors.ai,
+                modifier = Modifier.semantics { contentDescription = "" },
+            )
+        }
+        Text(
+            text = stringResource(R.string.assistant_subtitle),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.extraColors.text2,
+        )
+    }
+}
+
+// Mesaj yokken ipucu: ne sorulabileceğini söyler ve örnek soruları dokunulabilir çip olarak gösterir.
+// FlowRow: çocukları yan yana dizer, sığmayanı alt satıra atar.
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EmptyHint(
+    suggestions: List<String>,
+    enabled: Boolean,
+    onSuggestion: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
+            .padding(horizontal = 16.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
         Text(
             text = stringResource(R.string.ask_empty_hint),
             style = MaterialTheme.typography.bodyLarge,
         )
-        Spacer(Modifier.size(12.dp))
-        Text(stringResource(R.string.ask_example_1), style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.size(8.dp))
-        Text(stringResource(R.string.ask_example_2), style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.size(8.dp))
-        Text(stringResource(R.string.ask_example_3), style = MaterialTheme.typography.bodyMedium)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            for (question in suggestions) {
+                SuggestionChip(
+                    onClick = { onSuggestion(question) },
+                    enabled = enabled,
+                    label = { Text(question) },
+                )
+            }
+        }
     }
 }
 
-// Tek balon. Soru sağda, diğerleri solda durur: satırın (Row) yatay dizilişi End ya da Start seçilir.
+// Cevaptan sonra yazı kutusunun üstünde duran "Sonraki soru" şeridi. LazyRow: yatay kayan liste;
+// üç çip dar ekrana sığmayabilir, taşan kaydırılarak görülür.
+@Composable
+private fun SuggestionStrip(suggestions: List<String>, onSuggestion: (String) -> Unit) {
+    Column(modifier = Modifier.padding(top = 4.dp)) {
+        Text(
+            text = stringResource(R.string.assistant_next_question),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.extraColors.text2,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(suggestions) { question ->
+                SuggestionChip(onClick = { onSuggestion(question) }, label = { Text(question) })
+            }
+        }
+    }
+}
+
+// Tek balon. Soru sağda (primaryContainer), diğerleri solda (aiContainer + ✨) durur: satırın (Row)
+// yatay dizilişi End ya da Start seçilir.
 @Composable
 private fun MessageBubble(message: ChatMessage) {
     val isQuestion = message is ChatMessage.Question
+    val aiMarkerDescription = stringResource(R.string.assistant_ai_marker_description)
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (isQuestion) Arrangement.End else Arrangement.Start,
@@ -217,46 +294,65 @@ private fun MessageBubble(message: ChatMessage) {
             color = if (isQuestion) {
                 MaterialTheme.colorScheme.primaryContainer
             } else {
-                MaterialTheme.colorScheme.surfaceVariant
+                MaterialTheme.extraColors.aiContainer
             },
             // widthIn(max): balon çok uzun yazıda bile ekranın karşı kenarına kadar uzamasın.
             modifier = Modifier.widthIn(max = 300.dp),
         ) {
-            // when: balon türüne göre içeriği seçer. ChatMessage sealed olduğu için "else" yok; hepsini yazmak zorundayız.
-            when (message) {
-                is ChatMessage.Question -> Text(
-                    text = message.text,
+            if (isQuestion) {
+                Text(
+                    text = (message as ChatMessage.Question).text,
                     modifier = Modifier.padding(12.dp),
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
-
-                ChatMessage.Thinking -> Row(
+            } else {
+                // Asistan balonu: solda ✨ işareti, yanında içerik. Soru dışındaki her balon yapay zekânın sesi.
+                Row(
                     modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    // Belirsiz süreli küçük dönen halka: "çalışıyorum" göstergesi.
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                    Text(stringResource(R.string.ask_thinking))
+                    Text(
+                        text = "✨",
+                        color = MaterialTheme.extraColors.ai,
+                        modifier = Modifier.semantics { contentDescription = aiMarkerDescription },
+                    )
+                    AssistantBubbleContent(message)
                 }
-
-                is ChatMessage.Answer -> Text(
-                    text = answerText(message.answer),
-                    modifier = Modifier.padding(12.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                is ChatMessage.Error -> Text(
-                    text = stringResource(message.messageRes),
-                    modifier = Modifier.padding(12.dp),
-                    color = MaterialTheme.colorScheme.error,
-                )
             }
         }
     }
 }
 
+// Asistan balonunun içeriği. when: balon türüne göre seçer. ChatMessage sealed olduğu için "else" yok;
+// hepsini yazmak zorundayız (Question burada gelmez ama derleyici tüm türleri ister).
+@Composable
+private fun AssistantBubbleContent(message: ChatMessage) {
+    when (message) {
+        is ChatMessage.Question -> Text(text = message.text)
+
+        ChatMessage.Thinking -> Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            // Belirsiz süreli küçük dönen halka: "çalışıyorum" göstergesi.
+            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+            Text(stringResource(R.string.ask_thinking), color = MaterialTheme.colorScheme.onSurface)
+        }
+
+        is ChatMessage.Answer -> Text(
+            text = answerText(message.answer),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+
+        is ChatMessage.Error -> Text(
+            text = stringResource(message.messageRes),
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+}
+
 // Alttaki yazı kutusu ve gönder butonu. Metni kendisi tutmaz (state hoisting): metin AskScreen'de durur.
+// 48dp'lik yuvarlak gönder butonu: parmakla rahat basılır; ekranda başka düğme olmadığı için üst üste binme yok.
 @Composable
 private fun ChatInput(
     text: String,
@@ -276,13 +372,14 @@ private fun ChatInput(
             onValueChange = onTextChange,
             placeholder = { Text(stringResource(R.string.ask_input_placeholder)) },
             modifier = Modifier.weight(1f),
+            shape = RoundedCornerShape(28.dp),
             // KeyboardOptions: klavyenin görünümü. imeAction = Send: Enter tuşunun yerinde "Gönder" simgesi çıkar.
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
             // KeyboardActions: o tuşa basılınca ne olacağı. onSend: butonla aynı gönderme işlemi.
             keyboardActions = KeyboardActions(onSend = { onSend() }),
         )
-        // enabled = false: buton soluk görünür ve dokunulmaz.
-        IconButton(onClick = onSend, enabled = canSend) {
+        // FilledIconButton: dolu (primary renkli) yuvarlak ikon butonu. enabled = false: buton soluk görünür ve dokunulmaz.
+        FilledIconButton(onClick = onSend, enabled = canSend, modifier = Modifier.size(48.dp)) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.Send,
                 contentDescription = stringResource(R.string.ask_send_description),
