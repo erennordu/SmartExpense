@@ -2,42 +2,56 @@
  * AnswerText.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Hesaplanmış bir SpendingAnswer'ı ekranda gösterilecek Türkçe cümleye çevirir:
- *     describePeriod -> iki tarihten "hangi dönem" bilgisini çıkarır (bütün zamanlar / tam bir ay / aralık)
- *     periodText     -> dönemi cümle başı için yazıya çevirir ("Aralık 2026 ayında", "Şimdiye kadar", "2 Aralık 2026 – 9 Aralık 2026 arasında")
- *     answerText     -> cevabın türüne göre cümleyi kurar (toplam, karşılaştırma, en çok kategori, en pahalı harcama)
+ *   Hesaplanmış bir SpendingAnswer'ı ekranda gösterilecek cümleye çevirir:
+ *     describePeriod   -> iki tarihten "hangi dönem" bilgisini çıkarır (bütün zamanlar / tam bir ay / aralık)
+ *     periodText       -> dönemi cümle başı için yazıya çevirir ("Aralık 2026 ayında", "Şimdiye kadar", "2 Aralık 2026 – 9 Aralık 2026 arasında")
+ *     answerText       -> cevabın türüne göre cümleyi kurar (toplam, karşılaştırma, en çok kategori, en pahalı harcama);
+ *                         tutarlar KALIN yazılır, karşılaştırmadaki fark artışta kırmızı / azalışta yeşil olur
+ *     emphasizeAmounts -> hazır cümlede verilen parçaları bulup kalın/renkli yapar (düz fonksiyon, birim testli)
  *
  * Ne işe yarar:
  *   AskScreen cevap balonuna ne yazacağını buradan alır. Cümlelerin kalıpları strings.xml'de durur
  *   (koda gömülmez); buradaki kod sadece boşlukları doldurur. Tutarlar Long kuruş olarak gelir ve
- *   formatAmount / formatDifference ile yazıya çevrilir. describePeriod düz bir fonksiyon olduğu için
- *   telefon olmadan birim testiyle denenir (DescribePeriodTest).
+ *   maskedAmount ile yazıya çevrilir; böylece Ana sayfadaki göz ikonu cümlelerin içindeki tutarları da
+ *   gizler ("•••• ₺"). describePeriod ve emphasizeAmounts düz fonksiyon olduğu için telefon olmadan
+ *   birim testiyle denenir (DescribePeriodTest, EmphasizeAmountsTest).
  *
  * Kullandığı dosyalar:
- *   - data/ask/SpendingAnswer.kt -> cevap türleri
- *   - data/ask/SpendingQuery.kt  -> cevabın içindeki filtreler (dönem, kategori, mağaza)
- *   - data/model/Category.kt     -> category.labelRes (kategori adı)
- *   - ui/util/Formatters.kt      -> formatAmount, formatDifference, formatMonthYear, formatFullDate
- *   - res/values/strings.xml     -> ask_answer_... ve ask_period_... kalıpları
+ *   - data/ask/SpendingAnswer.kt  -> cevap türleri
+ *   - data/ask/SpendingQuery.kt   -> cevabın içindeki filtreler (dönem, kategori, mağaza)
+ *   - data/model/Category.kt      -> category.labelRes (kategori adı)
+ *   - ui/components/AmountText.kt -> maskedAmount, LocalAmountsHidden (tutar gizleme)
+ *   - ui/theme/Theme.kt           -> MaterialTheme.extraColors.up / down (fark rengi)
+ *   - ui/util/Formatters.kt       -> formatDifference, formatMonthYear, formatFullDate
+ *   - res/values/strings.xml      -> ask_answer_... ve ask_period_... kalıpları
  *
  * Bu dosyayı kullananlar:
  *   - ui/ask/AskScreen.kt -> cevap balonunun yazısı
- *   - test/.../ui/ask/DescribePeriodTest.kt -> describePeriod'u dener
+ *   - test/.../ui/ask/DescribePeriodTest.kt   -> describePeriod'u dener
+ *   - test/.../ui/ask/EmphasizeAmountsTest.kt -> emphasizeAmounts'u dener
  */
 package com.eren.smartexpense.ui.ask
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import com.eren.smartexpense.R
 import com.eren.smartexpense.data.ask.SpendingAnswer
 import com.eren.smartexpense.data.ask.SpendingQuery
-import com.eren.smartexpense.ui.util.formatAmount
+import com.eren.smartexpense.ui.components.LocalAmountsHidden
+import com.eren.smartexpense.ui.components.maskedAmount
+import com.eren.smartexpense.ui.theme.extraColors
 import com.eren.smartexpense.ui.util.formatDifference
 import com.eren.smartexpense.ui.util.formatFullDate
 import com.eren.smartexpense.ui.util.formatMonthYear
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.math.abs
 
 /** Sorunun hangi dönemi kapsadığı. sealed interface: üç tür var, "when" hepsini işlemek zorunda. */
 sealed interface PeriodText {
@@ -109,71 +123,137 @@ private fun scopeOf(query: SpendingQuery): String {
     }
 }
 
-// Fark yazısı: artışta ↑, azalışta ↓, farksızsa işaretsiz.
+// Fark yazısı (tutar kısmı): artışta "+", azalışta "−", farksızsa işaretsiz. Gizliyken tutar maskedAmount'tan
+// gelir ("+•••• ₺"); gizli değilken eski formatDifference yazısı aynen kullanılır.
 @Composable
-private fun differenceWithArrow(differenceInKurus: Long): String {
-    val text = formatDifference(differenceInKurus)
-    return when {
-        differenceInKurus > 0 -> stringResource(R.string.ask_difference_up, text)
-        differenceInKurus < 0 -> stringResource(R.string.ask_difference_down, text)
-        else -> text
+private fun differenceAmountText(differenceInKurus: Long): String {
+    if (!LocalAmountsHidden.current) return formatDifference(differenceInKurus)
+    // abs: işareti kendimiz koyuyoruz, tutar hep pozitif gelsin. "−": gerçek eksi işareti (−).
+    val sign = when {
+        differenceInKurus > 0 -> "+"
+        differenceInKurus < 0 -> "−"
+        else -> ""
     }
+    return sign + maskedAmount(abs(differenceInKurus))
 }
 
-/** Cevap balonundaki cümle. Para hesabı answerQuery'de yapıldı; burada sadece yazıya dökülür. */
+// Fark yazısı: tutarın arkasına artışta ↑, azalışta ↓ eklenir (şablondan); farksızsa sade tutar.
 @Composable
-fun answerText(answer: SpendingAnswer): String = when (answer) {
-    is SpendingAnswer.Total -> stringResource(
-        R.string.ask_answer_total,
-        periodOf(answer.query),
-        scopeOf(answer.query),
-        formatAmount(answer.amountInKurus),
-        pluralStringResource(R.plurals.ask_expense_count, answer.count, answer.count),
-    )
+private fun differenceWithArrow(differenceInKurus: Long, amountText: String): String = when {
+    differenceInKurus > 0 -> stringResource(R.string.ask_difference_up, amountText)
+    differenceInKurus < 0 -> stringResource(R.string.ask_difference_down, amountText)
+    else -> amountText
+}
 
-    is SpendingAnswer.Compare -> stringResource(
-        R.string.ask_answer_compare,
-        periodOf(answer.query),
-        scopeOf(answer.query),
-        formatAmount(answer.amountInKurus),
-        comparedPeriodText(describePeriod(answer.query.compareFrom, answer.query.compareTo)),
-        formatAmount(answer.compareAmountInKurus),
-        differenceWithArrow(answer.differenceInKurus),
-    )
+/**
+ * Hazır cümlede, verilen parçaların (needle) her geçtiği yeri verilen stille boyar; gerisi düz kalır.
+ * AnnotatedString: parçalarına ayrı stil (kalın, renk) verilebilen yazı. buildAnnotatedString: onu kuran blok.
+ * Boş parça atlanır, cümlede bulunmayan parça sessizce yok sayılır. Cümlenin kendisi değişmez (sadece stil
+ * eklenir), bu yüzden ekran okuyucu ve testler aynı metni görür.
+ */
+fun emphasizeAmounts(text: String, emphasized: List<Pair<String, SpanStyle>>): AnnotatedString =
+    buildAnnotatedString {
+        append(text)
+        for ((needle, style) in emphasized) {
+            if (needle.isEmpty()) continue
+            var start = text.indexOf(needle)
+            while (start >= 0) {
+                addStyle(style, start, start + needle.length)
+                start = text.indexOf(needle, start + needle.length)
+            }
+        }
+    }
 
-    is SpendingAnswer.TopCategory ->
-        if (answer.category == null) {
-            stringResource(R.string.ask_answer_none, periodOf(answer.query))
-        } else if (answer.query.store != null) {
-            // Mağaza filtresi varsa cümlede de geçmeli; yoksa cevap sanki bütün harcamalar içinmiş gibi okunur.
-            stringResource(
-                R.string.ask_answer_top_category_store,
-                periodOf(answer.query),
-                answer.query.store,
-                stringResource(answer.category.labelRes),
-                formatAmount(answer.amountInKurus),
-            )
-        } else {
-            stringResource(
-                R.string.ask_answer_top_category,
-                periodOf(answer.query),
-                stringResource(answer.category.labelRes),
-                formatAmount(answer.amountInKurus),
+/** Cevap balonundaki cümle. Para hesabı answerQuery'de yapıldı; burada sadece yazıya dökülür ve tutarlar öne çıkarılır. */
+@Composable
+fun answerText(answer: SpendingAnswer): AnnotatedString {
+    // SpanStyle: yazının bir parçasına verilen görünüm. Tutarlar kalın.
+    val bold = SpanStyle(fontWeight = FontWeight.Bold)
+    return when (answer) {
+        is SpendingAnswer.Total -> {
+            val amount = maskedAmount(answer.amountInKurus)
+            emphasizeAmounts(
+                stringResource(
+                    R.string.ask_answer_total,
+                    periodOf(answer.query),
+                    scopeOf(answer.query),
+                    amount,
+                    pluralStringResource(R.plurals.ask_expense_count, answer.count, answer.count),
+                ),
+                listOf(amount to bold),
             )
         }
 
-    is SpendingAnswer.TopExpense ->
-        if (answer.expense == null) {
-            stringResource(R.string.ask_answer_none, periodOf(answer.query))
-        } else {
-            stringResource(
-                R.string.ask_answer_top_expense,
-                periodOf(answer.query),
-                answer.expense.storeName,
-                formatAmount(answer.expense.amountInKurus),
-                formatFullDate(answer.expense.date),
+        is SpendingAnswer.Compare -> {
+            val amount = maskedAmount(answer.amountInKurus)
+            val compareAmount = maskedAmount(answer.compareAmountInKurus)
+            val difference = differenceWithArrow(
+                answer.differenceInKurus,
+                differenceAmountText(answer.differenceInKurus),
+            )
+            // Harcama arttıysa kırmızı (up), azaldıysa yeşil (down); eşitse sadece kalın.
+            val differenceStyle = when {
+                answer.differenceInKurus > 0 -> bold.copy(color = MaterialTheme.extraColors.up)
+                answer.differenceInKurus < 0 -> bold.copy(color = MaterialTheme.extraColors.down)
+                else -> bold
+            }
+            emphasizeAmounts(
+                stringResource(
+                    R.string.ask_answer_compare,
+                    periodOf(answer.query),
+                    scopeOf(answer.query),
+                    amount,
+                    comparedPeriodText(describePeriod(answer.query.compareFrom, answer.query.compareTo)),
+                    compareAmount,
+                    difference,
+                ),
+                // Fark en sona yazılır: aynı tutar parçası farkın içinde de geçerse fark rengi kazanır.
+                listOf(amount to bold, compareAmount to bold, difference to differenceStyle),
             )
         }
 
-    SpendingAnswer.Unsupported -> stringResource(R.string.ask_answer_unsupported)
+        is SpendingAnswer.TopCategory ->
+            if (answer.category == null) {
+                AnnotatedString(stringResource(R.string.ask_answer_none, periodOf(answer.query)))
+            } else {
+                val amount = maskedAmount(answer.amountInKurus)
+                val text = if (answer.query.store != null) {
+                    // Mağaza filtresi varsa cümlede de geçmeli; yoksa cevap sanki bütün harcamalar içinmiş gibi okunur.
+                    stringResource(
+                        R.string.ask_answer_top_category_store,
+                        periodOf(answer.query),
+                        answer.query.store,
+                        stringResource(answer.category.labelRes),
+                        amount,
+                    )
+                } else {
+                    stringResource(
+                        R.string.ask_answer_top_category,
+                        periodOf(answer.query),
+                        stringResource(answer.category.labelRes),
+                        amount,
+                    )
+                }
+                emphasizeAmounts(text, listOf(amount to bold))
+            }
+
+        is SpendingAnswer.TopExpense ->
+            if (answer.expense == null) {
+                AnnotatedString(stringResource(R.string.ask_answer_none, periodOf(answer.query)))
+            } else {
+                val amount = maskedAmount(answer.expense.amountInKurus)
+                emphasizeAmounts(
+                    stringResource(
+                        R.string.ask_answer_top_expense,
+                        periodOf(answer.query),
+                        answer.expense.storeName,
+                        amount,
+                        formatFullDate(answer.expense.date),
+                    ),
+                    listOf(amount to bold),
+                )
+            }
+
+        SpendingAnswer.Unsupported -> AnnotatedString(stringResource(R.string.ask_answer_unsupported))
+    }
 }
