@@ -18,8 +18,10 @@
       - ui/home/HomeScreen.kt             -> home_... (ana sayfa yazıları), delete_dialog_... (silme onayı)
       - MainActivity.kt                   -> home_add_expense_description ("+" butonu orada çiziliyor),
                                              add_menu_... ("+" a basınca açılan 3 seçenekli menü),
-                                             summary_open_description (ana sayfadaki "Aylık özet" ikon butonu)
+                                             summary_open_description (ana sayfadaki "Aylık özet" ikon butonu),
+                                             ask_open_description (ana sayfadaki "Soru sor" ikon butonu)
       - ui/summary/SummaryScreen.kt       -> summary_... (aylık özet ekranı)
+      - ui/ask/AskScreen.kt, AskViewModel.kt, AnswerText.kt -> ask_... (soru sorma ekranı, hata mesajı, cevap cümleleri)
       - ui/addexpense/AddExpenseScreen.kt -> add_expense_... (harcama formu), edit_expense_title
 
     Kural: Aynı name iki kez kullanılamaz, yoksa "Duplicate resources" hatası çıkar.
@@ -105,4 +107,41 @@
     <string name="summary_difference_down">%1$s ↓</string>
     <!-- Geçen ay hiç harcanmamış, bu ay harcanmış kategori -->
     <string name="summary_new">Yeni</string>
+
+    <!-- Soru sorma ekranı (ui/ask/) -->
+    <string name="ask_open_description">Soru sor</string>
+    <string name="ask_title">Soru sor</string>
+    <string name="ask_back_description">Geri</string>
+    <string name="ask_input_placeholder">Örn: Bu ay markete ne kadar harcadım?</string>
+    <string name="ask_send_description">Gönder</string>
+    <string name="ask_thinking">Düşünüyorum…</string>
+    <string name="ask_empty_hint">Harcamalarınla ilgili tutar sorabilirsin. Örneğin:</string>
+    <string name="ask_example_1">Bu ay markete ne kadar harcadım?</string>
+    <string name="ask_example_2">Geçen ay en çok hangi kategoriye harcadım?</string>
+    <string name="ask_example_3">Bu ay geçen aya göre ne kadar fazla harcadım?</string>
+    <string name="ask_error_not_understood">Soruyu anlayamadım, başka şekilde sorar mısın?</string>
+
+    <!-- Dönem ifadeleri. Ay için "ayında" kullanıyoruz: Türkçe ek, yılın okunuşuna göre değiştiği için
+         ("2026'da", "2027'de", "2025'te") sabit bir kalıp bazen yanlış olurdu. -->
+    <string name="ask_period_all_time">Şimdiye kadar</string>
+    <string name="ask_period_month">%1$s ayında</string>
+    <string name="ask_period_range">%1$s – %2$s arasında</string>
+    <string name="ask_period_since">%1$s tarihinden beri</string>
+    <string name="ask_period_until">%1$s tarihine kadar</string>
+
+    <!-- Cevap cümleleri. %1$s dönem, %2$s konu (kategori adı ya da "toplam") vb. -->
+    <string name="ask_subject_total">toplam</string>
+    <string name="ask_subject_with_store">%1$s (%2$s)</string>
+    <plurals name="ask_expense_count">
+        <item quantity="one">%1$d harcama</item>
+        <item quantity="other">%1$d harcama</item>
+    </plurals>
+    <string name="ask_answer_total">%1$s %2$s için %3$s harcadın (%4$s).</string>
+    <string name="ask_answer_compare">%1$s %2$s için %3$s harcadın. %4$s ise %5$s harcamıştın (fark: %6$s).</string>
+    <string name="ask_answer_top_category">%1$s en çok %2$s kategorisine %3$s harcadın.</string>
+    <string name="ask_answer_top_expense">%1$s en pahalı harcaman: %2$s, %3$s (%4$s).</string>
+    <string name="ask_answer_none">%1$s harcama bulunamadı.</string>
+    <string name="ask_answer_unsupported">Bu tür soruları henüz cevaplayamıyorum. Harcama tutarlarıyla ilgili sorabilirsin.</string>
+    <string name="ask_difference_up">%1$s ↑</string>
+    <string name="ask_difference_down">%1$s ↓</string>
 </resources>

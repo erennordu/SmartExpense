@@ -3,8 +3,8 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Uygulama simgesine dokunulduğunda Android'in ilk başlattığı yer burası.
- *   onCreate içinde temayı kuruyor ve dört adresi (ana sayfa, harcama ekleme formu, harcama
- *   düzenleme formu, aylık özet) NavHost ile birbirine bağlıyor. Hangi ekranın görüneceğine NavHost karar veriyor.
+ *   onCreate içinde temayı kuruyor ve beş adresi (ana sayfa, harcama ekleme formu, harcama
+ *   düzenleme formu, aylık özet, soru sorma) NavHost ile birbirine bağlıyor. Hangi ekranın görüneceğine NavHost karar veriyor.
  *
  * Ne işe yarar:
  *   Uygulamanın giriş kapısı ve ekranların "trafik polisi". Kendisi bir şey hesaplamıyor,
@@ -19,6 +19,9 @@
  *   - ui/summary/SummaryScreen.kt       -> "summary" adresindeki ekran (aylık özet, halka grafik)
  *   - ui/summary/SummaryViewModel.kt    -> viewModel(factory = SummaryViewModel.Factory) ile "summary" adresinin içinde istenir;
  *                                          uiState SummaryScreen'e gider, previousMonth / nextMonth ok butonlarına bağlanır
+ *   - ui/ask/AskScreen.kt               -> "ask" adresindeki ekran (soru sorma sohbeti)
+ *   - ui/ask/AskViewModel.kt            -> viewModel(factory = AskViewModel.Factory) ile "ask" adresinin içinde istenir;
+ *                                          uiState AskScreen'e gider, ask(soru) yazı kutusundaki gönderme isteğini alır
  *   - ui/home/HomeViewModel.kt          -> viewModel(factory = HomeViewModel.Factory) ile istenir;
  *                                          uiState ana sayfaya gider, addExpense / updateExpense /
  *                                          deleteExpense formdan ve ana sayfadan gelen istekleri alır
@@ -33,11 +36,13 @@
  *   - navigation-compose kütüphanesi    -> NavHost, composable, rememberNavController, navArgument
  *   - material-icons-core kütüphanesi   -> "+" butonundaki ve "Elle gir" ikonu (Icons.Default.Add / Edit)
  *   - res/drawable/ic_photo_camera.xml, ic_photo_library.xml -> menüdeki kamera ve galeri ikonları;
- *                                          ic_pie_chart.xml -> ana sayfa üst çubuğundaki "Aylık özet" butonu
+ *                                          ic_pie_chart.xml -> ana sayfa üst çubuğundaki "Aylık özet" butonu,
+ *                                          ic_chat.xml -> yanındaki "Soru sor" butonu
  *                                          (büyük material-icons-extended yerine kendi vector drawable'larımız)
  *   - res/values/strings.xml            -> home_add_expense_description ("+" butonunun ekran okuyucudaki adı),
  *                                          add_menu_camera / add_menu_gallery / add_menu_manual (menü yazıları),
- *                                          app_name (ana sayfa üst çubuğunun başlığı), summary_open_description (özet butonunun adı)
+ *                                          app_name (ana sayfa üst çubuğunun başlığı), summary_open_description (özet butonunun adı),
+ *                                          ask_open_description (soru sor butonunun adı)
  *
  * Bu dosyayı kullanan:
  *   - AndroidManifest.xml -> MainActivity'yi "uygulama açılınca bu çalışsın" diye tanıtıyor
@@ -45,6 +50,7 @@
  * Veri yolu: Room (ExpenseDao.getAll) -> ExpenseRepository -> HomeViewModel (uiState) -> MainActivity
  *            -> HomeScreen
  * Gezinme:   üst çubuktaki pasta ikonu -> navigate("summary") -> aylık özet; geri oku -> popBackStack() -> ana sayfa
+ *            üst çubuktaki sohbet ikonu -> navigate("ask") -> soru sorma; geri oku -> popBackStack() -> ana sayfa
  *            "+" -> alttan 3 seçenekli menü açılır:
  *              "Elle gir"      -> scanViewModel.reset() -> navigate("add_expense") -> boş form
  *              "Galeriden seç" -> galeri açılır -> fotoğraf seçilince scanViewModel.scan(uri) -> navigate("add_expense")
@@ -111,6 +117,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.eren.smartexpense.ui.addexpense.AddExpenseScreen
+import com.eren.smartexpense.ui.ask.AskScreen
+import com.eren.smartexpense.ui.ask.AskViewModel
 import com.eren.smartexpense.ui.home.HomeScreen
 import com.eren.smartexpense.ui.home.HomeViewModel
 import com.eren.smartexpense.ui.scan.ReceiptScanViewModel
@@ -128,6 +136,7 @@ private object Routes {
     const val HOME = "home"               // ana sayfa
     const val ADD_EXPENSE = "add_expense" // harcama ekleme sayfası
     const val SUMMARY = "summary"         // aylık özet sayfası
+    const val ASK = "ask"                 // soru sorma (sohbet) sayfası
 
     // Düzenleme adresi bir PARAMETRE taşıyor: hangi harcamanın düzenleneceği (id'si).
     // Web adreslerine benziyor: "edit_expense/5" -> 5 numaralı harcamayı düzenle.
@@ -231,6 +240,19 @@ class MainActivity : ComponentActivity() {
                                 TopAppBar(
                                     title = { Text(stringResource(R.string.app_name)) },
                                     actions = {
+                                        // Soru sorma ekranına gider; aynı çift dokunma koruması (sadece hâlâ ana sayfadaysak gez).
+                                        IconButton(
+                                            onClick = {
+                                                if (navController.currentDestination?.route == Routes.HOME) {
+                                                    navController.navigate(Routes.ASK)
+                                                }
+                                            },
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_chat),
+                                                contentDescription = stringResource(R.string.ask_open_description),
+                                            )
+                                        }
                                         // IconButton: dokunulabilir ikon. Özet ekranına gider.
                                         // Çift dokunma koruması: sadece hâlâ ana sayfadaysak gez.
                                         IconButton(
@@ -398,6 +420,25 @@ class MainActivity : ComponentActivity() {
                             // ikinci pop ana sayfayı da kapatır ve boş ekran kalırdı.
                             onBack = {
                                 if (navController.currentDestination?.route == Routes.SUMMARY) {
+                                    navController.popBackStack()
+                                }
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+
+                    // ---------- Adres 5: soru sorma ----------
+                    composable(Routes.ASK) {
+                        // SummaryViewModel gibi bu adresin İÇİNDE isteniyor: sohbet telefon döndürülünce kalır,
+                        // ekrandan çıkılınca (geri) ViewModel ile birlikte silinir; sohbet kaydedilmez.
+                        val askViewModel: AskViewModel = viewModel(factory = AskViewModel.Factory)
+                        val askState by askViewModel.uiState.collectAsStateWithLifecycle()
+                        AskScreen(
+                            uiState = askState,
+                            onAsk = askViewModel::ask,
+                            // Çift dokunma koruması: sadece hâlâ soru ekranındaysak geri dön.
+                            onBack = {
+                                if (navController.currentDestination?.route == Routes.ASK) {
                                     navController.popBackStack()
                                 }
                             },

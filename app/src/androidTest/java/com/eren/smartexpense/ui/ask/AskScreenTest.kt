@@ -1,0 +1,146 @@
+/*
+ * AskScreenTest.kt
+ * ------------------------------------------------------------
+ * Ne yapar:
+ *   AskScreen'i internet ve veritabanı olmadan, elle hazırlanmış AskUiState paketleriyle çizer ve kontrol eder:
+ *     - mesaj yokken örnek soru ipucu görünüyor mu
+ *     - soru ve toplam cevabı balonları görünüyor mu (tutar ve "2 harcama" yazısı)
+ *     - "Düşünüyorum…" balonu ve hata balonu görünüyor mu
+ *     - cevap beklenirken gönder butonu kapalı mı
+ *     - yazıp gönderince onAsk doğru metinle çağrılıyor ve yazı kutusu boşalıyor mu
+ *
+ * Ne işe yarar:
+ *   Ekranın doğru veriyi doğru yerde gösterdiğini emülatörde elle bakmadan doğrular.
+ *   Bu testler cihazda/emülatörde çalışır (androidTest/ klasörü).
+ *
+ * Kullandığı dosyalar:
+ *   - main/.../ui/ask/AskScreen.kt, ChatMessage.kt (AskUiState), data/ask/SpendingAnswer.kt
+ *   - main/.../ui/util/Formatters.kt -> beklenen yazıyı formatAmount ile üretiyoruz (para biçimi görünmez karakterler içerebilir)
+ *   - res/values/strings.xml         -> metinler testte de koddan okunuyor
+ *   - ui-test-junit4 kütüphanesi     -> createComposeRule
+ *
+ * Bu dosyayı kullananlar:
+ *   - Uygulama kullanmıyor. Emülatör açıkken cihaz testleriyle birlikte çalışır.
+ */
+package com.eren.smartexpense.ui.ask
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.eren.smartexpense.R
+import com.eren.smartexpense.data.ask.QueryType
+import com.eren.smartexpense.data.ask.SpendingAnswer
+import com.eren.smartexpense.data.ask.SpendingQuery
+import com.eren.smartexpense.ui.theme.SmartExpenseTheme
+import com.eren.smartexpense.ui.util.formatAmount
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.LocalDate
+
+@RunWith(AndroidJUnit4::class)
+class AskScreenTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private fun setScreen(
+        state: AskUiState,
+        onAsk: (String) -> Unit = {},
+    ) {
+        composeRule.setContent {
+            SmartExpenseTheme {
+                AskScreen(uiState = state, onAsk = onAsk, onBack = {})
+            }
+        }
+    }
+
+    @Test
+    fun emptyStateShowsExampleHint() {
+        setScreen(AskUiState())
+
+        composeRule.onNodeWithText(context.getString(R.string.ask_empty_hint)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.ask_example_1)).assertIsDisplayed()
+    }
+
+    @Test
+    fun questionAndTotalAnswerBubblesAreShown() {
+        val query = SpendingQuery(
+            type = QueryType.TOTAL,
+            from = LocalDate.of(2026, 12, 1),
+            to = LocalDate.of(2026, 12, 31),
+        )
+        val state = AskUiState(
+            messages = listOf(
+                ChatMessage.Question("Bu ay ne kadar harcadım?"),
+                ChatMessage.Answer(SpendingAnswer.Total(query, amountInKurus = 19850, count = 2)),
+            ),
+        )
+        setScreen(state)
+
+        composeRule.onNodeWithText("Bu ay ne kadar harcadım?").assertIsDisplayed()
+        // Cümlenin tamamını yazmak yerine içinde tutar ve "2 harcama" geçiyor mu bakıyoruz.
+        composeRule.onNodeWithText(formatAmount(19850), substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("2 harcama", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun thinkingBubbleShowsThinkingText() {
+        setScreen(
+            AskUiState(
+                messages = listOf(ChatMessage.Question("Soru?"), ChatMessage.Thinking),
+                isAsking = true,
+            ),
+        )
+
+        composeRule.onNodeWithText(context.getString(R.string.ask_thinking)).assertIsDisplayed()
+    }
+
+    @Test
+    fun errorBubbleShowsMessage() {
+        setScreen(
+            AskUiState(
+                messages = listOf(
+                    ChatMessage.Question("Soru?"),
+                    ChatMessage.Error(R.string.ask_error_not_understood),
+                ),
+            ),
+        )
+
+        composeRule.onNodeWithText(context.getString(R.string.ask_error_not_understood)).assertIsDisplayed()
+    }
+
+    @Test
+    fun sendIsDisabledWhileAsking() {
+        setScreen(AskUiState(messages = listOf(ChatMessage.Thinking), isAsking = true))
+
+        // Yazı dolu olsa bile cevap beklenirken gönder kapalı olmalı.
+        composeRule.onNode(hasSetTextAction()).performTextInput("yeni soru")
+
+        composeRule.onNodeWithContentDescription(context.getString(R.string.ask_send_description))
+            .assertIsNotEnabled()
+    }
+
+    @Test
+    fun typingAndSendingCallsOnAskWithTextAndClearsField() {
+        val asked = mutableListOf<String>()
+        setScreen(AskUiState(), onAsk = { asked += it })
+
+        composeRule.onNode(hasSetTextAction()).performTextInput("Bu ay markete ne kadar harcadım?")
+        composeRule.onNodeWithContentDescription(context.getString(R.string.ask_send_description)).performClick()
+
+        assertEquals(listOf("Bu ay markete ne kadar harcadım?"), asked)
+        // Yazı kutusu boşalınca ipucu yazısı (placeholder) yeniden görünür.
+        composeRule.onNodeWithText(context.getString(R.string.ask_input_placeholder)).assertIsDisplayed()
+    }
+}
