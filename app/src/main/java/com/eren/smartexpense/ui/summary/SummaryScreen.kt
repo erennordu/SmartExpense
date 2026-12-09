@@ -31,7 +31,8 @@
  *   - ui/summary/MonthlySummary.kt   -> CategoryTotal / MonthlySummary, topChanges, changePercent
  *   - ui/summary/AnalysisText.kt     -> analysisSummaryParts, analysisMonthName, biggestIncreaseTextRes
  *   - ui/components/ChangeChip.kt    -> ▲/▼ çipi
- *   - ui/components/AmountText.kt    -> AmountText / maskedAmount: göz düğmesi cümle içindeki tutarları da gizler
+ *   - ui/components/AmountText.kt    -> maskedAmount / LocalAmountsHidden: göz düğmesi cümle ve çubuk tutarlarını da gizler
+ *   - ui/theme/Type.kt               -> AmountTextStyle (tutarda eşit genişlikli rakamlar)
  *   - ui/components/CategoryVisuals.kt -> CategoryIcon, categoryColor (dolu çubuk rengi)
  *   - ui/theme/Theme.kt              -> MaterialTheme.extraColors.up / down (fark rengi)
  *   - ui/util/Formatters.kt          -> appLocale (ay adlarının dili)
@@ -49,6 +50,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,6 +59,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -88,6 +91,9 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -97,11 +103,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eren.smartexpense.R
-import com.eren.smartexpense.ui.components.AmountText
+import com.eren.smartexpense.ui.components.LocalAmountsHidden
 import com.eren.smartexpense.ui.components.CategoryIcon
 import com.eren.smartexpense.ui.components.ChangeChip
 import com.eren.smartexpense.ui.components.categoryColor
 import com.eren.smartexpense.ui.components.maskedAmount
+import com.eren.smartexpense.ui.theme.AmountTextStyle
 import com.eren.smartexpense.ui.theme.extraColors
 import com.eren.smartexpense.ui.util.appLocale
 import java.time.YearMonth
@@ -121,7 +128,8 @@ fun SummaryScreen(
 ) {
     val summary = uiState.summary
     // rememberSaveable: "hepsini göster" seçimi telefon döndürülünce de kalır (remember dönmede kaybolurdu).
-    var showAll by rememberSaveable { mutableStateOf(false) }
+    // rememberSaveable(summary.month): anahtar ay değişince seçim sıfırlanır (başka aya geçince yine "en çok değişen 4").
+    var showAll by rememberSaveable(summary.month) { mutableStateOf(false) }
 
     // Bütün içerik TEK bir LazyColumn: kısa ekranda (yatay telefon) alt kısma kaydırarak ulaşılır.
     // item { }: listeye tek bir parça ekler.
@@ -129,6 +137,8 @@ fun SummaryScreen(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp),
+        // contentPadding: listenin kendi iç boşluğu; son parça (düğme) alt çubuğa yapışmasın diye altta 16dp.
+        contentPadding = PaddingValues(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
@@ -150,6 +160,11 @@ fun SummaryScreen(
                 val top = topChanges(summary, TOP_CHANGES_COUNT)
                 val expanded = showAll || top.isEmpty()
                 val shown = if (expanded) summary.categories else top
+                // Ölçek TÜM kategoriler üzerinden bir kez hesaplanır: "Tüm kategoriler"e basınca çubuklar
+                // zıplamasın (aynı değer iki görünümde aynı uzunlukta kalır).
+                val maxValue = summary.categories
+                    .maxOf { max(it.amountInKurus, it.previousAmountInKurus) }
+                    .coerceAtLeast(1L)
 
                 item { SummaryCard(summary) }
                 item {
@@ -162,9 +177,11 @@ fun SummaryScreen(
                             },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
+                            // heading(): ekran okuyucuya "bu bir başlık" der; kullanıcı başlıktan başlığa atlayabilir.
+                            modifier = Modifier.semantics { heading() },
                         )
                         Legend(summary.month)
-                        CategoryCompareCard(shown, summary.month)
+                        CategoryCompareCard(shown, summary.month, maxValue)
                     }
                 }
                 // Düğme sadece göstermediğimiz kategori varsa çıkar. TextButton: sadece yazıdan oluşan düğme.
@@ -213,7 +230,9 @@ private fun TitleRow(
             text = stringResource(R.string.analysis_title),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
         )
         IconButton(onClick = onPreviousMonth) {
             Icon(
@@ -264,36 +283,43 @@ private fun summaryParagraph(summary: MonthlySummary): AnnotatedString {
     val hasPrevious = summary.previousTotalInKurus > 0L
 
     // Fark parçası ("▲ ₺300,00 (%2)"): sadece geçen ay verisi varsa ve toplam değiştiyse.
-    val percent = changePercent(summary.totalInKurus, summary.previousTotalInKurus)
+    // takeIf { it > 0 }: yüzde yuvarlanınca 0 çıkarsa "%0" yazmayız; o zaman parantezsiz şablon kullanılır.
+    val percent = changePercent(summary.totalInKurus, summary.previousTotalInKurus)?.takeIf { it > 0 }
     val percentText = percent?.let { stringResource(R.string.change_percent_template, it) }
     val differenceAmount = maskedAmount(difference.absoluteValue)
+    val kind = analysisSentenceKind(summary)
     val differencePart = when {
-        !hasPrevious || difference == 0L -> null
-        else -> stringResource(
+        kind != AnalysisSentenceKind.MORE && kind != AnalysisSentenceKind.LESS -> null
+        percentText != null -> stringResource(
             if (difference > 0) R.string.analysis_diff_up else R.string.analysis_diff_down,
             differenceAmount,
-            percentText ?: differenceAmount,
+            percentText,
+        )
+        else -> stringResource(
+            if (difference > 0) R.string.analysis_diff_up_amount else R.string.analysis_diff_down_amount,
+            differenceAmount,
         )
     }
 
-    val firstSentence = when {
-        !hasPrevious -> stringResource(R.string.analysis_summary_first, monthIn, total)
-        differencePart == null -> stringResource(R.string.analysis_summary_same, monthIn, total)
-        difference > 0 -> stringResource(R.string.analysis_summary_more, monthIn, total, monthFrom, differencePart)
-        else -> stringResource(R.string.analysis_summary_less, monthIn, total, monthFrom, differencePart)
+    // Hangi cümle seçileceği analysisSentenceKind'dan gelir (birim testli); burada sadece şablonu dolduruyoruz.
+    val firstSentence = when (kind) {
+        AnalysisSentenceKind.FIRST -> stringResource(R.string.analysis_summary_first, monthIn, total)
+        AnalysisSentenceKind.SAME -> stringResource(R.string.analysis_summary_same, monthIn, total)
+        AnalysisSentenceKind.MORE ->
+            stringResource(R.string.analysis_summary_more, monthIn, total, monthFrom, differencePart.orEmpty())
+        AnalysisSentenceKind.LESS ->
+            stringResource(R.string.analysis_summary_less, monthIn, total, monthFrom, differencePart.orEmpty())
     }
 
     // Sayılar cümlesi: arttı ve azaldı ikisi de varsa "4 kategori arttı, 4 kategori azaldı."; tek biri varsa
     // sadece o; hiçbiri yoksa (ya da geçen ay verisi yoksa) hiç yazılmaz.
     val upText = resources.getQuantityString(R.plurals.analysis_count_up, parts.increasedCount, parts.increasedCount)
     val downText = resources.getQuantityString(R.plurals.analysis_count_down, parts.decreasedCount, parts.decreasedCount)
-    val countsSentence = when {
-        !hasPrevious -> null
-        parts.increasedCount > 0 && parts.decreasedCount > 0 ->
-            stringResource(R.string.analysis_counts_both, upText, downText)
-        parts.increasedCount > 0 -> stringResource(R.string.analysis_counts_single, upText)
-        parts.decreasedCount > 0 -> stringResource(R.string.analysis_counts_single, downText)
-        else -> null
+    val countsSentence = when (analysisCountsKind(summary, parts)) {
+        AnalysisCountsKind.BOTH -> stringResource(R.string.analysis_counts_both, upText, downText)
+        AnalysisCountsKind.UP_ONLY -> stringResource(R.string.analysis_counts_single, upText)
+        AnalysisCountsKind.DOWN_ONLY -> stringResource(R.string.analysis_counts_single, downText)
+        AnalysisCountsKind.NONE -> null
     }
     val biggestSentence = if (hasPrevious) parts.biggestIncrease?.let { stringResource(biggestIncreaseTextRes(it)) } else null
 
@@ -359,11 +385,13 @@ private fun Legend(month: YearMonth) {
 // Kategori kartı. Çubuklar, GÖSTERİLEN bütün değerlerin en büyüğüne göre ölçeklenir (iki ay ve bütün
 // kategoriler aynı ölçekte) ve eksen 0'dan başlar: çubuk uzunlukları birbiriyle dürüstçe karşılaştırılır.
 @Composable
-private fun CategoryCompareCard(categories: List<CategoryTotal>, month: YearMonth) {
-    val maxValue = categories.maxOfOrNull { max(it.amountInKurus, it.previousAmountInKurus) }?.coerceAtLeast(1L) ?: 1L
+private fun CategoryCompareCard(categories: List<CategoryTotal>, month: YearMonth, maxValue: Long) {
     val locale = appLocale()
     val currentShort = analysisMonthName(month, short = true, locale = locale)
     val previousShort = analysisMonthName(month.minusMonths(1), short = true, locale = locale)
+    // Kısa ad görünür etikette, TAM ad ekran okuyucu açıklamasında.
+    val currentFull = analysisMonthName(month, short = false, locale = locale)
+    val previousFull = analysisMonthName(month.minusMonths(1), short = false, locale = locale)
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -373,7 +401,7 @@ private fun CategoryCompareCard(categories: List<CategoryTotal>, month: YearMont
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             categories.forEachIndexed { index, categoryTotal ->
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                CategoryCompareBlock(categoryTotal, maxValue, currentShort, previousShort)
+                CategoryCompareBlock(categoryTotal, maxValue, currentShort, previousShort, currentFull, previousFull)
             }
         }
     }
@@ -386,6 +414,8 @@ private fun CategoryCompareBlock(
     maxValue: Long,
     currentLabel: String,
     previousLabel: String,
+    currentFullName: String,
+    previousFullName: String,
 ) {
     Column(modifier = Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -400,11 +430,16 @@ private fun CategoryCompareBlock(
             // Geçen ay 0 ise yüzde hesaplanamaz (changePercent null verir); çip sadece tutarı gösterir.
             ChangeChip(
                 differenceInKurus = categoryTotal.differenceInKurus,
-                percent = changePercent(categoryTotal.amountInKurus, categoryTotal.previousAmountInKurus),
+                // takeIf { it > 0 }: yüzde 0'a yuvarlanıyorsa "%0" göstermeyiz (çip sadece tutarı yazar).
+                percent = changePercent(categoryTotal.amountInKurus, categoryTotal.previousAmountInKurus)
+                    ?.takeIf { it > 0 },
             )
         }
         BarRow(
             label = currentLabel,
+            description = stringResource(
+                R.string.analysis_bar_current, currentFullName, barAmountDescription(categoryTotal.amountInKurus),
+            ),
             value = categoryTotal.amountInKurus,
             maxValue = maxValue,
             color = categoryColor(categoryTotal.category),
@@ -412,6 +447,10 @@ private fun CategoryCompareBlock(
         )
         BarRow(
             label = previousLabel,
+            description = stringResource(
+                R.string.analysis_bar_previous, previousFullName,
+                barAmountDescription(categoryTotal.previousAmountInKurus),
+            ),
             value = categoryTotal.previousAmountInKurus,
             maxValue = maxValue,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -420,19 +459,35 @@ private fun CategoryCompareBlock(
     }
 }
 
-// Bir çubuk satırı: [ay kısaltması] [çubuk .......] [tutar]. mergeDescendants: ekran okuyucu satırı
-// "Ara ₺3.260,00" diye tek öğe olarak okur.
+// Ekran okuyucunun okuyacağı tutar: gizliyken "Tutar gizli" (nokta işaretlerini harf harf okumasın),
+// değilse biçimli tutar.
 @Composable
-private fun BarRow(label: String, value: Long, maxValue: Long, color: Color, hatched: Boolean) {
+private fun barAmountDescription(amountInKurus: Long): String =
+    if (LocalAmountsHidden.current) stringResource(R.string.amount_hidden_description) else maskedAmount(amountInKurus)
+
+// Bir çubuk satırı: [ay kısaltması] [çubuk .......] [tutar].
+// clearAndSetSemantics: içindeki parçaların (kısa ad, tutar yazısı) kendi anlamlarını siler ve yerine tek bir
+// açıklama koyar: ekran okuyucu "Kasım (geçen ay): ₺4.120,00" der (tam ay adı, hangi ay olduğu belli).
+// Çubuk Canvas'ı zaten yazı içermiyor; tek cümleyle hem etiket hem değer okunur.
+// widthIn(min = ...): yazı boyutu büyütülünce sütunlar genişleyebilir (sabit genişlik olsaydı yazı kesilirdi).
+@Composable
+private fun BarRow(
+    label: String,
+    description: String,
+    value: Long,
+    maxValue: Long,
+    color: Color,
+    hatched: Boolean,
+) {
     Row(
-        modifier = Modifier.semantics(mergeDescendants = true) {},
+        modifier = Modifier.clearAndSetSemantics { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(36.dp),
+            modifier = Modifier.widthIn(min = 36.dp),
         )
         CompareBar(
             value = value, maxValue = maxValue, color = color, hatched = hatched,
@@ -440,11 +495,14 @@ private fun BarRow(label: String, value: Long, maxValue: Long, color: Color, hat
                 .weight(1f)
                 .height(12.dp),
         )
-        Box(modifier = Modifier.width(88.dp), contentAlignment = Alignment.CenterEnd) {
-            AmountText(
-                amountInKurus = value,
-                style = MaterialTheme.typography.bodySmall,
+        Box(modifier = Modifier.widthIn(min = 88.dp), contentAlignment = Alignment.CenterEnd) {
+            // maxLines = 1 + softWrap = false: tutar asla iki satıra bölünmez.
+            Text(
+                text = maskedAmount(value),
+                style = MaterialTheme.typography.bodySmall.merge(AmountTextStyle),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
             )
         }
     }
@@ -479,7 +537,8 @@ private fun CompareBar(
                 var x = -size.height
                 while (x < barWidth) {
                     drawLine(
-                        color = color,
+                        // alpha 0,75: çizgiler çerçeveden biraz hafif olsun (mockup'taki gibi).
+                        color = color.copy(alpha = 0.75f),
                         start = Offset(x, size.height),
                         end = Offset(x + size.height, 0f),
                         strokeWidth = 1.5.dp.toPx(),
@@ -487,12 +546,17 @@ private fun CompareBar(
                     x += 4.dp.toPx()
                 }
             }
-            // Stroke: içini boyamadan sadece kenar çizgisi. Kenar çizgisi yarım kalınlık içeri taşar, yeterince ince.
+            // Stroke: içini boyamadan sadece kenar çizgisi. Çizgi yolun ORTASINA çizilir, yarısı dışa taşar.
+            // Bu yüzden dikdörtgeni yarım kalınlık içeri çekiyoruz (topLeft + küçük size + küçük köşe yarıçapı)
+            // ki çerçeve çubuğun sınırları içinde kalsın.
+            val strokeWidth = 1.dp.toPx()
+            val half = strokeWidth / 2
             drawRoundRect(
                 color = color,
-                size = Size(barWidth, size.height),
-                cornerRadius = corner,
-                style = Stroke(width = 1.dp.toPx()),
+                topLeft = Offset(half, half),
+                size = Size(max(barWidth - strokeWidth, 0f), size.height - strokeWidth),
+                cornerRadius = CornerRadius(max(corner.x - half, 0f)),
+                style = Stroke(width = strokeWidth),
             )
         }
     }
@@ -509,7 +573,8 @@ private fun EmptyMonthMessage() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(text = "📊", fontSize = 48.sp)
+        // clearAndSetSemantics { }: süs emojisi ekran okuyucudan gizlenir (başlık zaten durumu söylüyor).
+        Text(text = "📊", fontSize = 48.sp, modifier = Modifier.clearAndSetSemantics { })
         Text(
             text = stringResource(R.string.analysis_empty_title),
             style = MaterialTheme.typography.titleLarge,

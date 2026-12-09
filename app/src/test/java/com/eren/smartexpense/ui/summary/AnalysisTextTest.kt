@@ -4,6 +4,8 @@
  * Ne yapar:
  *   Analiz ekranının yazı mantığını telefon olmadan dener:
  *     - analysisSummaryParts: kaç kategori arttı / azaldı, en büyük artış hangi kategoride, toplam fark
+ *     - analysisSentenceKind / analysisCountsKind: ilk ay, aynı toplam, fazla, az ve yalnız azalış durumlarında
+ *       hangi cümle şablonu seçilir
  *     - analysisMonthName: ay adının tam ve kısa hali, dile göre
  *     - strings_analysis.xml: Türkçe ay ekleri ("Ocak'ta", "Eylül'den" ...) ünlü uyumuna uygun mu,
  *       her dizide 12 ay var mı, İngilizce dosyada da 12'şer ay var mı
@@ -90,6 +92,40 @@ class AnalysisTextTest {
         assertEquals(0, parts.increasedCount)
         assertEquals(0, parts.decreasedCount)
         assertNull(parts.biggestIncrease)
+    }
+
+    @Test
+    fun `sentence kind covers first equal more and less`() {
+        val row = CategoryTotal(Category.FOOD, 500, 100, previousAmountInKurus = 500)
+        assertEquals(AnalysisSentenceKind.FIRST, analysisSentenceKind(summary(row, previousTotal = 0)))
+        assertEquals(AnalysisSentenceKind.SAME, analysisSentenceKind(summary(row, previousTotal = 500)))
+        assertEquals(AnalysisSentenceKind.MORE, analysisSentenceKind(summary(row, previousTotal = 400)))
+        assertEquals(AnalysisSentenceKind.LESS, analysisSentenceKind(summary(row, previousTotal = 900)))
+    }
+
+    @Test
+    fun `counts kind for equal totals is none`() {
+        val s = summary(CategoryTotal(Category.FOOD, 500, 100, previousAmountInKurus = 500), previousTotal = 500)
+        assertEquals(AnalysisCountsKind.NONE, analysisCountsKind(s, analysisSummaryParts(s)))
+    }
+
+    @Test
+    fun `counts kind for only decreases is down only and for no previous data is none`() {
+        val down = summary(
+            CategoryTotal(Category.FOOD, 500, 100, previousAmountInKurus = 2_000),
+            previousTotal = 2_000,
+        )
+        assertEquals(AnalysisCountsKind.DOWN_ONLY, analysisCountsKind(down, analysisSummaryParts(down)))
+        val first = summary(CategoryTotal(Category.FOOD, 500, 100, previousAmountInKurus = 0), previousTotal = 0)
+        assertEquals(AnalysisCountsKind.NONE, analysisCountsKind(first, analysisSummaryParts(first)))
+        val both = summary(
+            CategoryTotal(Category.FOOD, 500, 50, previousAmountInKurus = 100),
+            CategoryTotal(Category.GROCERY, 100, 50, previousAmountInKurus = 400),
+            previousTotal = 500,
+        )
+        assertEquals(AnalysisCountsKind.BOTH, analysisCountsKind(both, analysisSummaryParts(both)))
+        val up = summary(CategoryTotal(Category.FOOD, 500, 100, previousAmountInKurus = 100), previousTotal = 100)
+        assertEquals(AnalysisCountsKind.UP_ONLY, analysisCountsKind(up, analysisSummaryParts(up)))
     }
 
     @Test

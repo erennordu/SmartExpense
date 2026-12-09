@@ -7,7 +7,9 @@
  *                               en büyük artış hangi kategoride (yoksa null), toplam fark
  *     analysisSummaryParts   -> bir MonthlySummary'den bu paketi çıkarır
  *     analysisMonthName      -> ayın adı (tam: "Aralık", kısa: "Ara"), dile göre
- *     biggestIncreaseTextRes -> "En büyük artış Yeme-İçme'de." cümlesinin kategoriye özel metin kaynağı
+ *     analysisSentenceKind / analysisCountsKind -> hangi cümle şablonunun seçileceği kararı (ilk cümle:
+ *                               ilk ay / aynı / fazla / az; sayı cümlesi: ikisi / biri / hiç)
+ *     biggestIncreaseTextRes ->"En büyük artış Yeme-İçme'de." cümlesinin kategoriye özel metin kaynağı
  *
  * Ne işe yarar:
  *   Hesap ekrandan ayrı durunca emülatörsüz birim testiyle denenebilir (AnalysisTextTest).
@@ -59,6 +61,29 @@ fun analysisSummaryParts(summary: MonthlySummary): AnalysisSummaryParts {
 fun analysisMonthName(month: YearMonth, short: Boolean, locale: Locale): String {
     val style = if (short) TextStyle.SHORT_STANDALONE else TextStyle.FULL_STANDALONE
     return month.month.getDisplayName(style, locale).replaceFirstChar { it.titlecase(locale) }
+}
+
+// Paragrafın ilk cümlesinin türü. Hangi cümle şablonunun seçileceği kararını ekrandan ayırdık ki birim testiyle
+// denenebilsin. FIRST: geçen ay verisi yok; SAME: toplamlar eşit; MORE / LESS: bu ay fazla / az harcandı.
+enum class AnalysisSentenceKind { FIRST, SAME, MORE, LESS }
+
+fun analysisSentenceKind(summary: MonthlySummary): AnalysisSentenceKind = when {
+    summary.previousTotalInKurus <= 0L -> AnalysisSentenceKind.FIRST
+    summary.totalDifferenceInKurus == 0L -> AnalysisSentenceKind.SAME
+    summary.totalDifferenceInKurus > 0L -> AnalysisSentenceKind.MORE
+    else -> AnalysisSentenceKind.LESS
+}
+
+// "K kategori arttı, M kategori azaldı." cümlesinin hangi hali yazılacak: ikisi de, sadece biri ya da hiç.
+// Geçen ay verisi yoksa sayı cümlesi anlamsız (her kategori "yeni"), o zaman NONE.
+enum class AnalysisCountsKind { NONE, UP_ONLY, DOWN_ONLY, BOTH }
+
+fun analysisCountsKind(summary: MonthlySummary, parts: AnalysisSummaryParts): AnalysisCountsKind = when {
+    summary.previousTotalInKurus <= 0L -> AnalysisCountsKind.NONE
+    parts.increasedCount > 0 && parts.decreasedCount > 0 -> AnalysisCountsKind.BOTH
+    parts.increasedCount > 0 -> AnalysisCountsKind.UP_ONLY
+    parts.decreasedCount > 0 -> AnalysisCountsKind.DOWN_ONLY
+    else -> AnalysisCountsKind.NONE
 }
 
 // Türkçede ek, sözcüğün son ünlüsüne göre değişir (Market'te, Yeme-İçme'de, Alışveriş'te ...). Bunu koddan

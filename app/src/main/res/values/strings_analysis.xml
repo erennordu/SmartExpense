@@ -31,6 +31,9 @@
     <!-- Farkın parçası: %1$s = tutar, %2$s = yüzde yazısı ("%2"); yüzde yoksa sadece tutar -->
     <string name="analysis_diff_up">▲ %1$s (%2$s)</string>
     <string name="analysis_diff_down">▼ %1$s (%2$s)</string>
+    <!-- Yüzde yuvarlanınca 0 olursa ya da hesaplanamazsa parantezsiz hali -->
+    <string name="analysis_diff_up_amount">▲ %1$s</string>
+    <string name="analysis_diff_down_amount">▼ %1$s</string>
 
     <!-- Kategori sayıları. Türkçede tekil/çoğul aynı, ama plurals iki dilde de aynı yapıda kalsın diye kullanıyoruz. -->
     <plurals name="analysis_count_up">
@@ -94,7 +97,11 @@
     <string name="analysis_legend_hatched">%1$s (taralı)</string>
 
 
+    <!-- Çubuk açıklaması (ekran okuyucu): %1$s = ay adı, %2$s = tutar -->
+    <string name="analysis_bar_current">%1$s: %2$s</string>
+    <string name="analysis_bar_previous">%1$s (geçen ay): %2$s</string>
+
     <!-- Boş ay -->
-    <string name="analysis_empty_title">Bu ay harcama yok</string>
+    <string name="analysis_empty_title">Harcama yok</string>
     <string name="analysis_empty_message">Harcama ekledikçe geçen ayla karşılaştırma burada görünür.</string>
 </resources>
