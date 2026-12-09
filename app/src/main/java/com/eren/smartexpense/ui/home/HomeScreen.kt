@@ -2,60 +2,73 @@
  * HomeScreen.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Ana sayfayı çizer: üstte selam, alt yazı ve toplam harcama; altında her harcama için bir kart
- *   (mağaza, kategori · tarih, tutar, çöp kutusu).
- *   Çöp kutusu "Harcama silinsin mi?" onay penceresini açar; "Sil" denirse onDeleteExpense ile
- *   dışarıya haber verir. Karta dokunulunca onExpenseClick ile haber verir (düzenleme formu için).
+ *   HCI tasarımının ana sayfasını (ekran 1) ve bu ay hiç harcama yokken boş durumunu (ekran 7) çizer:
+ *     - üst satır: ay çipi, göz düğmesi (tutarları gizle), dişli (ayarlar)
+ *     - toplam kartı: "Bu ay harcadığın", büyük toplam, geçen aya göre çip, bütçe çubuğu
+ *     - "En çok değişenler": geçen aya göre en çok değişen en fazla 3 kategori
+ *     - "Son harcamalar": en yeni 3 harcama
+ *     - bekleyen fiş varsa küçük bir kart
+ *   Bütçe alanına dokunulunca bütçe penceresi (BudgetDialog) açılır.
  *
  * Ne işe yarar:
- *   Kullanıcının uygulamayı açınca gördüğü ilk ekran (MVVM'deki "UI" katmanı). Sadece çizer:
- *   hesap yapmaz, silmez, gezinmez, verinin nereden geldiğini bilmez. Liste ve toplam HomeViewModel'de
- *   hazırlanıp HomeUiState paketi içinde HomeRoute üzerinden gelir.
- *   Bu sayede aynı ekranı sahte veriyle (Preview) de gerçek veriyle de kullanabiliyoruz.
+ *   Kullanıcının uygulamayı açınca gördüğü ilk ekran: "Bu ay ne durumdayım?" sorusuna 3 saniyede cevap.
+ *   Sadece çizer: hesap yapmaz, kaydetmez, gezinmez. Sayılar HomeUiState'te hazır gelir
+ *   (HomeViewModel hazırlar), "şu oldu" haberleri callback'lerle HomeRoute'a gider.
+ *   Bu "stateless" (durumsuz) yapı sayesinde ekran sahte veriyle test edilebilir (HomeScreenTest).
  *
  * İçindeki parçalar:
  *   - HomeScreen          -> sayfanın tamamı (dışarıdan çağrılan bu)
- *   - DeleteExpenseDialog -> silme onay penceresi
- *   - HomeHeader          -> listenin en üstündeki başlık bölümü
- *   - ExpenseItem         -> tek bir harcama kartı (dokunulabilir, çöp kutusu ikonuyla)
- *   - HomeScreenPreview / HomeScreenEmptyPreview -> Android Studio önizlemeleri (dolu ve boş liste)
+ *   - HomeTopRow          -> ay çipi + göz + dişli
+ *   - TotalCard           -> toplam, geçen aya göre çip ve bütçe alanı
+ *   - BudgetBar           -> çubuk + "Bütçe X · %N kullanıldı" + "Y kaldı / Z aştın"
+ *   - BudgetDialog        -> bütçeyi yazma / kaldırma penceresi
+ *   - SectionHeader       -> "En çok değişenler  Analiz ›" gibi başlık satırı
+ *   - TopChangeRow        -> en çok değişen listesindeki bir satır
+ *   - RecentExpenseRow    -> son harcamalar listesindeki bir satır (dokununca düzenleme)
+ *   - PendingReceiptCard  -> "Okunmayı bekleyen 1 fiş · Şimdi oku"
+ *   - HomeScreenPreview / HomeScreenEmptyPreview -> Android Studio önizlemeleri
  *
  * Kullandığı dosyalar:
- *   - ui/home/HomeUiState.kt  -> ekrana gelen paket (liste + toplam)
- *   - data/model/Expense.kt   -> listedeki her eleman bir Expense
- *   - data/model/Category.kt  -> kartta kategori adı (expense.category.labelRes)
- *   - ui/util/Formatters.kt   -> formatAmount (para), formatDayMonth (tarih)
- *   - res/values/strings.xml  -> ekrandaki metinler (R.string.home_..., R.string.delete_dialog_...)
- *   - material-icons-core     -> çöp kutusu ikonu (Icons.Default.Delete)
- *   - ui/theme/Theme.kt       -> SmartExpenseTheme (sadece önizlemede)
- *   - data/SampleData.kt      -> örnek liste (sadece önizlemede)
+ *   - ui/home/HomeUiState.kt         -> ekrana gelen paket, budgetProgress / BudgetProgress
+ *   - ui/components/AmountText.kt    -> AmountText, maskedAmount (göz düğmesi bütün tutarları gizler)
+ *   - ui/components/ChangeChip.kt    -> ▲/▼ çipi
+ *   - ui/components/CategoryVisuals.kt -> CategoryIcon (kategori emojisi)
+ *   - ui/states/StateViews.kt        -> EmptyStateView (boş durum)
+ *   - ui/summary/MonthlySummary.kt   -> changePercent (kategori çipindeki yüzde)
+ *   - ui/util/Formatters.kt          -> formatMonthYear, formatDayMonth, parseAmountToKurus, formatAmountForInput
+ *   - ui/theme/Theme.kt              -> MaterialTheme.extraColors (artış kırmızısı), SmartExpenseTheme (önizleme)
+ *   - res/values/strings_home.xml    -> ekrandaki metinler (R.string.home_...)
  *
  * Bu dosyayı kullanan:
- *   - ui/home/HomeRoute.kt -> "home" adresinin giriş noktası; HomeScreen'i çiziyor,
- *                        onDeleteExpense'e homeViewModel.deleteExpense'i bağlıyor,
- *                        onExpenseClick'te onEditExpense(id) ile MainActivity'ye haber veriyor
- *                        (MainActivity düzenleme formunu "edit_expense/{id}" açıyor)
- *   - androidTest/.../ui/home/HomeScreenTest.kt -> "Henüz harcama yok" yazısının yükleme
- *                        sırasında görünmediğini test ediyor
+ *   - ui/home/HomeRoute.kt -> HomeScreen'i çizer, callback'leri MainActivity'ye ve HomeViewModel'e bağlar
+ *   - androidTest/.../ui/home/HomeScreenTest.kt -> sahte HomeUiState ile ekranı dener
  */
 package com.eren.smartexpense.ui.home
 
-// Compose'un hazır parçaları: yerleşim (Column, Row, LazyColumn), Material bileşenleri (Card, Text) ve ölçüler.
+// Compose'un hazır parçaları: yerleşim (Column, Row, Box), Material bileşenleri ve ölçüler.
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -65,244 +78,564 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 // Bizim dosyalarımız
 import com.eren.smartexpense.R
-import com.eren.smartexpense.data.SampleData
+import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.ui.components.AmountText
+import com.eren.smartexpense.ui.components.CategoryIcon
+import com.eren.smartexpense.ui.components.ChangeChip
+import com.eren.smartexpense.ui.components.maskedAmount
+import com.eren.smartexpense.ui.states.EmptyStateView
+import com.eren.smartexpense.ui.summary.CategoryTotal
+import com.eren.smartexpense.ui.summary.changePercent
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
-import com.eren.smartexpense.ui.util.formatAmount
+import com.eren.smartexpense.ui.theme.extraColors
+import com.eren.smartexpense.ui.util.formatAmountForInput
 import com.eren.smartexpense.ui.util.formatDayMonth
+import com.eren.smartexpense.ui.util.formatMonthYear
+import com.eren.smartexpense.ui.util.isAmountIncomplete
+import com.eren.smartexpense.ui.util.parseAmountToKurus
+import java.time.LocalDate
+import java.time.YearMonth
 
 /**
- * Ana sayfa: başlık + harcama listesi.
+ * Ana sayfa. @Composable: ekrana bir parça çizen fonksiyon; veri değişince Compose onu yeniden çalıştırır.
  *
- * @Composable: ekrana bir parça çizen fonksiyon. Değer döndürmez, ekranda ne görünmesi gerektiğini
- * anlatır. Veri değiştiğinde Compose bu fonksiyonu yeniden çalıştırır ve ekranı günceller.
+ * Callback'ler (hepsi "olunca haber ver"; ekran sonrasını bilmez):
+ *   onOpenAnalysis "Analiz ›", onOpenExpenses "Tümü ›", onOpenSettings dişli, onEditExpense son harcamaya dokunma
+ *   (id ile), onScanReceipt / onAddManually boş durumdaki iki buton, onReadPendingReceipt "Şimdi oku",
+ *   onToggleAmountsHidden göz düğmesi, onSaveBudget bütçe penceresinde Kaydet (null = bütçeyi kaldır).
  */
 @Composable
 fun HomeScreen(
-    uiState: HomeUiState,                // ekranın göstereceği her şey: liste + hazır toplam
-    // Callback (geri çağırma): onay penceresinde "Sil"e basılınca çağrılır. Ekran harcamayı kendisi
-    // silmez, "bunu sil" diye HomeRoute'a haber verir. AddExpenseScreen'deki onSave ile aynı fikir.
-    onDeleteExpense: (Expense) -> Unit,
-    // Bir karta dokunulunca çağrılır. Ekran formu kendisi açmaz; HomeRoute üzerinden MainActivity'deki NavHost açar.
-    onExpenseClick: (Expense) -> Unit,
-    modifier: Modifier = Modifier,       // çağıran yer boşluk/boyut verebilsin diye; verilmezse boş Modifier
+    uiState: HomeUiState,
+    onOpenAnalysis: () -> Unit,
+    onOpenExpenses: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onEditExpense: (Long) -> Unit,
+    onScanReceipt: () -> Unit,
+    onAddManually: () -> Unit,
+    onReadPendingReceipt: () -> Unit,
+    onToggleAmountsHidden: () -> Unit,
+    onSaveBudget: (Long?) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    // Onay penceresinin durumu: null -> pencere kapalı, bir id -> o harcama için pencere açık.
-    // Neden Expense değil de id (Long?) tutuyoruz? rememberSaveable değeri Bundle'a koyar (telefon yan
-    // çevrilince pencere kapanmasın diye). Bundle sayı ve yazı gibi basit tipleri saklayabilir, Expense'i saklayamaz.
-    // Bu sadece ekranı ilgilendiren geçici bir durum, o yüzden ViewModel'de değil burada.
-    var expenseIdToDelete by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Göz düğmesi boş durumda da görünür: tutarları gizlemiş biri yeni, boş bir ayda gizlemeyi kaldırabilsin.
+    val showEye = !uiState.isLoading
 
-    // id'den harcamanın kendisini bul. find: listede şartı sağlayan ilk elemanı verir, yoksa null.
-    // (Harcama bu arada silinmişse null olur ve pencere kendiliğinden kapanır.)
-    val expenseToDelete = uiState.expenses.find { it.id == expenseIdToDelete }
+    Column(modifier = modifier.fillMaxSize()) {
+        HomeTopRow(
+            month = uiState.month,
+            showEye = showEye,
+            amountsHidden = uiState.amountsHidden,
+            onToggleAmountsHidden = onToggleAmountsHidden,
+            onOpenSettings = onOpenSettings,
+        )
 
-    // LazyColumn: kaydırılabilir liste. Sadece ekranda görünen satırları çizer.
-    LazyColumn(
-        // Küçük harfli modifier: HomeRoute'dan gelen boyut ayarını kullanmak için.
-        // Büyük harfli Modifier yazsaydık o boşluk kaybolur, yazılar saatin altına girerdi.
-        modifier = modifier.fillMaxWidth(),
-        // Listenin kenarlardan boşluğu. Altta daha fazla (88dp = "+" butonu 56dp + kenar boşluğu 16dp
-        // + 16dp): sağ alttaki "+" butonu listenin üstünde yüzüyor. Bu boşluk olmasaydı en alttaki
-        // kartın çöp kutusu butonun altında kalır, basınca silme yerine ekleme formu açılırdı.
-        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp), // satırlar arasında 8dp boşluk
-    ) {
-        // item { }: listeye TEK bir eleman ekler (burada başlık).
-        item {
-            HomeHeader(totalInKurus = uiState.totalInKurus)
+        // Yükleniyorsa sadece üst satır görünür. Veritabanı cevap verene kadar liste bir an boş gelir;
+        // o anda boş durumu çizersek harcaması olan kullanıcı da yazının yanıp söndüğünü görürdü.
+        if (uiState.isLoading) return@Column
+
+        if (uiState.hasPendingReceipt) {
+            PendingReceiptCard(onReadPendingReceipt = onReadPendingReceipt)
         }
 
-        // Hiç harcama yoksa bir yönlendirme yazısı göster; kullanıcı boş ekranı "bozuk mu?" sanmasın.
-        // !uiState.isLoading şartı: uygulama açılırken veritabanı cevap verene kadar liste bir an boş
-        // geliyor. O anda bu yazıyı gösterirsek harcaması olan kullanıcı bile yazının yanıp söndüğünü görür.
-        // ! = "değil": "yüklenmiyorsa VE liste boşsa".
-        if (!uiState.isLoading && uiState.expenses.isEmpty()) {
-            item {
+        if (!uiState.hasExpensesThisMonth) {
+            // Boş durum (ekran 7): tek birincil eylem "İlk fişini tara", ikincil "Elle ekle".
+            // weight(1f): üst satırdan ve karttan kalan bütün yüksekliği kaplar, içerik ortada durur.
+            EmptyStateView(
+                emoji = "🧾",
+                title = stringResource(R.string.home_empty_title),
+                message = stringResource(R.string.home_empty_message),
+                primaryLabel = stringResource(R.string.home_empty_scan),
+                onPrimary = onScanReceipt,
+                secondaryLabel = stringResource(R.string.home_empty_manual),
+                onSecondary = onAddManually,
+                footer = stringResource(R.string.home_empty_footer),
+                modifier = Modifier.weight(1f),
+            )
+            return@Column
+        }
+
+        // verticalScroll: içerik ekrana sığmazsa (küçük telefon, büyük yazı boyutu) kaydırılabilir olsun.
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 88.dp),
+            // Altta 88dp boşluk: sağ alttaki "Fiş tara" butonu (56dp + kenar boşlukları) içeriğin üstünde yüzer;
+            // boşluk olmasaydı en alttaki satır butonun altında kalırdı.
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            TotalCard(uiState = uiState, onSaveBudget = onSaveBudget)
+
+            if (uiState.topChanges.isNotEmpty()) {
+                SectionHeader(
+                    title = stringResource(R.string.home_section_top_changes),
+                    linkText = stringResource(R.string.home_link_analysis),
+                    onLinkClick = onOpenAnalysis,
+                )
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+                        uiState.topChanges.forEach { total -> TopChangeRow(total) }
+                    }
+                }
+            }
+
+            // Bugüne kadarki en yeni en fazla 3 harcama (liste boşsa bu bölüm yok). Satıra dokunmak düzenlemeyi açar.
+            if (uiState.recentExpenses.isNotEmpty()) {
+                SectionHeader(
+                    title = stringResource(R.string.home_section_recent),
+                    linkText = stringResource(R.string.home_link_all),
+                    onLinkClick = onOpenExpenses,
+                )
+                uiState.recentExpenses.forEach { expense ->
+                    RecentExpenseRow(
+                        expense = expense,
+                        today = uiState.today,
+                        onClick = { onEditExpense(expense.id) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+// Üst satır: solda ay çipi, sağda göz ve dişli. Ay çipi şimdilik sadece gösterir (dokununca bir şey olmaz).
+@Composable
+private fun HomeTopRow(
+    month: YearMonth,
+    showEye: Boolean,
+    amountsHidden: Boolean,
+    onToggleAmountsHidden: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Mockup'taki .chip: 36dp yüksek, 10dp köşe, 1dp çerçeve, 13sp kalın yazı.
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.height(36.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
                 Text(
-                    text = stringResource(R.string.home_empty_list), // "Henüz harcama yok..."
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = formatMonthYear(month),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
         }
-
-        // items(liste) { }: listedeki HER eleman için bir satır çizer.
-        // key = { it.id }: her satırı id'siyle tanır. Liste değişince sadece değişen satır yeniden çizilir.
-        items(uiState.expenses, key = { it.id }) { expense ->
-            ExpenseItem(
-                expense = expense,
-                // Çöp kutusu hemen silmez, sadece onay penceresini bu harcama için açar.
-                onDeleteClick = { expenseIdToDelete = expense.id },
-                // Kartın geri kalanına dokunulunca dışarıya "bu harcama düzenlensin" de.
-                onClick = { onExpenseClick(expense) },
+        // Spacer(weight(1f)): kalan boşluğu doldurur, sonraki iki düğmeyi sağa iter.
+        Spacer(modifier = Modifier.weight(1f))
+        if (showEye) {
+            // clearAndSetSemantics: içerideki emojinin adını (TalkBack "göz" derdi) siler, yerine bizim
+            // açıklamamızı koyar. Gizliyse düğmenin işi "göster", görünürken "gizle". stateDescription:
+            // durumu ayrıca söyler ("Tutarlar gizli" / "Tutarlar görünür"); role: bu bir düğme.
+            val eyeDescription = stringResource(
+                if (amountsHidden) R.string.home_show_amounts_description else R.string.home_hide_amounts_description,
             )
+            val eyeState = stringResource(
+                if (amountsHidden) R.string.home_amounts_state_hidden else R.string.home_amounts_state_visible,
+            )
+            IconButton(
+                onClick = onToggleAmountsHidden,
+                modifier = Modifier.clearAndSetSemantics {
+                    contentDescription = eyeDescription
+                    stateDescription = eyeState
+                    role = Role.Button
+                },
+            ) {
+                Text(if (amountsHidden) "🙈" else "👁️")
+            }
+        }
+        val settingsDescription = stringResource(R.string.settings_description)
+        // IconButton: en az 48dp dokunma alanı olan buton.
+        IconButton(
+            onClick = onOpenSettings,
+            modifier = Modifier.clearAndSetSemantics {
+                contentDescription = settingsDescription
+                role = Role.Button
+            },
+        ) {
+            Text("⚙️")
+        }
+    }
+}
+
+// Toplam kartı: etiket, büyük toplam, geçen aya göre çip ve bütçe alanı.
+@Composable
+private fun TotalCard(uiState: HomeUiState, onSaveBudget: (Long?) -> Unit) {
+    // Bütçe penceresi açık mı? rememberSaveable: telefon yan çevrilince pencere kapanmasın.
+    var showBudgetDialog by rememberSaveable { mutableStateOf(false) }
+    val progress = budgetProgress(uiState.totalInKurus, uiState.budgetInKurus)
+
+    // Mockup'taki .hero: 20dp köşe, 1dp çerçeve, 16dp iç boşluk.
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.home_hero_label),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.extraColors.text2,
+            )
+            AmountText(
+                amountInKurus = uiState.totalInKurus,
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
+            )
+            // "Geçen ay" adı: bir ay geri gidip numarasını (1..12) dizide arıyoruz. stringArrayResource:
+            // strings_home.xml'deki 12 maddelik listeyi verir; Türkçede ek ay adına göre değiştiği için
+            // ("Ekim'e", "Kasım'a") hazır yazılı. [monthValue - 1]: 1. ay dizinin 0. elemanı.
+            val vsPreviousMonth = stringArrayResource(R.array.home_vs_previous_month)[
+                uiState.month.minusMonths(1).monthValue - 1,
+            ]
+            ChangeChip(
+                differenceInKurus = uiState.totalInKurus - uiState.previousTotalInKurus,
+                percent = changePercent(uiState.totalInKurus, uiState.previousTotalInKurus),
+                suffix = vsPreviousMonth,
+            )
+
+            if (progress == null) {
+                // Bütçe yok: çubuk yerine "Bütçe belirle" düğmesi.
+                TextButton(
+                    onClick = { showBudgetDialog = true },
+                    modifier = Modifier.padding(top = 4.dp),
+                ) {
+                    Text(stringResource(R.string.home_budget_set))
+                }
+            } else {
+                BudgetBar(
+                    progress = progress,
+                    budgetInKurus = uiState.budgetInKurus ?: 0L,
+                    onClick = { showBudgetDialog = true },
+                )
+            }
         }
     }
 
-    // Onay penceresi: sadece silinecek bir harcama seçildiyse çizilir.
-    // ?.let: expenseToDelete null değilse süslü parantezi çalıştırır, içeride ona "expense" diyoruz.
-    expenseToDelete?.let { expense ->
-        DeleteExpenseDialog(
-            expense = expense,
-            onConfirm = {
-                onDeleteExpense(expense)   // dışarıya haber ver: "bunu sil" (HomeRoute -> HomeViewModel)
-                expenseIdToDelete = null   // pencereyi kapat
+    if (showBudgetDialog) {
+        BudgetDialog(
+            // Tutarlar gizliyken kutuyu mevcut bütçeyle doldurmuyoruz: yoksa göz düğmesi gizlemiş olsa da
+            // bütçe pencerede okunurdu.
+            initialText = if (progress != null && uiState.budgetInKurus != null && !uiState.amountsHidden) {
+                formatAmountForInput(uiState.budgetInKurus)
+            } else {
+                ""
             },
-            onDismiss = { expenseIdToDelete = null }, // "Vazgeç" ya da pencerenin dışına dokunma: sadece kapat
+            hasBudget = progress != null,
+            onSave = { kurus ->
+                onSaveBudget(kurus)
+                showBudgetDialog = false
+            },
+            onDismiss = { showBudgetDialog = false },
         )
     }
 }
 
-// "Harcama silinsin mi?" penceresi. private: sadece bu dosyanın içinden kullanılabilir.
-// AlertDialog: Material 3'ün hazır onay penceresi. Ekranın üstünde açılır, arkası kararır.
+// Bütçe çubuğu ve altındaki iki yazı. Bütün alan dokunulabilir (bütçe penceresini açar).
 @Composable
-private fun DeleteExpenseDialog(
-    expense: Expense,
-    onConfirm: () -> Unit,
+private fun BudgetBar(progress: BudgetProgress, budgetInKurus: Long, onClick: () -> Unit) {
+    val up = MaterialTheme.extraColors.up
+    // Aşıldıysa çubuk tam dolu ve kırmızı (extraColors.up); değilse temanın ana rengi.
+    val barColor = if (progress.isOver) up else MaterialTheme.colorScheme.primary
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            // role = Button: ekran okuyucu bu alanı "düğme" diye tanıtsın.
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(top = 12.dp, bottom = 4.dp),
+    ) {
+        // Çubuk: dışta soluk zemin (track), içinde fraction kadar dolu renkli kutu.
+        // fillMaxWidth(fraction): genişliğin o oranını kaplar. clip: köşeleri yuvarlar, taşan kısmı keser.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(10.dp)
+                .clip(RoundedCornerShape(5.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(progress.fraction)
+                    .fillMaxHeight()
+                    .background(barColor),
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.home_budget_summary, maskedAmount(budgetInKurus), progress.percentUsed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.extraColors.text2,
+                modifier = Modifier.weight(1f),
+            )
+            // Aşıldıysa sağ taraf "Z aştın" (kırmızı); değilse "Y kaldı". Kalan hiç eksi yazılmaz.
+            if (progress.isOver) {
+                Text(
+                    text = stringResource(R.string.home_budget_over, maskedAmount(progress.overInKurus)),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = up,
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.home_budget_left, maskedAmount(progress.leftInKurus)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.extraColors.text2,
+                )
+            }
+        }
+    }
+}
+
+// Bütçe penceresi: tutar kutusu, Kaydet, Vazgeç ve (bütçe varsa) "Bütçeyi kaldır".
+@Composable
+private fun BudgetDialog(
+    initialText: String,
+    hasBudget: Boolean,
+    onSave: (Long?) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    // Kutudaki yazı sadece bu pencereyi ilgilendiren geçici durum; rememberSaveable ile yan çevirmede kalır.
+    var text by rememberSaveable { mutableStateOf(initialText) }
+    // parseAmountToKurus: "18.000" -> 1800000 kuruş; geçerli tutar değilse null.
+    val parsed = parseAmountToKurus(text)
+    // Hata: bir şey yazılmış, geçerli değil ve yazmaya devam ediliyor da değil ("50," henüz hata sayılmaz).
+    val showError = text.isNotBlank() && parsed == null && !isAmountIncomplete(text)
+
     AlertDialog(
-        // onDismissRequest: kullanıcı pencerenin dışına dokunursa ya da geri tuşuna basarsa.
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.delete_dialog_title)) },
-        // stringResource'a ekstra değerler verince strings.xml'deki %1$s ve %2$s yerine konur:
-        // "Kahve (₺75,50) kalıcı olarak silinecek."
+        title = { Text(stringResource(R.string.home_budget_dialog_title)) },
         text = {
-            Text(
-                text = stringResource(
-                    R.string.delete_dialog_message,
-                    expense.storeName,
-                    formatAmount(expense.amountInKurus),
-                ),
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                label = { Text(stringResource(R.string.home_budget_dialog_label)) },
+                singleLine = true,
+                isError = showError,
+                supportingText = if (showError) {
+                    { Text(stringResource(R.string.home_budget_dialog_error)) }
+                } else {
+                    null
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
         },
-        // TextButton: arka planı olmayan, sadece yazıdan oluşan buton. Pencerelerde böyle kullanılır.
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(text = stringResource(R.string.delete_dialog_confirm)) // "Sil"
+            // enabled = parsed != null: geçerli tutar yokken Kaydet basılamaz.
+            TextButton(onClick = { onSave(parsed) }, enabled = parsed != null) {
+                Text(stringResource(R.string.home_budget_dialog_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.delete_dialog_cancel)) // "Vazgeç"
+            Row {
+                if (hasBudget) {
+                    // null = bütçeyi kaldır.
+                    TextButton(onClick = { onSave(null) }) {
+                        Text(stringResource(R.string.home_budget_dialog_remove))
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.home_budget_dialog_cancel))
+                }
             }
         },
     )
 }
 
-// Listenin en üstündeki bölüm: selam, alt yazı, "Toplam Harcama" ve tutarı, "Son harcamalar" başlığı.
+// Bölüm başlığı: solda kalın başlık, sağda bağlantı. TextButton en az 48dp dokunma alanı verir.
 @Composable
-private fun HomeHeader(totalInKurus: Long) {
-    // Column: içindekileri alt alta dizer.
-    Column(modifier = Modifier.padding(bottom = 8.dp)) {
-        // Metinler koda gömülmüyor, stringResource ile strings.xml'den okunuyor (çoklu dil için).
+private fun SectionHeader(title: String, linkText: String, onLinkClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
-            text = stringResource(R.string.home_greeting), // "Merhaba!"
-            style = MaterialTheme.typography.headlineMedium, // büyük başlık boyutu (temadan)
-        )
-        Text(
-            text = stringResource(R.string.home_subtitle),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, // biraz soluk yazı rengi, açık/koyu temaya göre değişir
-        )
-        Text(
-            text = stringResource(R.string.home_total_label), // "Toplam Harcama"
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 16.dp), // alt yazıyla arasına boşluk
-        )
-        Text(
-            text = formatAmount(totalInKurus), // kuruş -> para yazısı: 228665 -> "₺2.286,65"
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        Text(
-            text = stringResource(R.string.home_recent_expenses), // "Son harcamalar"
+            text = title,
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(top = 24.dp),
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onLinkClick) {
+            Text(linkText, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+// "En çok değişenler" satırı: kategori simgesi, ad ve bu ayın tutarı, sağda ▲/▼ çipi.
+@Composable
+private fun TopChangeRow(total: CategoryTotal) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        CategoryIcon(category = total.category, size = 40.dp)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(total.category.labelRes),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            AmountText(
+                amountInKurus = total.amountInKurus,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.extraColors.text2,
+            )
+        }
+        ChangeChip(
+            differenceInKurus = total.differenceInKurus,
+            percent = changePercent(total.amountInKurus, total.previousAmountInKurus),
         )
     }
 }
 
-/** Tek bir harcama satırı: solda mağaza + kategori/tarih, sağda tutar ve çöp kutusu. Karta dokunmak = düzenle. */
+// Son harcamalar satırı: simge, mağaza, "Kategori · Bugün" ve sağda tutar. Dokununca düzenleme açılır.
 @Composable
-fun ExpenseItem(
-    expense: Expense,
-    // İki callback de sadece haber verir; kart sonra ne olacağını bilmez.
-    onDeleteClick: () -> Unit, // çöp kutusuna basılınca
-    onClick: () -> Unit,       // kartın kendisine dokunulunca (düzenleme için)
-    modifier: Modifier = Modifier,
-) {
-    // Card: hafif gölgeli, köşeleri yuvarlak bir kutu.
-    // onClick verilince Card dokunulabilir olur: basınca dalga efekti (ripple) çıkar.
-    // Çöp kutusu kartın İÇİNDE ama kendi onClick'i var. Ona basınca sadece çöp kutusu çalışır,
-    // kartın onClick'i çalışmaz: dokunmayı en içteki dokunulabilir öğe yakalar.
-    Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
-        // Row: içindekileri yan yana dizer. Solda bilgiler, sağda tutar ve çöp kutusu.
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically, // hepsini dikeyde ortala
-        ) {
-            // weight(1f): Row'daki boş alanın tamamını bu Column'a ver; tutar ve çöp kutusu sağa itilir.
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = expense.storeName,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                // ${ } içindeki kodun sonucu metnin içine yerleşir. Örnek çıktı: "Market · 21 Kasım"
-                Text(
-                    text = "${stringResource(expense.category.labelRes)} · ${formatDayMonth(expense.date)}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+private fun RecentExpenseRow(expense: Expense, today: LocalDate, onClick: () -> Unit) {
+    // Tarih: bugünse "Bugün", dünse "Dün", değilse "21 Kasım".
+    val dateText = when (expense.date) {
+        today -> stringResource(R.string.home_date_today)
+        today.minusDays(1) -> stringResource(R.string.home_date_yesterday)
+        else -> formatDayMonth(expense.date)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        CategoryIcon(category = expense.category, size = 40.dp)
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = formatAmount(expense.amountInKurus),
-                style = MaterialTheme.typography.titleMedium,
+                text = expense.storeName,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
             )
-            // IconButton: dokunulabilir, yuvarlak bir ikon butonu (48dp dokunma alanı, parmakla rahat basılır).
-            IconButton(onClick = onDeleteClick) {
-                Icon(
-                    imageVector = Icons.Default.Delete, // Material'ın hazır çöp kutusu ikonu (material-icons-core)
-                    // Ekran okuyucu (TalkBack) bu butonu "Harcamayı sil" diye okur.
-                    contentDescription = stringResource(R.string.home_delete_expense_description),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant, // soluk renk: dikkat çekmesin, tutar öne çıksın
-                )
+            Text(
+                text = stringResource(R.string.home_expense_subtitle, stringResource(expense.category.labelRes), dateText),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.extraColors.text2,
+            )
+        }
+        AmountText(
+            amountInKurus = expense.amountInKurus,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
+// Bekleyen fiş kartı: "Sonra oku" denen fotoğraf varsa ana sayfanın üstünde küçük bir hatırlatma.
+@Composable
+private fun PendingReceiptCard(onReadPendingReceipt: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.home_pending_receipt_text),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onReadPendingReceipt) {
+                Text(stringResource(R.string.home_pending_receipt_action), fontWeight = FontWeight.SemiBold)
             }
         }
     }
 }
 
-// Android Studio'nun sağdaki Split/Design görünümünde ekranı gösterir.
-// Uygulamanın kendisinde çalışmaz, sadece tasarlarken bakmak için.
-// showBackground = true: arkasına beyaz zemin koyar.
+// Android Studio'nun Split/Design görünümünde ekranı gösterir; uygulamada çalışmaz.
 @Preview(showBackground = true)
 @Composable
 private fun HomeScreenPreview() {
     SmartExpenseTheme {
         HomeScreen(
             uiState = HomeUiState(
-                expenses = SampleData.expenses,
-                totalInKurus = 228_665,
                 isLoading = false,
+                month = YearMonth.of(2026, 12),
+                today = LocalDate.of(2026, 12, 9),
+                totalInKurus = 15_300_00,
+                previousTotalInKurus = 15_000_00,
+                hasExpensesThisMonth = true,
+                topChanges = listOf(CategoryTotal(Category.FOOD, 3_260_00, 21, 2_450_00)),
+                recentExpenses = listOf(Expense(
+                    id = 1,
+                    storeName = "Migros",
+                    amountInKurus = 642_50,
+                    date = LocalDate.of(2026, 12, 9),
+                    category = Category.GROCERY,
+                )),
+                budgetInKurus = 18_000_00,
             ),
-            onDeleteExpense = {}, // önizlemede silme yok: boş fonksiyon
-            onExpenseClick = {},  // önizlemede düzenleme yok
+            onOpenAnalysis = {}, onOpenExpenses = {}, onOpenSettings = {}, onEditExpense = {},
+            onScanReceipt = {}, onAddManually = {}, onReadPendingReceipt = {},
+            onToggleAmountsHidden = {}, onSaveBudget = {},
         )
     }
 }
 
-// İkinci önizleme: veritabanı boşken ekran nasıl görünüyor?
+// İkinci önizleme: bu ay hiç harcama yokken boş durum.
 @Preview(showBackground = true)
 @Composable
 private fun HomeScreenEmptyPreview() {
     SmartExpenseTheme {
-        // isLoading = false: yükleme bitmiş ve liste gerçekten boş -> "Henüz harcama yok" yazısı görünür.
-        HomeScreen(uiState = HomeUiState(isLoading = false), onDeleteExpense = {}, onExpenseClick = {})
+        HomeScreen(
+            uiState = HomeUiState(isLoading = false),
+            onOpenAnalysis = {}, onOpenExpenses = {}, onOpenSettings = {}, onEditExpense = {},
+            onScanReceipt = {}, onAddManually = {}, onReadPendingReceipt = {},
+            onToggleAmountsHidden = {}, onSaveBudget = {},
+        )
     }
 }
