@@ -18,6 +18,9 @@
  *   - java.util.Locale          -> mağaza adı karşılaştırmasında Türkçe büyük/küçük harf kuralı
  *
  * Bu dosyayı kullananlar:
+ *   - ui/ask/AskViewModel.kt -> answerQuery ile cevabı hesaplatır
+ *   - ui/ask/ChatMessage.kt  -> Answer balonu SpendingAnswer taşır
+ *   - ui/ask/AnswerText.kt   -> cevabı cümleye çevirir
  *   - test/.../data/ask/SpendingAnswerTest.kt -> birim testleri
  */
 package com.eren.smartexpense.data.ask

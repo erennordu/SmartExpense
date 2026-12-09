@@ -39,6 +39,7 @@ import com.eren.smartexpense.R
 import com.eren.smartexpense.data.ask.QueryType
 import com.eren.smartexpense.data.ask.SpendingAnswer
 import com.eren.smartexpense.data.ask.SpendingQuery
+import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
 import com.eren.smartexpense.ui.util.formatAmount
 import com.eren.smartexpense.ui.util.formatDifference
@@ -117,6 +118,58 @@ class AskScreenTest {
         composeRule.onNodeWithText("Kasım 2026", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText(formatAmount(30000), substring = true).assertIsDisplayed()
         composeRule.onNodeWithText(formatDifference(20000) + " ↑", substring = true).assertIsDisplayed()
+    }
+
+    private val december = SpendingQuery(
+        type = QueryType.TOTAL,
+        from = LocalDate.of(2026, 12, 1),
+        to = LocalDate.of(2026, 12, 31),
+    )
+
+    private fun showAnswer(answer: SpendingAnswer) {
+        setScreen(AskUiState(messages = listOf(ChatMessage.Answer(answer))))
+    }
+
+    @Test
+    fun totalWithoutFiltersReadsNaturally() {
+        showAnswer(SpendingAnswer.Total(december, 19850, 2))
+
+        composeRule.onNodeWithText("Aralık 2026 ayında toplam ${formatAmount(19850)} harcadın (2 harcama).")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun totalWithStoreOnlyReadsNaturally() {
+        showAnswer(SpendingAnswer.Total(december.copy(store = "Migros"), 19850, 2))
+
+        composeRule.onNodeWithText("Aralık 2026 ayında Migros için ${formatAmount(19850)} harcadın (2 harcama).")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun totalWithStoreAndCategoryReadsNaturally() {
+        showAnswer(
+            SpendingAnswer.Total(december.copy(store = "Migros", category = Category.GROCERY), 19850, 2),
+        )
+
+        composeRule.onNodeWithText(
+            "Aralık 2026 ayında Migros için Market kategorisine ${formatAmount(19850)} harcadın (2 harcama).",
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun topCategoryWithStoreMentionsStore() {
+        showAnswer(
+            SpendingAnswer.TopCategory(
+                december.copy(type = QueryType.TOP_CATEGORY, store = "Migros"),
+                Category.GROCERY,
+                19850,
+            ),
+        )
+
+        composeRule.onNodeWithText(
+            "Aralık 2026 ayında Migros için en çok Market kategorisine ${formatAmount(19850)} harcadın.",
+        ).assertIsDisplayed()
     }
 
     @Test

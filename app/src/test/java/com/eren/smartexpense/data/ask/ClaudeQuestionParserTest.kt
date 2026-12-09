@@ -29,6 +29,7 @@ import com.eren.smartexpense.data.receipt.ReceiptScanException
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -73,6 +74,26 @@ class ClaudeQuestionParserTest {
         assertTrue(text.contains("\"bu hafta\" = bu Pazartesi"))
         assertTrue(text.contains("\"bu yıl\" = 1 Ocak"))
         assertTrue(text.contains("\"son N gün\""))
+    }
+
+    @Test
+    fun `compare example uses same day span of previous month`() {
+        val text = buildQuestionInstruction("x", LocalDate.of(2026, 12, 9))
+        assertTrue(text.contains("compareFrom 2026-11-01, compareTo 2026-11-09"))
+        assertTrue(text.contains("AYNI gün aralığı"))
+    }
+
+    @Test
+    fun `instruction does not infer category from store`() {
+        val text = buildQuestionInstruction("x", LocalDate.of(2026, 12, 9))
+        assertTrue(text.contains("Mağaza adından kategori çıkarma"))
+    }
+
+    @Test
+    fun `this month is defined only once`() {
+        val text = buildQuestionInstruction("x", LocalDate.of(2026, 12, 9))
+        assertFalse(text.contains("\"Bu ay\" ="))
+        assertTrue(text.contains("\"bu ay\" = bu ayın 1'inden bugüne"))
     }
 
     @Test

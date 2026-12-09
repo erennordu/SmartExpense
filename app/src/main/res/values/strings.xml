@@ -119,6 +119,8 @@
     <string name="ask_example_1">Bu ay markete ne kadar harcadım?</string>
     <string name="ask_example_2">Geçen ay en çok hangi kategoriye harcadım?</string>
     <string name="ask_example_3">Bu ay geçen aya göre ne kadar fazla harcadım?</string>
+    <string name="ask_error_no_key">Claude API anahtarı henüz eklenmedi. Soru sorabilmek için anahtar gerekiyor.</string>
+    <string name="ask_error_network">İnternet bağlantısı kurulamadı. Bağlantını kontrol edip tekrar dene.</string>
     <string name="ask_error_not_understood">Soruyu anlayamadım, başka şekilde sorar mısın?</string>
 
     <!-- Dönem ifadeleri. Ay için "ayında" kullanıyoruz: Türkçe ek, yılın okunuşuna göre değiştiği için
@@ -130,17 +132,21 @@
     <string name="ask_period_until">%1$s tarihine kadar</string>
 
     <!-- Cevap cümleleri. %1$s dönem, %2$s konu (kategori adı ya da "toplam") vb. -->
-    <string name="ask_subject_total">toplam</string>
-    <string name="ask_subject_with_store">%1$s (%2$s)</string>
+    <!-- Cümlenin "kime/neye harcadın" kısmı: filtreye göre dört biçim -->
+    <string name="ask_scope_total">toplam</string>
+    <string name="ask_scope_category">%1$s kategorisine</string>
+    <string name="ask_scope_store">%1$s için</string>
+    <string name="ask_scope_store_category">%1$s için %2$s kategorisine</string>
     <plurals name="ask_expense_count">
         <item quantity="one">%1$d harcama</item>
         <item quantity="other">%1$d harcama</item>
     </plurals>
-    <string name="ask_answer_total">%1$s %2$s için %3$s harcadın (%4$s).</string>
-    <string name="ask_answer_compare">%1$s %2$s için %3$s harcadın. Karşılaştırılan dönem (%4$s): %5$s. Fark: %6$s.</string>
+    <string name="ask_answer_total">%1$s %2$s %3$s harcadın (%4$s).</string>
+    <string name="ask_answer_compare">%1$s %2$s %3$s harcadın. Karşılaştırılan dönem (%4$s): %5$s. Fark: %6$s.</string>
     <string name="ask_compare_period_all_time">tüm zamanlar</string>
     <string name="ask_compare_period_range">%1$s – %2$s</string>
     <string name="ask_answer_top_category">%1$s en çok %2$s kategorisine %3$s harcadın.</string>
+    <string name="ask_answer_top_category_store">%1$s %2$s için en çok %3$s kategorisine %4$s harcadın.</string>
     <string name="ask_answer_top_expense">%1$s en pahalı harcaman: %2$s, %3$s (%4$s).</string>
     <string name="ask_answer_none">%1$s harcama bulunamadı.</string>
     <string name="ask_answer_unsupported">Bu tür soruları henüz cevaplayamıyorum. Harcama tutarlarıyla ilgili sorabilirsin.</string>

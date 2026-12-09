@@ -83,6 +83,8 @@ import com.eren.smartexpense.R
 
 // @OptIn(ExperimentalMaterial3Api::class): TopAppBar Material 3'te "deneysel" işaretli.
 // Bunu bilerek kullandığımızı söylüyoruz; yoksa derleyici hata verir.
+// ExperimentalLayoutApi: WindowInsets.isImeVisible (klavye açık mı) foundation'da "deneysel" işaretli;
+// aynı şekilde bilerek kullandığımızı bildiriyoruz.
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AskScreen(

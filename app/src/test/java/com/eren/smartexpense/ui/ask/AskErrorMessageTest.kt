@@ -3,7 +3,8 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   askErrorMessage'ın hatayı doğru mesaja çevirdiğini telefon olmadan dener:
- *     - anahtar yok / geçersiz / ağ hatası -> taramadaki mesajlar (scan_error_...)
+ *     - anahtar yok / ağ hatası -> soru ekranına özel mesajlar (ask_error_...; tarama mesajları \"elle gir\" der, burada yanlış olur)
+ *     - anahtar geçersiz -> taramayla ortak mesaj (scan_error_invalid_key)
  *     - "okunamadı" ve beklenmeyen her hata -> "Soruyu anlayamadım" mesajı (fiş mesajı değil)
  *
  * Kullandığı dosyalar:
@@ -23,8 +24,8 @@ import org.junit.Test
 class AskErrorMessageTest {
 
     @Test
-    fun `no api key uses scan message`() {
-        assertEquals(R.string.scan_error_no_key, askErrorMessage(ReceiptScanException.NoApiKey()))
+    fun `no api key uses ask message`() {
+        assertEquals(R.string.ask_error_no_key, askErrorMessage(ReceiptScanException.NoApiKey()))
     }
 
     @Test
@@ -33,8 +34,8 @@ class AskErrorMessageTest {
     }
 
     @Test
-    fun `network uses scan message`() {
-        assertEquals(R.string.scan_error_network, askErrorMessage(ReceiptScanException.Network()))
+    fun `network uses ask message`() {
+        assertEquals(R.string.ask_error_network, askErrorMessage(ReceiptScanException.Network()))
     }
 
     @Test

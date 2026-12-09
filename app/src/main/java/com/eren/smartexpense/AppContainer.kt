@@ -27,6 +27,7 @@
  *   - ui/home/HomeViewModel.kt   -> Factory içinde application.container.expenseRepository'yi alır
  *   - ui/summary/SummaryViewModel.kt -> Factory içinde application.container.expenseRepository'yi alır
  *   - ui/scan/ReceiptScanViewModel.kt -> Factory içinde receiptScanner ve imageLoader'ı alır
+ *   - ui/ask/AskViewModel.kt -> Factory içinde questionParser'ı ve expenseRepository.expenses akışını alır
  */
 package com.eren.smartexpense
 

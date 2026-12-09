@@ -16,6 +16,7 @@
  * Bu dosyayı kullananlar:
  *   - data/ask/ClaudeQuestionParser.kt -> sözleşmeyi Claude API ile yerine getiren sınıf
  *   - AppContainer.kt                  -> ClaudeQuestionParser'ı oluşturup questionParser olarak saklar
+ *   - ui/ask/AskViewModel.kt           -> constructor'da bu sözleşmeyi alır, soruyu parse ile çözdürür
  */
 package com.eren.smartexpense.data.ask
 

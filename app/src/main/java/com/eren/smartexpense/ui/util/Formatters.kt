@@ -29,6 +29,7 @@
  *                                         isAmountIncomplete: yarım yazılmış tutarda hatayı gizlerken;
  *                                         formatAmountForInput: düzenlemede kutuyu eski tutarla doldururken;
  *                                         formatFullDate: tarih alanında seçili günü yazarken
+ *   - ui/ask/AnswerText.kt -> formatAmount, formatDifference, formatMonthYear ve formatFullDate: cevap cümlesinde tutar ve tarihler
  *   - test/.../ui/util/FormattersTest.kt -> parseAmountToKurus, isAmountIncomplete ve formatAmountForInput ve formatFullDate'in
  *                                          birim testleri; ayrıca formatMonthYear ve formatDifference testleri
  *

@@ -22,6 +22,7 @@
  * Bu dosyayı kullanan(lar):
  *   - ui/scan/ScanErrorMessageTest.kt (test) -> scanErrorMessage'ı kontrol eder
  *   - MainActivity.kt -> viewModel(factory = ReceiptScanViewModel.Factory) ile alır; scan'i çağırır, state'i forma verir
+ *   - ui/ask/AskViewModel.kt -> scanErrorMessage: geçersiz anahtar hatasının mesajını buradan alır
  */
 package com.eren.smartexpense.ui.scan
 

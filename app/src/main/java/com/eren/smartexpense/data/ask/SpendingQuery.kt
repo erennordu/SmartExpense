@@ -19,6 +19,9 @@
  * Bu dosyayı kullananlar:
  *   - data/ask/SpendingQueryParser.kt -> JSON'dan bu kalıbı üretir
  *   - data/ask/SpendingAnswer.kt      -> bu kalıba göre cevabı hesaplar
+ *   - data/ask/QuestionParser.kt      -> parse'ın döndürdüğü paket
+ *   - data/ask/ClaudeQuestionParser.kt -> şemayı ve talimattaki tür listesini QueryType'tan kurar
+ *   - ui/ask/AnswerText.kt            -> cevap cümlesinde dönem, kategori ve mağaza filtrelerini okur
  *   - test/.../data/ask/ klasörü      -> birim testleri
  */
 package com.eren.smartexpense.data.ask

@@ -20,7 +20,7 @@
  *   - data/model/Expense.kt        -> harcama listesinin eleman tipi
  *   - data/receipt/ReceiptScanner.kt -> ReceiptScanException: hata türüne göre mesaj seçmek için
  *   - ui/ask/ChatMessage.kt        -> ChatMessage ve AskUiState
- *   - ui/scan/ReceiptScanViewModel.kt -> scanErrorMessage: anahtar/ağ hatası mesajları ortak
+ *   - ui/scan/ReceiptScanViewModel.kt -> scanErrorMessage: geçersiz anahtar mesajı ortak
  *   - AppContainer.kt              -> Factory, parser'ı ve harcama akışını oradan alıyor
  *   - lifecycle-viewmodel-compose, kotlinx-coroutines -> ViewModel, viewModelScope, MutableStateFlow
  *
@@ -57,14 +57,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 // Hata -> mesaj eşlemesi (top-level: ViewModel olmadan test edilebilir). Anahtar yok / geçersiz / ağ hatası
-// taramadaki mesajların aynısını kullanır. ReceiptScanException.Unreadable'ın mesajı "Fiş okunamadı"dır;
-// soru ekranında anlamsız olacağı için o ve beklenmeyen her hata "Soruyu anlayamadım" mesajına gider.
+// Anahtar yok ve ağ hatası için soru ekranına özel mesajlar var: taramadaki mesajlar "elle girebilirsin"
+// der, bu ekranda yanlış olurdu. Geçersiz anahtar mesajı iki ekranda da aynı olduğundan taramadan alınır.
+// ReceiptScanException.Unreadable'ın mesajı "Fiş okunamadı"dır; soru ekranında anlamsız olacağı için
+// o ve beklenmeyen her hata "Soruyu anlayamadım" mesajına gider.
 @StringRes
 fun askErrorMessage(error: Throwable): Int = when (error) {
-    is ReceiptScanException.NoApiKey,
-    is ReceiptScanException.InvalidKey,
-    is ReceiptScanException.Network,
-    -> scanErrorMessage(error)
+    is ReceiptScanException.NoApiKey -> R.string.ask_error_no_key
+    is ReceiptScanException.Network -> R.string.ask_error_network
+    is ReceiptScanException.InvalidKey -> scanErrorMessage(error)
 
     else -> R.string.ask_error_not_understood
 }
@@ -106,8 +107,9 @@ class AskViewModel(
         // Önceki soru hâlâ cevaplanıyorsa bu istek sayılmadı: bir şey başlatma.
         if (!accepted) return
 
-        // viewModelScope.launch: arka planda çalışan bir coroutine başlatır. İnternet isteği sürerken ekran donmaz;
-        // ViewModel silinirse iş de kendiliğinden iptal edilir.
+        // viewModelScope.launch: bir coroutine başlatır. Bu coroutine ana iş parçacığında (Main) çalışır; ekran
+        // donmaz çünkü parser ağ çağrısını Dispatchers.IO'ya geçirir ve cevap beklerken coroutine askıya
+        // alınır (suspend), ana iş parçacığını bloklamaz. ViewModel silinirse iş kendiliğinden iptal edilir.
         viewModelScope.launch {
             val reply: ChatMessage = try {
                 val query = parser.parse(trimmed)

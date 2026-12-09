@@ -93,11 +93,20 @@ private fun comparedPeriodText(period: PeriodText): String = when (period) {
 @Composable
 private fun periodOf(query: SpendingQuery): String = periodText(describePeriod(query.from, query.to))
 
-// Cevabın konusu: kategori adı ya da kategori yoksa "toplam"; mağaza filtresi varsa yanına parantezle eklenir.
+// "Neye harcadın" kısmı, filtreye göre dört biçimde: "toplam", "Market kategorisine", "Migros için",
+// "Migros için Market kategorisine". Türkçede ek (için, -e) isme göre değiştiği için tek kalıba parantez
+// koymak yerine her durum ayrı bir kalıptan gelir.
 @Composable
-private fun subjectOf(query: SpendingQuery): String {
-    val base = query.category?.let { stringResource(it.labelRes) } ?: stringResource(R.string.ask_subject_total)
-    return if (query.store != null) stringResource(R.string.ask_subject_with_store, base, query.store) else base
+private fun scopeOf(query: SpendingQuery): String {
+    val category = query.category
+    val store = query.store
+    return when {
+        store != null && category != null ->
+            stringResource(R.string.ask_scope_store_category, store, stringResource(category.labelRes))
+        store != null -> stringResource(R.string.ask_scope_store, store)
+        category != null -> stringResource(R.string.ask_scope_category, stringResource(category.labelRes))
+        else -> stringResource(R.string.ask_scope_total)
+    }
 }
 
 // Fark yazısı: artışta ↑, azalışta ↓, farksızsa işaretsiz.
@@ -117,7 +126,7 @@ fun answerText(answer: SpendingAnswer): String = when (answer) {
     is SpendingAnswer.Total -> stringResource(
         R.string.ask_answer_total,
         periodOf(answer.query),
-        subjectOf(answer.query),
+        scopeOf(answer.query),
         formatAmount(answer.amountInKurus),
         pluralStringResource(R.plurals.ask_expense_count, answer.count, answer.count),
     )
@@ -125,7 +134,7 @@ fun answerText(answer: SpendingAnswer): String = when (answer) {
     is SpendingAnswer.Compare -> stringResource(
         R.string.ask_answer_compare,
         periodOf(answer.query),
-        subjectOf(answer.query),
+        scopeOf(answer.query),
         formatAmount(answer.amountInKurus),
         comparedPeriodText(describePeriod(answer.query.compareFrom, answer.query.compareTo)),
         formatAmount(answer.compareAmountInKurus),
@@ -135,6 +144,15 @@ fun answerText(answer: SpendingAnswer): String = when (answer) {
     is SpendingAnswer.TopCategory ->
         if (answer.category == null) {
             stringResource(R.string.ask_answer_none, periodOf(answer.query))
+        } else if (answer.query.store != null) {
+            // Mağaza filtresi varsa cümlede de geçmeli; yoksa cevap sanki bütün harcamalar içinmiş gibi okunur.
+            stringResource(
+                R.string.ask_answer_top_category_store,
+                periodOf(answer.query),
+                answer.query.store,
+                stringResource(answer.category.labelRes),
+                formatAmount(answer.amountInKurus),
+            )
         } else {
             stringResource(
                 R.string.ask_answer_top_category,
