@@ -177,10 +177,10 @@ class MainActivity : AppCompatActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
 
     // onCreate: ekran ilk oluşturulduğunda Android bu fonksiyonu kendisi çağırır.
-    // override: ComponentActivity'deki aynı isimli fonksiyonu kendimize göre yeniden yazıyoruz.
+    // override: üst sınıftaki (AppCompatActivity, o da bir ComponentActivity) aynı isimli fonksiyonu kendimize göre yeniden yazıyoruz.
     // savedInstanceState: ekran yeniden kurulursa eski durumdan kalan bilgiler. Şimdilik kullanmıyoruz.
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState) // Önce ComponentActivity'nin kendi hazırlığı çalışsın.
+        super.onCreate(savedInstanceState) // Önce üst sınıfın (AppCompatActivity) kendi hazırlığı çalışsın.
         // Uygulamanın ekranın en üstünden en altına kadar uzanmasını sağlar (saat/pil çubuğunun arkası dahil).
         enableEdgeToEdge()
         // setContent: "Bu Activity'nin ekranında Compose ile şunları çiz" demek.

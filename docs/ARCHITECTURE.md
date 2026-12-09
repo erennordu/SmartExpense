@@ -106,6 +106,9 @@ SmartExpense/
         │   │       ├─ scan/
         │   │       │   ├─ ReceiptScanState.kt
         │   │       │   └─ ReceiptScanViewModel.kt
+        │   │       ├─ language/
+        │   │       │   ├─ LanguageOption.kt   dil seçenekleri (Telefonun dili / Türkçe / English)
+        │   │       │   └─ LanguageDialog.kt   ⋮ menüsünden açılan dil penceresi
         │   │       ├─ util/
         │   │       │   └─ Formatters.kt
         │   │       └─ theme/
@@ -117,13 +120,14 @@ SmartExpense/
         │       │   ├─ ic_photo_camera.xml   "+" menüsündeki kamera ikonu
         │       │   └─ ic_photo_library.xml  "+" menüsündeki galeri ikonu
         │       ├─ xml/
-        │       │   └─ file_paths.xml        FileProvider'ın paylaşabileceği klasör (kamera)
+        │       │   ├─ file_paths.xml        FileProvider'ın paylaşabileceği klasör (kamera)
+        │       │   └─ locales_config.xml    desteklenen diller (tr, en); telefon Ayarları'ndaki dil ekranı okur
         │       ├─ values/
         │       │   ├─ strings.xml   ekrandaki bütün metinler
         │       │   ├─ colors.xml
-        │       │   └─ themes.xml    pencere teması (açık mod)
-        │       └─ values-night/
-        │           └─ themes.xml    pencere teması (karanlık mod)
+        │       │   └─ themes.xml    pencere teması (AppCompat DayNight; açık ve koyu mod tek dosyada)
+        │       └─ values-en/
+        │           └─ strings.xml   ekrandaki metinlerin İngilizcesi
         ├─ test/                 birim testleri (bilgisayarda çalışır, hızlı)
         │   └─ java/com/eren/smartexpense/
         │       ├─ ExampleUnitTest.kt
@@ -210,7 +214,11 @@ SmartExpense/
 | `res/values/strings.xml` | Ekrandaki **bütün** metinler (`home_...`, `add_expense_...`, `category_...`, `add_menu_...`, `scan_...`, `date_picker_...`) | Ekranlar, `Category`, `Manifest` |
 | `res/xml/file_paths.xml` | `FileProvider`'a "sadece cache içindeki `receipts/` klasörünü paylaş" der; kamera fotoğrafı oraya yazılır | `AndroidManifest.xml`, `MainActivity` |
 | `res/drawable/ic_photo_camera.xml`, `ic_photo_library.xml` | "+" menüsündeki iki ikon (vektör çizim) | `MainActivity` |
-| `res/values/themes.xml`, `res/values-night/themes.xml` | Pencere teması `Theme.SmartExpense`: Compose çizmeden önceki açılış arka planı. Açık modda `Material.Light`, karanlık modda `Material` (koyu); Android klasör adındaki `-night` ile doğru dosyayı kendisi seçer (karanlık modda beyaz parlama olmasın diye) | `AndroidManifest.xml` |
+| `res/values/themes.xml` | Pencere teması `Theme.SmartExpense`, tek tema: `Theme.AppCompat.DayNight.NoActionBar`. AppCompatActivity için AppCompat teması şart; DayNight açık/koyu pencere arka planını kendisi seçtiği için ayrı bir `values-night` dosyası yok ve karanlık modda açılışta beyaz parlama olmaz | `AndroidManifest.xml` |
+| `res/values-en/strings.xml` | `strings.xml`'deki metinlerin İngilizce karşılıkları (aynı `name`'ler). Uygulama dili İngilizceyse Android önce burada arar | Ekranlar (kodda değişiklik yok) |
+| `res/xml/locales_config.xml` | Desteklenen diller (`tr`, `en`); Android 13+ Ayarlar'daki uygulama dili ekranı bunu okur | `AndroidManifest.xml` (`android:localeConfig`) |
+| `ui/language/LanguageOption.kt` | `enum` (SYSTEM / TURKISH / ENGLISH, her birinin `tag`'i) ve `languageOptionFromTags(yazı)`: Android'in dil etiketini ("tr-TR", "en,tr") seçeneğe çevirir | Yok (saf kod) | `LanguageDialog`, `MainActivity`, `LanguageOptionTest` |
+| `ui/language/LanguageDialog.kt` | Radyo satırlı "Dil" penceresi. Dili kendisi değiştirmez; `onSelect(seçenek)` / `onDismiss()` ile haber verir | `LanguageOption`, `strings.xml` | `MainActivity` (⋮ menüsü → "Dil") |
 
 ---
 

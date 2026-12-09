@@ -40,7 +40,7 @@ import com.eren.smartexpense.data.model.Expense
 @Database(entities = [Expense::class], version = 1, exportSchema = false)
 @TypeConverters(Converters::class)
 // abstract class: bazı fonksiyonlarının gövdesi yok (expenseDao); gövdeyi KSP yazıyor.
-// : RoomDatabase() -> Room'un hazır veritabanı sınıfından kalıtım (MainActivity : ComponentActivity() gibi).
+// : RoomDatabase() -> Room'un hazır veritabanı sınıfından kalıtım (MainActivity : AppCompatActivity() gibi).
 abstract class ExpenseDatabase : RoomDatabase() {
 
     // Tabloya ulaşmak için DAO'yu veren fonksiyon.
