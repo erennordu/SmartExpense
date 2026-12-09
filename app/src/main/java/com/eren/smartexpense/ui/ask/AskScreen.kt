@@ -35,6 +35,10 @@
 package com.eren.smartexpense.ui.ask
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -79,7 +83,7 @@ import com.eren.smartexpense.R
 
 // @OptIn(ExperimentalMaterial3Api::class): TopAppBar Material 3'te "deneysel" işaretli.
 // Bunu bilerek kullandığımızı söylüyoruz; yoksa derleyici hata verir.
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AskScreen(
     uiState: AskUiState,
@@ -93,9 +97,14 @@ fun AskScreen(
     // LazyListState: listenin kaydırma durumu. Kodla istediğimiz satıra kaydırmak için elimizde tutuyoruz.
     val listState = rememberLazyListState()
 
-    // LaunchedEffect(anahtar): anahtar değişince bloğu (coroutine olarak) çalıştırır. Mesaj listesi değişince
-    // (yeni soru, "Düşünüyorum…" cevapla değişti) son balona kaydır. animateScrollToItem: oraya yumuşakça kaydırır.
-    LaunchedEffect(uiState.messages) {
+    // isImeVisible: ekran klavyesi şu an açık mı. Klavye açılınca liste kısalır ve son balon klavyenin
+    // arkasında kalabilir; bu değeri de anahtar yapıp klavye açılıp kapanınca yeniden kaydırıyoruz.
+    val isKeyboardVisible = WindowInsets.isImeVisible
+
+    // LaunchedEffect(anahtarlar): anahtarlardan biri değişince bloğu (coroutine olarak) çalıştırır. Mesaj listesi
+    // değişince (yeni soru, "Düşünüyorum…" cevapla değişti) ya da klavye açılıp kapanınca son balona kaydır.
+    // animateScrollToItem: oraya yumuşakça kaydırır.
+    LaunchedEffect(uiState.messages, isKeyboardVisible) {
         if (uiState.messages.isNotEmpty()) {
             listState.animateScrollToItem(uiState.messages.lastIndex)
         }
@@ -147,8 +156,10 @@ fun AskScreen(
                     state = listState,
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .fillMaxWidth(),
+                    // contentPadding: listenin İÇİNDE, ilk balonun üstüne ve son balonun altına 16dp boşluk
+                    // (kenarlara da); kaydırırken balonlar bu boşlukla birlikte kayar. PaddingValues(16.dp): dört kenar.
+                    contentPadding = PaddingValues(16.dp),
                     // spacedBy: balonlar arasına 8dp boşluk koyar. Arrangement: çocukların ana eksen
                     // (burada dikey) üzerindeki dizilişi.
                     verticalArrangement = Arrangement.spacedBy(8.dp),

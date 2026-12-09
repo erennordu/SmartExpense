@@ -137,7 +137,9 @@
         <item quantity="other">%1$d harcama</item>
     </plurals>
     <string name="ask_answer_total">%1$s %2$s için %3$s harcadın (%4$s).</string>
-    <string name="ask_answer_compare">%1$s %2$s için %3$s harcadın. %4$s ise %5$s harcamıştın (fark: %6$s).</string>
+    <string name="ask_answer_compare">%1$s %2$s için %3$s harcadın. Karşılaştırılan dönem (%4$s): %5$s. Fark: %6$s.</string>
+    <string name="ask_compare_period_all_time">tüm zamanlar</string>
+    <string name="ask_compare_period_range">%1$s – %2$s</string>
     <string name="ask_answer_top_category">%1$s en çok %2$s kategorisine %3$s harcadın.</string>
     <string name="ask_answer_top_expense">%1$s en pahalı harcaman: %2$s, %3$s (%4$s).</string>
     <string name="ask_answer_none">%1$s harcama bulunamadı.</string>

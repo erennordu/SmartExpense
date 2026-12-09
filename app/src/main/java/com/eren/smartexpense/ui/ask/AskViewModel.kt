@@ -18,6 +18,7 @@
  *   - data/ask/QuestionParser.kt   -> soruyu sorguya çeviren sözleşme (constructor'dan gelir)
  *   - data/ask/SpendingAnswer.kt   -> answerQuery: sorgu + harcamalar -> cevap
  *   - data/model/Expense.kt        -> harcama listesinin eleman tipi
+ *   - data/receipt/ReceiptScanner.kt -> ReceiptScanException: hata türüne göre mesaj seçmek için
  *   - ui/ask/ChatMessage.kt        -> ChatMessage ve AskUiState
  *   - ui/scan/ReceiptScanViewModel.kt -> scanErrorMessage: anahtar/ağ hatası mesajları ortak
  *   - AppContainer.kt              -> Factory, parser'ı ve harcama akışını oradan alıyor
@@ -84,14 +85,26 @@ class AskViewModel(
     fun ask(question: String) {
         // trim: baştaki ve sondaki boşlukları atar.
         val trimmed = question.trim()
-        // Boş soru ya da önceki soru hâlâ cevaplanıyorsa hiçbir şey yapma.
-        if (trimmed.isEmpty() || _uiState.value.isAsking) return
+        // Boş soruyu hiç işleme alma.
+        if (trimmed.isEmpty()) return
 
-        // update { }: değeri "eskisinden yenisini üret" diye güvenli değiştirir. copy: data class'ın
-        // bir kopyasını, verdiğimiz alanlar değişmiş halde üretir. Liste + eleman: sonuna eleman eklenmiş yeni liste.
-        _uiState.update {
-            it.copy(messages = it.messages + ChatMessage.Question(trimmed) + ChatMessage.Thinking, isAsking = true)
+        // update { }: değeri "eskisinden yenisini üret" diye güvenli değiştirir; kontrol ve değişiklik tek adımda
+        // yapıldığı için iki istek aynı anda gelse de sadece biri isAsking'i false'tan true'ya çevirebilir.
+        // (update çakışmada lambda'yı yeniden çalıştırabilir; bu yüzden accepted her seferinde baştan atanır.)
+        // copy: data class'ın bir kopyasını, verdiğimiz alanlar değişmiş halde üretir.
+        // Liste + eleman: sonuna eleman eklenmiş yeni liste.
+        var accepted = false
+        _uiState.update { state ->
+            if (state.isAsking) {
+                accepted = false
+                state
+            } else {
+                accepted = true
+                state.copy(messages = state.messages + ChatMessage.Question(trimmed) + ChatMessage.Thinking, isAsking = true)
+            }
         }
+        // Önceki soru hâlâ cevaplanıyorsa bu istek sayılmadı: bir şey başlatma.
+        if (!accepted) return
 
         // viewModelScope.launch: arka planda çalışan bir coroutine başlatır. İnternet isteği sürerken ekran donmaz;
         // ViewModel silinirse iş de kendiliğinden iptal edilir.

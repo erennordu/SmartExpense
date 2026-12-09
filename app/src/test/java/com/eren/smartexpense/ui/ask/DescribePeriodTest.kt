@@ -7,7 +7,7 @@
  *       diğer her durumda Range.
  *
  * Ne işe yarar:
- *   Cevap cümlesindeki "Aralık 2026'da" ile "2 Aralık – 9 Aralık arasında" ayrımı bu kurala bağlı.
+ *   Cevap cümlesindeki "Aralık 2026 ayında" ile "2 Aralık – 9 Aralık arasında" ayrımı bu kurala bağlı.
  *
  * Kullandığı dosyalar:
  *   - main/.../ui/ask/AnswerText.kt -> describePeriod ve PeriodText

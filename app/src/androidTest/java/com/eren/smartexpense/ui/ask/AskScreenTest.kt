@@ -5,6 +5,7 @@
  *   AskScreen'i internet ve veritabanı olmadan, elle hazırlanmış AskUiState paketleriyle çizer ve kontrol eder:
  *     - mesaj yokken örnek soru ipucu görünüyor mu
  *     - soru ve toplam cevabı balonları görünüyor mu (tutar ve "2 harcama" yazısı)
+ *     - karşılaştırma cevabında iki tutar, karşılaştırılan ay ve fark görünüyor mu
  *     - "Düşünüyorum…" balonu ve hata balonu görünüyor mu
  *     - cevap beklenirken gönder butonu kapalı mı
  *     - yazıp gönderince onAsk doğru metinle çağrılıyor ve yazı kutusu boşalıyor mu
@@ -40,6 +41,7 @@ import com.eren.smartexpense.data.ask.SpendingAnswer
 import com.eren.smartexpense.data.ask.SpendingQuery
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
 import com.eren.smartexpense.ui.util.formatAmount
+import com.eren.smartexpense.ui.util.formatDifference
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -92,6 +94,29 @@ class AskScreenTest {
         // Cümlenin tamamını yazmak yerine içinde tutar ve "2 harcama" geçiyor mu bakıyoruz.
         composeRule.onNodeWithText(formatAmount(19850), substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("2 harcama", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun compareAnswerShowsBothAmountsAndDifference() {
+        val query = SpendingQuery(
+            type = QueryType.COMPARE,
+            from = LocalDate.of(2026, 12, 1),
+            to = LocalDate.of(2026, 12, 31),
+            compareFrom = LocalDate.of(2026, 11, 1),
+            compareTo = LocalDate.of(2026, 11, 30),
+        )
+        val answer = SpendingAnswer.Compare(
+            query,
+            amountInKurus = 50000, count = 3,
+            compareAmountInKurus = 30000, compareCount = 2,
+        )
+        setScreen(AskUiState(messages = listOf(ChatMessage.Answer(answer))))
+
+        // Cümle: "Aralık 2026 ayında toplam için ₺500,00 harcadın. Karşılaştırılan dönem (Kasım 2026): ₺300,00. Fark: +₺200,00 ↑."
+        composeRule.onNodeWithText(formatAmount(50000), substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Kasım 2026", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(formatAmount(30000), substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(formatDifference(20000) + " ↑", substring = true).assertIsDisplayed()
     }
 
     @Test

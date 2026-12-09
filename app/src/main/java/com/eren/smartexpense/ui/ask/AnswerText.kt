@@ -4,7 +4,7 @@
  * Ne yapar:
  *   Hesaplanmış bir SpendingAnswer'ı ekranda gösterilecek Türkçe cümleye çevirir:
  *     describePeriod -> iki tarihten "hangi dönem" bilgisini çıkarır (bütün zamanlar / tam bir ay / aralık)
- *     periodText     -> dönemi yazıya çevirir ("Aralık 2026 ayında", "Şimdiye kadar", "2 Aralık 2026 – 9 Aralık 2026 arasında")
+ *     periodText     -> dönemi cümle başı için yazıya çevirir ("Aralık 2026 ayında", "Şimdiye kadar", "2 Aralık 2026 – 9 Aralık 2026 arasında")
  *     answerText     -> cevabın türüne göre cümleyi kurar (toplam, karşılaştırma, en çok kategori, en pahalı harcama)
  *
  * Ne işe yarar:
@@ -75,6 +75,20 @@ private fun periodText(period: PeriodText): String = when (period) {
     }
 }
 
+// Karşılaştırılan dönemin kısa adı. Cümlenin ortasında "Karşılaştırılan dönem (...)" içinde durduğu için
+// "... ayında" gibi eklerle değil, sade biçimde yazılır: "Kasım 2026", "tüm zamanlar", "2 Aralık 2026 – 9 Aralık 2026".
+@Composable
+private fun comparedPeriodText(period: PeriodText): String = when (period) {
+    PeriodText.AllTime -> stringResource(R.string.ask_compare_period_all_time)
+    is PeriodText.Month -> formatMonthYear(period.month)
+    is PeriodText.Range -> when {
+        period.from != null && period.to != null ->
+            stringResource(R.string.ask_compare_period_range, formatFullDate(period.from), formatFullDate(period.to))
+        period.from != null -> stringResource(R.string.ask_period_since, formatFullDate(period.from))
+        else -> stringResource(R.string.ask_period_until, formatFullDate(period.to!!))
+    }
+}
+
 // Sorgunun asıl dönemi: from..to.
 @Composable
 private fun periodOf(query: SpendingQuery): String = periodText(describePeriod(query.from, query.to))
@@ -113,7 +127,7 @@ fun answerText(answer: SpendingAnswer): String = when (answer) {
         periodOf(answer.query),
         subjectOf(answer.query),
         formatAmount(answer.amountInKurus),
-        periodText(describePeriod(answer.query.compareFrom, answer.query.compareTo)),
+        comparedPeriodText(describePeriod(answer.query.compareFrom, answer.query.compareTo)),
         formatAmount(answer.compareAmountInKurus),
         differenceWithArrow(answer.differenceInKurus),
     )
