@@ -9,18 +9,18 @@
       Android, uygulamanın penceresini Compose daha hiçbir şey çizmeden önce bu temayla açar
       (ör. açılıştaki arka plan rengi). Ekranların asıl renkleri ve yazı stilleri buradan değil,
       Compose'daki SmartExpenseTheme'den (ui/theme/Theme.kt) gelir.
-      parent: tema, Android'in hazır bir temasını temel alır.
-        Material.Light = açık renkli; NoActionBar = Android'in eski üst başlık çubuğu olmasın,
-        çünkü ekranın tamamını Compose çiziyor.
-
-      Bu dosya AÇIK MOD içindir. Telefon karanlık moddaysa Android aynı adlı temayı
-      res/values-night/themes.xml dosyasından alır (açılışta beyaz parlama olmasın diye).
+      parent: tema, hazır bir temayı temel alır. Theme.AppCompat.DayNight.NoActionBar:
+        - AppCompat: MainActivity artık AppCompatActivity (uygulama içi dil seçimi için gerekli) ve
+          AppCompatActivity, AppCompat ailesinden bir tema olmadan açılışta çöker (IllegalStateException).
+        - DayNight: telefon açık moddaysa açık, karanlık moddaysa koyu renkli pencere arka planı kullanır.
+          Böylece karanlık modda açılışta beyaz parlama olmaz; eskiden bunun için ayrı bir
+          values-night/themes.xml dosyamız vardı, artık DayNight bunu kendisi yapıyor.
+        - NoActionBar: eski üst başlık çubuğu olmasın, çünkü ekranın tamamını Compose çiziyor.
 
     Bu dosyayı kullanan:
       - AndroidManifest.xml -> application ve MainActivity'de @style/Theme.SmartExpense
-      - Karanlık mod sürümü: res/values-night/themes.xml
 -->
 <resources>
 
-    <style name="Theme.SmartExpense" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.SmartExpense" parent="Theme.AppCompat.DayNight.NoActionBar" />
 </resources>

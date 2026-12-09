@@ -128,4 +128,10 @@
     <string name="ask_answer_unsupported">I cannot answer this kind of question yet. You can ask about spending amounts.</string>
     <string name="ask_difference_up">%1$s ↑</string>
     <string name="ask_difference_down">%1$s ↓</string>
+    <!-- Language selection (overflow menu and language dialog) -->
+    <string name="home_more_options_description">More options</string>
+    <string name="language_menu_item">Language</string>
+    <string name="language_dialog_title">Language</string>
+    <string name="language_option_system">Phone language</string>
+    <string name="language_dialog_cancel">Cancel</string>
 </resources>

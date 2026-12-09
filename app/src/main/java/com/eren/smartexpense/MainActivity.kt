@@ -39,16 +39,22 @@
  *                                          ic_pie_chart.xml -> ana sayfa üst çubuğundaki "Aylık özet" butonu,
  *                                          ic_chat.xml -> yanındaki "Soru sor" butonu
  *                                          (büyük material-icons-extended yerine kendi vector drawable'larımız)
+ *   - ui/language/LanguageDialog.kt + LanguageOption.kt -> ⋮ menüsündeki "Dil" satırının açtığı dil penceresi;
+ *                                          seçilen seçeneğin tag'i AppCompatDelegate.setApplicationLocales'e verilir
+ *   - appcompat kütüphanesi             -> AppCompatActivity (taban sınıf), AppCompatDelegate (dili değiştirir / okur)
+ *   - material-icons-core               -> ayrıca ⋮ ikonu (Icons.Default.MoreVert)
  *   - res/values/strings.xml            -> home_add_expense_description ("+" butonunun ekran okuyucudaki adı),
  *                                          add_menu_camera / add_menu_gallery / add_menu_manual (menü yazıları),
  *                                          app_name (ana sayfa üst çubuğunun başlığı), summary_open_description (özet butonunun adı),
- *                                          ask_open_description (soru sor butonunun adı)
+ *                                          ask_open_description (soru sor butonunun adı),
+ *                                          home_more_options_description / language_menu_item (⋮ butonu ve "Dil" satırı)
  *
  * Bu dosyayı kullanan:
  *   - AndroidManifest.xml -> MainActivity'yi "uygulama açılınca bu çalışsın" diye tanıtıyor
  *
  * Veri yolu: Room (ExpenseDao.getAll) -> ExpenseRepository -> HomeViewModel (uiState) -> MainActivity
  *            -> HomeScreen
+ * Dil:       üst çubuktaki ⋮ -> "Dil" -> LanguageDialog -> seçim -> AppCompatDelegate.setApplicationLocales -> Activity yeniden kurulur
  * Gezinme:   üst çubuktaki pasta ikonu -> navigate("summary") -> aylık özet; geri oku -> popBackStack() -> ana sayfa
  *            üst çubuktaki sohbet ikonu -> navigate("ask") -> soru sorma; geri oku -> popBackStack() -> ana sayfa
  *            "+" -> alttan 3 seçenekli menü açılır:
@@ -76,19 +82,24 @@ import android.content.ActivityNotFoundException
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -109,6 +120,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.FileProvider
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -121,6 +133,9 @@ import com.eren.smartexpense.ui.ask.AskScreen
 import com.eren.smartexpense.ui.ask.AskViewModel
 import com.eren.smartexpense.ui.home.HomeScreen
 import com.eren.smartexpense.ui.home.HomeViewModel
+import com.eren.smartexpense.ui.language.LanguageDialog
+import com.eren.smartexpense.ui.language.LanguageOption
+import com.eren.smartexpense.ui.language.languageOptionFromTags
 import com.eren.smartexpense.ui.scan.ReceiptScanViewModel
 import com.eren.smartexpense.ui.summary.SummaryScreen
 import com.eren.smartexpense.ui.summary.SummaryViewModel
@@ -149,9 +164,13 @@ private object Routes {
     fun editExpense(id: Long) = "edit_expense/$id"
 }
 
-// ": ComponentActivity()" -> MainActivity bir ComponentActivity'dir (kalıtım).
+// ": AppCompatActivity()" -> MainActivity bir AppCompatActivity'dir (kalıtım).
 // Ekranın açılması, kapanması, arka plana gitmesi gibi işleri hazır olarak oradan alıyoruz.
-class MainActivity : ComponentActivity() {
+// Neden ComponentActivity değil de AppCompatActivity? AppCompatActivity, ComponentActivity'nin bir alt
+// sınıfı (setContent ve enableEdgeToEdge aynen çalışıyor); üstüne uygulama içi dil değiştirmeyi
+// (AppCompatDelegate.setApplicationLocales) destekliyor. Bunun bedeli: AppCompat bir tema ister,
+// bu yüzden res/values/themes.xml'in parent'ı Theme.AppCompat.DayNight.NoActionBar oldu.
+class MainActivity : AppCompatActivity() {
 
     // @OptIn: ModalBottomSheet ve TopAppBar Material 3'te "deneysel" işaretli. Bunu bilerek kullandığımızı söylüyoruz;
     // yoksa derleyici hata verir.
@@ -191,6 +210,10 @@ class MainActivity : ComponentActivity() {
             // tutuyoruz ki dönüşte "fotoğrafı nereye çekmiştik?" bilgisi kaybolmasın (Uri doğrudan saklanamaz).
             var cameraUriString by rememberSaveable { mutableStateOf<String?>(null) }
             val context = LocalContext.current
+
+            // ⋮ menüsü açık mı, dil penceresi açık mı? rememberSaveable: ekran döndürülünce kaybolmasın.
+            var showMoreMenu by rememberSaveable { mutableStateOf(false) }
+            var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
 
             // Fotoğraf (galeri ya da kamera) hazır olunca ortak adım: önce taramayı başlat, sonra formu aç.
             // Sıra önemli: form açıldığında ViewModel zaten Loading durumunda olmalı.
@@ -267,6 +290,28 @@ class MainActivity : ComponentActivity() {
                                                 contentDescription = stringResource(R.string.summary_open_description),
                                             )
                                         }
+                                        // ⋮ (üç nokta) butonu ve açtığı menü. DropdownMenu, bağlı olduğu öğenin
+                                        // (burada Box'ın) hemen altında açılır; bu yüzden buton ve menü aynı Box içinde.
+                                        Box {
+                                            IconButton(onClick = { showMoreMenu = true }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.MoreVert,
+                                                    contentDescription = stringResource(R.string.home_more_options_description),
+                                                )
+                                            }
+                                            DropdownMenu(
+                                                expanded = showMoreMenu,
+                                                onDismissRequest = { showMoreMenu = false },
+                                            ) {
+                                                DropdownMenuItem(
+                                                    text = { Text(stringResource(R.string.language_menu_item)) },
+                                                    onClick = {
+                                                        showMoreMenu = false
+                                                        showLanguageDialog = true
+                                                    },
+                                                )
+                                            }
+                                        }
                                     },
                                 )
                             },
@@ -306,6 +351,31 @@ class MainActivity : ComponentActivity() {
                                 // içerik durum çubuğunun (saat/pil) altında kalmasın.
                                 modifier = Modifier.padding(innerPadding),
                             )
+
+                            // Dil penceresi. Seçili olan, AppCompat'in o an kayıtlı uygulama dilinden okunur:
+                            // getApplicationLocales() dil listesini verir (boşsa "telefonun dilini izle"),
+                            // toLanguageTags() onu "tr-TR" gibi yazıya çevirir, languageOptionFromTags seçeneğe.
+                            if (showLanguageDialog) {
+                                val currentLanguage = languageOptionFromTags(
+                                    AppCompatDelegate.getApplicationLocales().toLanguageTags(),
+                                )
+                                LanguageDialog(
+                                    current = currentLanguage,
+                                    onSelect = { option ->
+                                        showLanguageDialog = false
+                                        // Zaten seçili olana dokunulduysa hiçbir şey değiştirme.
+                                        if (option != currentLanguage) {
+                                            // setApplicationLocales: uygulamanın dilini değiştirir ve Activity'yi
+                                            // yeniden kurar (ekran yeni dille baştan çizilir; bu beklenen davranış).
+                                            // LocaleListCompat.forLanguageTags(""): boş liste = telefonun dilini izle.
+                                            AppCompatDelegate.setApplicationLocales(
+                                                LocaleListCompat.forLanguageTags(option.tag),
+                                            )
+                                        }
+                                    },
+                                    onDismiss = { showLanguageDialog = false },
+                                )
+                            }
 
                             // ModalBottomSheet: ekranın altından kayarak açılan menü. Dışına dokunulunca
                             // ya da aşağı çekilince onDismissRequest çalışır. Sadece ana sayfa adresinde

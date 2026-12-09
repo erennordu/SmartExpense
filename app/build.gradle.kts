@@ -126,6 +126,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview) // @Preview
     implementation(libs.androidx.core.ktx)
+    // AppCompat: AppCompatActivity ve AppCompatDelegate.setApplicationLocales (uygulama içi dil seçimi)
+    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     // viewModel() fonksiyonu: MainActivity, HomeViewModel'i bununla istiyor
     implementation(libs.androidx.lifecycle.viewmodel.compose)

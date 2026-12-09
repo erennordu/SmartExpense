@@ -20,7 +20,9 @@
       - MainActivity.kt                   -> home_add_expense_description ("+" butonu orada çiziliyor),
                                              add_menu_... ("+" a basınca açılan 3 seçenekli menü),
                                              summary_open_description (ana sayfadaki "Aylık özet" ikon butonu),
-                                             ask_open_description (ana sayfadaki "Soru sor" ikon butonu)
+                                             ask_open_description (ana sayfadaki "Soru sor" ikon butonu),
+                                             home_more_options_description ve language_menu_item (⋮ menüsü ve içindeki "Dil" satırı)
+      - ui/language/LanguageDialog.kt     -> language_dialog_title, language_option_... (dil adları), language_dialog_cancel
       - ui/summary/SummaryScreen.kt       -> summary_... (aylık özet ekranı)
       - ui/ask/AskScreen.kt, AskViewModel.kt, AnswerText.kt -> ask_... (soru sorma ekranı, hata mesajı, cevap cümleleri)
       - ui/addexpense/AddExpenseScreen.kt -> add_expense_... (harcama formu), edit_expense_title
@@ -153,4 +155,13 @@
     <string name="ask_answer_unsupported">Bu tür soruları henüz cevaplayamıyorum. Harcama tutarlarıyla ilgili sorabilirsin.</string>
     <string name="ask_difference_up">%1$s ↑</string>
     <string name="ask_difference_down">%1$s ↓</string>
+    <!-- Dil seçimi (⋮ menüsü ve dil penceresi) -->
+    <string name="home_more_options_description">Diğer seçenekler</string>
+    <string name="language_menu_item">Dil</string>
+    <string name="language_dialog_title">Dil</string>
+    <string name="language_option_system">Telefonun dili</string>
+    <!-- Dil adları her zaman kendi dilinde yazılır; arayüz dili değişse de aynı kalır, çevrilmez. -->
+    <string name="language_option_turkish" translatable="false">Türkçe</string>
+    <string name="language_option_english" translatable="false">English</string>
+    <string name="language_dialog_cancel">İptal</string>
 </resources>

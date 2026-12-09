@@ -19,6 +19,7 @@
       - res/mipmap/...                 -> @mipmap/ic_launcher (uygulama simgesi)
       - res/xml/backup_rules.xml ve data_extraction_rules.xml -> yedekleme kuralları
       - res/xml/file_paths.xml         -> FileProvider'ın paylaşabileceği klasörler (kamera fotoğrafı)
+      - res/xml/locales_config.xml     -> uygulamanın desteklediği diller (tr, en); telefon Ayarları'ndaki dil ekranı bunu okur
 
     Bu dosyayı kullanan:
       - Android sistemi (kurulumda ve açılışta okur); Gradle derlerken APK'nın içine koyar.
@@ -35,7 +36,9 @@
            Veritabanını ve Repository'yi tutan AppContainer orada kuruluyor.
          allowBackup + iki xml dosyası: Android'in otomatik yedeklemesi açık ve kuralları o dosyalarda.
          roundIcon: yuvarlak simge isteyen telefonlar için. supportsRtl: sağdan sola yazılan diller
-           (Arapça gibi) için ekranın aynalanmasına izin verir. -->
+           (Arapça gibi) için ekranın aynalanmasına izin verir.
+         localeConfig: desteklenen dillerin listesi (res/xml/locales_config.xml). Android 13+ Ayarlar'da
+           "uygulama dili" ekranında bu diller gösterilir. -->
     <application
         android:name=".SmartExpenseApplication"
         android:allowBackup="true"
@@ -43,6 +46,7 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.SmartExpense">
@@ -65,6 +69,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- AppLocalesMetadataHolderService: AppCompat'in kullandığı, hiç çalıştırılmayan (enabled="false")
+             bir "taşıyıcı" servis. autoStoreLocales=true: kullanıcının uygulama içinde seçtiği dili AppCompat
+             kendisi saklasın (Android 12 ve öncesinde sistem bunu yapmaz; 13+ sistem kendisi saklar).
+             Bu sayede uygulama kapanıp açılınca seçilen dil kaybolmaz. exported="false": dışarıya kapalı. -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
 
         <!-- provider (FileProvider): kamera uygulaması bizim cache klasörümüze doğrudan yazamaz,
              çünkü her uygulamanın dosyaları başkasına kapalıdır. FileProvider "content://" adresli

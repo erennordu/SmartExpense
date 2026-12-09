@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    locales_config.xml
+    ============================================================
+    Ne yapar:
+      Uygulamanın desteklediği dilleri Android'e bildirir: Türkçe (tr) ve İngilizce (en).
+
+    Ne işe yarar:
+      Android 13 ve sonrasında telefonun Ayarlar > Uygulamalar > SmartExpense > Dil ekranı
+      (uygulama başına dil seçimi) sadece buradaki dilleri gösterir. Uygulama içindeki dil penceresi
+      ile Ayarlar'daki bu ekran aynı seçimi paylaşır.
+      Bu dosyayı elle yazdık; AGP'nin otomatik üretme seçeneğini (generateLocaleConfig) kullanmıyoruz.
+      Yeni bir dil eklenirse hem values-xx/strings.xml hem bu liste güncellenmeli.
+
+    Bu dosyayı kullanan:
+      - AndroidManifest.xml -> application üzerindeki android:localeConfig="@xml/locales_config"
+-->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="tr" />
+    <locale android:name="en" />
+</locale-config>
