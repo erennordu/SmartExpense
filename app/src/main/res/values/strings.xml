@@ -32,6 +32,10 @@
 <resources>
     <string name="app_name">SmartExpense</string>
 
+    <!-- Teknik değer, kullanıcıya gösterilmez: tutar ve tarih biçiminin dili (Formatters.kt, MainActivity ayarlar).
+         Android hangi metin dosyasını seçtiyse biçim de onun diliyle yazılsın diye her dilde çevrilir. -->
+    <string name="format_locale">tr-TR</string>
+
     <!-- Kategoriler (Category.kt, her kategori kendi adını buradan alır) -->
     <string name="category_grocery">Market</string>
     <string name="category_food">Yeme-İçme</string>

@@ -140,7 +140,9 @@ import com.eren.smartexpense.ui.scan.ReceiptScanViewModel
 import com.eren.smartexpense.ui.summary.SummaryScreen
 import com.eren.smartexpense.ui.summary.SummaryViewModel
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
+import com.eren.smartexpense.ui.util.setAppLocale
 import java.io.File
+import java.util.Locale
 
 // Ekranların adresleri (route). Adresi her yerde elle "home" diye yazsaydık, bir yerde
 // "Home" ya da "hom" gibi yanlış yazınca uygulama çalışırken çökerdi.
@@ -181,6 +183,10 @@ class MainActivity : AppCompatActivity() {
     // savedInstanceState: ekran yeniden kurulursa eski durumdan kalan bilgiler. Şimdilik kullanmıyoruz.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState) // Önce üst sınıfın (AppCompatActivity) kendi hazırlığı çalışsın.
+        // Tutar ve tarih biçimi, Android'in gerçekten seçtiği metin diline uysun diye: format_locale metni
+        // values (Türkçe) ya da values-en (İngilizce) dosyasından gelir. Dil değişince Activity yeniden
+        // kurulur ve bu satır tekrar çalışır.
+        setAppLocale(Locale.forLanguageTag(getString(R.string.format_locale)))
         // Uygulamanın ekranın en üstünden en altına kadar uzanmasını sağlar (saat/pil çubuğunun arkası dahil).
         enableEdgeToEdge()
         // setContent: "Bu Activity'nin ekranında Compose ile şunları çiz" demek.

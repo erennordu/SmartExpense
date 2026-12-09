@@ -21,6 +21,9 @@
 <resources>
     <string name="app_name">SmartExpense</string>
 
+    <!-- Teknik değer, kullanıcıya gösterilmez: tutar ve tarih biçiminin dili (Formatters.kt). Çevirmeyin: "en" kalmalı. -->
+    <string name="format_locale">en</string>
+
     <!-- Categories -->
     <string name="category_grocery">Grocery</string>
     <string name="category_food">Food &amp; Drink</string>

@@ -3,13 +3,13 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Para ve tarih için dokuz küçük fonksiyon içerir:
- *     appLocale            -> (telefon dili)     =>  İngilizce ya da Türkçe (başka dil gelirse Türkçe)
+ *     appLocale / setAppLocale -> (dil)          =>  İngilizce ya da Türkçe (MainActivity bildirdiyse o, yoksa telefon dili; başka dil gelirse Türkçe)
  *     formatAmount         -> 84750 (kuruş)      =>  "₺847,50"   (ekranda göstermek için)
  *     formatDayMonth       -> 2026-11-21 (tarih) =>  "21 Kasım"
  *     formatFullDate       -> 2026-12-03 (tarih) =>  "3 Aralık 2026" (formdaki tarih alanı için)
  *     parseAmountToKurus   -> "847,50" (yazı)    =>  84750       (geçersizse null; "1.250" = bin iki yüz elli)
  *     isAmountIncomplete   -> "50," (yazı)       =>  true        (yazılmaya devam ediyor, hata gösterme)
- *     formatAmountForInput -> 84750 (kuruş)      =>  "847,50"    (düzenleme formundaki tutar kutusu için)
+ *     formatAmountForInput -> 84750 (kuruş)      =>  "847,50" / "847.50" (düzenleme formundaki tutar kutusu için)
  *     formatMonthYear      -> 2026-12 (ay)       =>  "Aralık 2026" (aylık özet ekranının ay başlığı)
  *     formatDifference     -> 32000 / -8000 / 0  =>  "+₺320,00" / "−₺80,00" / "₺0,00" (geçen ayla fark)
  *
@@ -19,7 +19,7 @@
  *   Biçimler uygulamanın diline uyar (appLocale): Türkçede binlik ayırıcı nokta, kuruş virgül, ay adları Türkçe
  *   ("₺1.250,50", "Aralık"); İngilizcede binlik virgül, kuruş nokta, ay adları İngilizce ("₺1,250.50", "December").
  *   Dil çalışırken değişebildiği için biçimlendiriciler her çağrıda yeniden kuruluyor (tek val'da saklanmıyor).
- *   parseAmountToKurus / isAmountIncomplete / formatAmountForInput dilden bağımsız: giriş kuralları hep aynı.
+ *   parseAmountToKurus / isAmountIncomplete dilden bağımsız (hem virgül hem nokta kabul eder); formatAmountForInput sadece ondalık işaretini dile göre seçer.
  *
  * Kullandığı dosyalar:
  *   - Sadece Java'nın hazır sınıfları (DecimalFormat, DateTimeFormatter, Locale, BigDecimal).
@@ -34,6 +34,8 @@
  *                                         formatAmountForInput: düzenlemede kutuyu eski tutarla doldururken;
  *                                         formatFullDate: tarih alanında seçili günü yazarken
  *   - ui/ask/AnswerText.kt -> formatAmount, formatDifference, formatMonthYear ve formatFullDate: cevap cümlesinde tutar ve tarihler
+ *   - MainActivity.kt -> setAppLocale: onCreate'te, Android'in seçtiği metin diline (format_locale) göre biçim dilini bildirir
+ *   - androidTest: AddExpenseScreenTest, AskScreenTest, SummaryScreenTest -> beklenen tutar/tarih yazısını bu fonksiyonlarla üretir
  *   - test/.../ui/util/FormattersTest.kt -> parseAmountToKurus, isAmountIncomplete ve formatAmountForInput ve formatFullDate'in
  *                                          birim testleri; ayrıca formatMonthYear, formatDifference ve appLocale (İngilizce dahil) testleri
  *
@@ -59,8 +61,29 @@ private val turkishLocale: Locale = Locale.forLanguageTag("tr-TR")
 // Almanca olsa bile Android Türkçe metinleri gösterir; tarih ve tutarı da Türkçe yazarsak ikisi karışmaz.
 // Locale.getDefault(): o anki varsayılan dil. Kullanıcı dili değiştirince bu değer değişir; bu yüzden
 // biçimlendiricileri tek seferlik (val) saklamıyoruz, her çağrıda bu fonksiyona bakıyoruz.
+//
+// İki kaynak var, sırayla bakılır:
+//  1) resourceLocale: MainActivity'nin Android'in GERÇEKTEN seçtiği metin dosyasına (values / values-en)
+//     bakarak bildirdiği dil. Telefon dil listesi [Almanca, İngilizce] ise Android İngilizce metinleri
+//     seçer ama Locale.getDefault() "de" der; tutar ve tarihin metinlerle aynı dilde çıkması için bu değer önceliklidir.
+//  2) Henüz bildirilmediyse (birim testleri, Activity'siz Compose testleri) Locale.getDefault() bakılır.
+// @Volatile: değer bir iş parçacığında yazılıp başkasında okunabilir; @Volatile yazılanın hemen görünmesini sağlar.
+@Volatile
+private var resourceLocale: Locale? = null
+
+/** MainActivity.onCreate çağırır: biçimlendirme dilini, Android'in seçtiği metin diline eşitler. */
+fun setAppLocale(locale: Locale) {
+    resourceLocale = locale
+}
+
+// internal: sadece bu modülün (testlerin de) görebildiği fonksiyon. Testler bildirilen dili geri silebilsin diye.
+internal fun resetAppLocale() {
+    resourceLocale = null
+}
+
 fun appLocale(): Locale =
-    if (Locale.getDefault().language == "en") Locale.ENGLISH else turkishLocale
+    resourceLocale
+        ?: if (Locale.getDefault().language == "en") Locale.ENGLISH else turkishLocale
 
 // "d MMMM" kalıbı: d = gün (başına 0 koymadan), MMMM = ayın tam adı.
 private fun dayMonthFormatter(locale: Locale): DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM", locale)
@@ -124,8 +147,10 @@ fun formatDifference(differenceInKurus: Long, locale: Locale = appLocale()): Str
 //
 // 1) Düz tutar: "1250", "45,90", "12.5"
 //   \d{1,9}      -> 1 ile 9 arası rakam (TL kısmı; en fazla 999.999.999 TL)
-//   ([.,]\d+)?   -> isteğe bağlı: bir virgül ya da nokta, ardından en az bir rakam (kuruş kısmı)
-private val amountPattern = Regex("""\d{1,9}([.,]\d+)?""")
+//   ([.,]\d{1,2})? -> isteğe bağlı: bir virgül ya da nokta, ardından 1 ya da 2 rakam (kuruş kısmı)
+// Kuruştan sonra en fazla 2 rakam: 3 rakam sessizce yuvarlanırsa "1,250" (İngilizce yazanın bin iki yüz elli
+// demesi) ₺1,25 olarak kaydedilirdi. Reddedince form mevcut hata mesajını gösteriyor.
+private val amountPattern = Regex("""\d{1,9}([.,]\d{1,2})?""")
 
 // 2) Binlik noktalı tutar: "1.250", "12.345.678", "1.250,50"
 //   [1-9]\d{0,2} -> ilk grup: 1-3 rakam, 0 ile başlamaz ("0.500" binlik değil, yarım lira)
@@ -164,10 +189,9 @@ fun parseAmountToKurus(text: String): Long? {
         .setScale(0, RoundingMode.HALF_UP)
         .toLong()
 
-    // Sınırları yuvarlamadan SONRA kontrol ediyoruz:
-    //  - "0,001" kalıba uyar ama 0 kuruşa yuvarlanır -> reddedilmeli.
-    //  - "999999999,995" kalıba uyar ama 1.000.000.000,00'a yuvarlanır -> sınır aşılır, reddedilmeli.
-    //    (Eskiden kaydediliyordu ve düzenleme formu bu tutarı geçersiz sayıp açamıyordu.)
+    // Sınır kontrolü: kuruş en az 1 ("0" ve "0,00" reddedilir) ve en fazla MAX_AMOUNT_IN_KURUS olmalı.
+    // Kuruştan sonra en fazla 2 rakam kabul ettiğimiz için yuvarlama artık yarım kuruşa denk gelmez;
+    // setScale sadece güvenlik için duruyor.
     return if (kurus in 1..MAX_AMOUNT_IN_KURUS) kurus else null
 }
 
@@ -187,8 +211,10 @@ fun isAmountIncomplete(text: String): Boolean = incompleteAmountPattern.matches(
 // parseAmountToKurus'un tersi: düzenleme formunda tutar kutusunu doldurmak için.
 // formatAmount'tan farkı: "₺" işareti ve binlik noktası YOK ("₺1.250,50" değil "1250,50").
 // Çünkü kutudaki yazı tekrar parseAmountToKurus'tan geçecek ve o bu işaretleri kabul etmiyor.
-/** 125050 kuruş -> "1250,50" */
-fun formatAmountForInput(amountInKurus: Long): String =
+/** 125050 kuruş -> "1250,50" (Türkçe) / "1250.50" (İngilizce) */
+fun formatAmountForInput(amountInKurus: Long, locale: Locale = appLocale()): String =
     // movePointLeft(2): virgülü 2 basamak sola kaydırır, yani 100'e böler (125050 -> 1250.50).
-    // toPlainString: "1250.50" yazısı (bilimsel yazım olmadan). replace: noktayı Türkçe virgüle çevirir.
-    amountInKurus.toBigDecimal().movePointLeft(2).toPlainString().replace('.', ',')
+    // toPlainString: "1250.50" yazısı (bilimsel yazım olmadan).
+    // İngilizcede nokta olduğu gibi kalır ("1250.50"); Türkçede virgüle çevrilir ("1250,50").
+    amountInKurus.toBigDecimal().movePointLeft(2).toPlainString()
+        .let { if (locale.language == "en") it else it.replace('.', ',') }

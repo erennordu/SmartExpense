@@ -208,7 +208,7 @@ SmartExpense/
 
 | Dosya | Ne yapar | Kullanan |
 |---|---|---|
-| `ui/util/Formatters.kt` | `formatAmount(84750)` → `"₺847,50"` · `formatDayMonth(tarih)` → `"21 Kasım"` · `parseAmountToKurus("50,25")` → `5025` (geçersizse `null`; noktadan sonra tam 3 rakam binlik ayırıcıdır: `"1.250"` → `125000`) · `isAmountIncomplete("50,")` → `true` (yarım yazılmış, hata gösterilmez) · `formatAmountForInput(4590)` → `"45,90"` (form kutusu için) · `formatFullDate(tarih)` → `"3 Aralık 2026"` (tarih alanı için). Projedeki başka dosyaya bağlı değil | `HomeScreen`, `AddExpenseScreen`, `FormattersTest` |
+| `ui/util/Formatters.kt` | `appLocale()`: biçim dili (MainActivity `setAppLocale` ile Android'in seçtiği metin dilini bildirir; yoksa telefon dili, desteklenmeyen dilde Türkçe) · `formatAmount(84750)` → `"₺847,50"` (İngilizcede `"₺847.50"`, `"₺1,250.50"`; ay adları da İngilizce) · `formatDayMonth(tarih)` → `"21 Kasım"` · `parseAmountToKurus("50,25")` → `5025` (geçersizse `null`; noktadan sonra tam 3 rakam binlik ayırıcıdır: `"1.250"` → `125000`) · `isAmountIncomplete("50,")` → `true` (yarım yazılmış, hata gösterilmez) · `formatAmountForInput(4590)` → `"45,90"` (İngilizcede `"45.90"`; form kutusu için; kuruştan sonra en fazla 2 rakam kabul edilir, `"1,250"` → `null`) · `formatFullDate(tarih)` → `"3 Aralık 2026"` (tarih alanı için). Projedeki başka dosyaya bağlı değil | `HomeScreen`, `AddExpenseScreen`, `FormattersTest` |
 | `ui/theme/Theme.kt` | `SmartExpenseTheme`: açık/koyu tema, Android 12+ için duvar kâğıdından renk | `MainActivity`, Preview'lar |
 | `ui/theme/Color.kt`, `Type.kt` | Renkler ve yazı tipleri | `Theme.kt` |
 | `res/values/strings.xml` | Ekrandaki **bütün** metinler (`home_...`, `add_expense_...`, `category_...`, `add_menu_...`, `scan_...`, `date_picker_...`) | Ekranlar, `Category`, `Manifest` |
@@ -217,8 +217,8 @@ SmartExpense/
 | `res/values/themes.xml` | Pencere teması `Theme.SmartExpense`, tek tema: `Theme.AppCompat.DayNight.NoActionBar`. AppCompatActivity için AppCompat teması şart; DayNight açık/koyu pencere arka planını kendisi seçtiği için ayrı bir `values-night` dosyası yok ve karanlık modda açılışta beyaz parlama olmaz | `AndroidManifest.xml` |
 | `res/values-en/strings.xml` | `strings.xml`'deki metinlerin İngilizce karşılıkları (aynı `name`'ler). Uygulama dili İngilizceyse Android önce burada arar | Ekranlar (kodda değişiklik yok) |
 | `res/xml/locales_config.xml` | Desteklenen diller (`tr`, `en`); Android 13+ Ayarlar'daki uygulama dili ekranı bunu okur | `AndroidManifest.xml` (`android:localeConfig`) |
-| `ui/language/LanguageOption.kt` | `enum` (SYSTEM / TURKISH / ENGLISH, her birinin `tag`'i) ve `languageOptionFromTags(yazı)`: Android'in dil etiketini ("tr-TR", "en,tr") seçeneğe çevirir | Yok (saf kod) | `LanguageDialog`, `MainActivity`, `LanguageOptionTest` |
-| `ui/language/LanguageDialog.kt` | Radyo satırlı "Dil" penceresi. Dili kendisi değiştirmez; `onSelect(seçenek)` / `onDismiss()` ile haber verir | `LanguageOption`, `strings.xml` | `MainActivity` (⋮ menüsü → "Dil") |
+| `ui/language/LanguageOption.kt` | `enum` (SYSTEM / TURKISH / ENGLISH, her birinin `tag`'i) ve `languageOptionFromTags(yazı)`: Android'in dil etiketini ("tr-TR", "en,tr") seçeneğe çevirir | `LanguageDialog`, `MainActivity`, `LanguageOptionTest` |
+| `ui/language/LanguageDialog.kt` | Radyo satırlı "Dil" penceresi. Dili kendisi değiştirmez; `onSelect(seçenek)` / `onDismiss()` ile haber verir. `LanguageOption` ve `strings.xml`'i kullanır | `MainActivity` (⋮ menüsü → "Dil") |
 
 ---
 

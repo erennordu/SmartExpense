@@ -54,6 +54,7 @@ class FormattersTest {
     @After
     fun restoreLocale() {
         Locale.setDefault(originalLocale)
+        resetAppLocale() // Bir testin ayarladığı dil diğer testleri etkilemesin.
     }
 
     // @Test: JUnit'e "bu fonksiyonu çalıştır ve kontrol et" der.
@@ -90,14 +91,22 @@ class FormattersTest {
     }
 
     @Test
-    fun `üçüncü basamak yukarı yuvarlanır`() {
-        // 50,255 TL = 5025,5 kuruş. HALF_UP: yarım ve üstü yukarı yuvarlanır -> 5026.
-        assertEquals(5026L, parseAmountToKurus("50,255"))
+    fun `üç ondalık basamaklı tutar reddedilir`() {
+        // Eskiden 50,255 sessizce 5026 kuruşa yuvarlanırdı. Artık kuruştan sonra en fazla 2 rakam kabul edilir;
+        // yoksa İngilizce yazan biri "1,250" (bin iki yüz elli) yazınca ₺1,25 kaydedilirdi.
+        assertNull(parseAmountToKurus("50,255"))
+        assertNull(parseAmountToKurus("1,250"))
+    }
+
+    @Test
+    fun `binlik kuralına uyan nokta hâlâ binliktir`() {
+        // "12.345" Türkçe binlik kalıbına uyar: 12 bin 345 lira. Değişmedi.
+        assertEquals(1_234_500L, parseAmountToKurus("12.345"))
     }
 
     @Test
     fun `yuvarlanınca sıfır kuruş olan tutar null döner`() {
-        // 0,001 TL = 0,1 kuruş -> yuvarlanınca 0 kuruş. ₺0,00'lık harcama kaydedilmemeli.
+        // 0,001 TL = 0,1 kuruş. 3 ondalık basamak olduğu için zaten reddedilir; ₺0,00'lık harcama kaydedilmemeli.
         assertNull(parseAmountToKurus("0,001"))
     }
 
@@ -155,8 +164,8 @@ class FormattersTest {
         // Klavyesinde sadece nokta olanlar kuruş yazabilsin diye.
         assertEquals(1_250L, parseAmountToKurus("12.5"))
         assertEquals(125L, parseAmountToKurus("1.25"))
-        // İlk grup 0 ile başlayınca binlik olamaz: "0.500" yarım lira.
-        assertEquals(50L, parseAmountToKurus("0.500"))
+        // İlk grup 0 ile başlayınca binlik olamaz; üç ondalık basamak da kabul edilmediği için reddedilir.
+        assertNull(parseAmountToKurus("0.500"))
     }
 
     @Test
@@ -167,10 +176,10 @@ class FormattersTest {
 
     @Test
     fun `yuvarlanınca sınırı aşan tutar reddedilir`() {
-        // 999.999.999,995 TL yuvarlanınca 1.000.000.000,00 olur: sınır (999.999.999,99) aşılır.
-        // Sınır yuvarlamadan SONRA kontrol edilmeli; yoksa düzenleme formu bu tutarı açamıyor.
+        // Üç ondalık basamak artık hiç kabul edilmiyor; yuvarlanıp sınırı aşma yolu kapandı.
         assertNull(parseAmountToKurus("999999999,995"))
-        assertEquals(99_999_999_999L, parseAmountToKurus("999999999,994"))
+        assertNull(parseAmountToKurus("999999999,994"))
+        assertEquals(99_999_999_999L, parseAmountToKurus("999999999,99"))
     }
 
     @Test
@@ -232,6 +241,27 @@ class FormattersTest {
     fun `appLocale falls back to Turkish for unsupported language`() {
         Locale.setDefault(Locale.forLanguageTag("de-DE"))
         assertEquals("tr", appLocale().language)
+    }
+
+    @Test
+    fun `input amount uses dot in English and comma in Turkish`() {
+        assertEquals("245.90", formatAmountForInput(24_590, Locale.ENGLISH))
+        assertEquals("245,90", formatAmountForInput(24_590, Locale.forLanguageTag("tr-TR")))
+    }
+
+    @Test
+    fun `input amount follows app locale by default`() {
+        setAppLocale(Locale.ENGLISH)
+        assertEquals("245.90", formatAmountForInput(24_590))
+    }
+
+    @Test
+    fun `locale set from resources wins over device default`() {
+        // Telefon dili Almanca ama Android İngilizce kaynakları seçti: biçim de İngilizce olmalı.
+        Locale.setDefault(Locale.forLanguageTag("de-DE"))
+        setAppLocale(Locale.ENGLISH)
+        assertEquals("₺1,250.50", formatAmount(125_050))
+        assertEquals("en", appLocale().language)
     }
 
     @Test
