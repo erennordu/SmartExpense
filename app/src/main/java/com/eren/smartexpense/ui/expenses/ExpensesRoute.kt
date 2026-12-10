@@ -71,7 +71,7 @@ fun ExpensesRoute(
         onScanReceipt = onScanReceipt,
         onAddManually = onAddManually,
         today = today,
-        // Vurgulanacak satır: ExpensesScreen'e iletilir (satırı boyama işi ekranın kendi görevinde).
+        // Vurgulanacak satırın id'si ExpensesScreen'e iletilir; boyama ve kaydırma orada yapılır.
         highlightedExpenseId = highlightedExpenseId,
     )
 }
