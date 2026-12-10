@@ -24,6 +24,7 @@
 package com.eren.smartexpense.ui.home
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -46,6 +47,9 @@ fun HomeRoute(
     onAddManually: () -> Unit,
     onReadPendingReceipt: () -> Unit,
     onHowItWorks: () -> Unit,
+    // Boş durumun (ekran 7) görünüp görünmediğini MainActivity'ye bildirir. Tasarımda boş durumda sağ alttaki
+    // "Fiş tara" yüzen butonu yok (ekranın ortasında zaten "İlk fişini tara" var); MainActivity butonu buna göre gizler.
+    onEmptyStateChange: (Boolean) -> Unit = {},
 ) {
     // viewModel(factory = ...): ViewModel yoksa Factory'nin tarifiyle kurar, varsa (yan çevirme) eskisini verir.
     val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
@@ -55,6 +59,11 @@ fun HomeRoute(
     // LifecycleEventEffect: ekran her öne geldiğinde (ON_RESUME) bloğu çalıştırır. Telefon gece yarısını
     // geçip uygulama arka plandan dönünce ay ve "Bugün/Dün" yazıları yenilensin diye bugünü yeniden okutuyoruz.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { homeViewModel.refreshToday() }
+
+    // Boş durum: yükleme bitti ve bu ay hiç harcama yok (HomeScreen'deki koşulun aynısı).
+    val showsEmptyState = !uiState.isLoading && !uiState.hasExpensesThisMonth
+    // LaunchedEffect(anahtar): anahtar değişince bloğu yeniden çalıştırır; böylece sadece durum değişince haber veririz.
+    LaunchedEffect(showsEmptyState) { onEmptyStateChange(showsEmptyState) }
 
     HomeScreen(
         uiState = uiState,

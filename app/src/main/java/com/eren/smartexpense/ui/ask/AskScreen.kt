@@ -446,8 +446,8 @@ private fun MessageBubble(message: ChatMessage, onShowBasis: () -> Unit) {
             },
             color = if (isQuestion) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
             border = if (isQuestion) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            // widthIn(max): balon çok uzun yazıda bile ekranın karşı kenarına kadar uzamasın (tasarımdaki genişlik).
-            modifier = Modifier.widthIn(max = 266.dp),
+            // widthIn(max = 320.dp): tasarımda balon ve cevap kartı ekranın yaklaşık 4/5 genişliğinde; daha uzun yazı alt satıra geçer.
+            modifier = Modifier.widthIn(max = 320.dp),
         ) {
             if (message is ChatMessage.Question) {
                 Text(

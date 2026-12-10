@@ -161,7 +161,11 @@ fun ScanErrorSheet(
             // tüm satırı kaplar.
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 // İçi surface ile dolu çerçeveli butonlar (tasarım: açık temada beyaz kutu).
-                val outlinedColors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surface)
+                val outlinedColors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    // contentColor = onSurface: tasarımda bu butonun yazısı mavi değil, normal yazı renginde.
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                )
                 OutlinedButton(
                     onClick = onManual,
                     modifier = Modifier.weight(1f).height(52.dp),

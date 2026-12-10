@@ -141,7 +141,11 @@ fun CameraIntroScreen(
             modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(16.dp),
             // İçi surface rengiyle dolu (tasarım: açık temada beyaz, koyu temada bir ton açık gri).
-            colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surface),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                // contentColor = onSurface: tasarımda bu butonun yazısı mavi değil, normal yazı renginde.
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         ) {
             Text(
