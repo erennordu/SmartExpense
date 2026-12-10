@@ -27,7 +27,9 @@ package com.eren.smartexpense.ui.expenses
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -68,6 +70,7 @@ class ExpensesScreenTest {
         hidden: Boolean = false,
         onDelete: (Expense) -> Unit = {},
         onScan: () -> Unit = {},
+        highlightedId: Long? = null,
     ) {
         composeRule.setContent {
             SmartExpenseTheme {
@@ -79,6 +82,7 @@ class ExpensesScreenTest {
                         onScanReceipt = onScan,
                         onAddManually = {},
                         today = today,
+                        highlightedExpenseId = highlightedId,
                     )
                 }
             }
@@ -97,6 +101,19 @@ class ExpensesScreenTest {
         composeRule.onNodeWithText(olderHeader).assertIsDisplayed()
         composeRule.onNodeWithText("Migros").assertIsDisplayed()
         composeRule.onNodeWithText("Ocakbaşı").assertIsDisplayed()
+    }
+
+    @Test
+    fun vurguluId_sadeceOSatiriIsaretler() {
+        show(highlightedId = 1L)
+        composeRule.onAllNodesWithTag("expense_row_highlighted").assertCountEquals(1)
+        composeRule.onAllNodesWithTag("expense_row").assertCountEquals(3)
+    }
+
+    @Test
+    fun vurguIdsiNull_hicbirSatirIsaretlenmez() {
+        show(highlightedId = null)
+        composeRule.onAllNodesWithTag("expense_row_highlighted").assertCountEquals(0)
     }
 
     @Test
