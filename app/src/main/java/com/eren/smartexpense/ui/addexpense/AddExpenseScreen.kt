@@ -302,7 +302,8 @@ fun AddExpenseScreen(
                         else -> R.string.form_title_add                   // "Harcama ekle"
                     },
                 ),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold, // tasarımdaki başlık kalın
             )
         }
 
