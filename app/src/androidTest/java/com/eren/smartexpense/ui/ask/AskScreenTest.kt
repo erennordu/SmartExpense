@@ -40,6 +40,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -50,8 +51,11 @@ import com.eren.smartexpense.data.ask.QueryType
 import com.eren.smartexpense.data.ask.SpendingAnswer
 import com.eren.smartexpense.data.ask.SpendingQuery
 import com.eren.smartexpense.data.model.Category
+import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.ui.components.LocalAmountsHidden
+import com.eren.smartexpense.ui.summary.analysisMonthName
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
+import com.eren.smartexpense.ui.util.appLocale
 import com.eren.smartexpense.ui.util.formatAmount
 import com.eren.smartexpense.ui.util.formatDifference
 import com.eren.smartexpense.ui.util.formatMonthYear
@@ -389,5 +393,117 @@ class AskScreenTest {
 
         composeRule.onNodeWithText(context.getString(R.string.assistant_title)).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.assistant_subtitle)).assertIsDisplayed()
+    }
+
+    // ---- Dayandığı harcamalar (basis), "Bu nasıl hesaplandı?" çipi ve karşılaştırma çubukları ----
+
+    private val migros = Expense(
+        id = 11, storeName = "Migros", amountInKurus = 12550,
+        date = LocalDate.of(2026, 12, 20), category = Category.GROCERY,
+    )
+    private val starbucks = Expense(
+        id = 12, storeName = "Starbucks", amountInKurus = 7300,
+        date = LocalDate.of(2026, 12, 2), category = Category.FOOD,
+    )
+    private val totalWithBasis = SpendingAnswer.Total(december, 19850, 2, basis = listOf(migros, starbucks))
+
+    private fun basisTitle(count: Int) = context.getString(R.string.assistant_basis_title, count)
+
+    private fun setScreenWithHidden(state: AskUiState, hidden: Boolean, onEdit: (Long) -> Unit = {}) {
+        composeRule.setContent {
+            SmartExpenseTheme {
+                CompositionLocalProvider(LocalAmountsHidden provides hidden) {
+                    AskScreen(uiState = state, onAsk = {}, onEditExpense = onEdit)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun basisRowShowsTheExpenseCount() {
+        showAnswer(totalWithBasis)
+
+        composeRule.onNodeWithText(basisTitle(2)).assertIsDisplayed()
+    }
+
+    @Test
+    fun emptyBasisShowsNeitherBasisRowNorHowCalculatedChip() {
+        showAnswer(SpendingAnswer.Total(december, 0, 0))
+
+        composeRule.onAllNodesWithText(basisTitle(0), substring = true).assertCountEquals(0)
+        composeRule.onAllNodesWithText(context.getString(R.string.assistant_how_calculated)).assertCountEquals(0)
+    }
+
+    @Test
+    fun tappingBasisRowOpensSheetListingTheExpenses() {
+        showAnswer(totalWithBasis)
+
+        composeRule.onNodeWithText(basisTitle(2)).performClick()
+
+        composeRule.onNodeWithText("Migros").assertIsDisplayed()
+        composeRule.onNodeWithText("Starbucks").assertIsDisplayed()
+        composeRule.onNodeWithText(formatAmount(12550)).assertIsDisplayed()
+    }
+
+    @Test
+    fun sheetMasksAmountsWhenHidden() {
+        setScreenWithHidden(AskUiState(messages = listOf(ChatMessage.Answer(totalWithBasis))), hidden = true)
+
+        composeRule.onNodeWithText(basisTitle(2)).performClick()
+
+        composeRule.onNodeWithText("Migros").assertIsDisplayed()
+        composeRule.onAllNodesWithText(formatAmount(12550), substring = true).assertCountEquals(0)
+        composeRule.onAllNodesWithText(formatAmount(7300), substring = true).assertCountEquals(0)
+        // İki satır, ikisinde de "Tutar gizli" açıklaması.
+        composeRule.onAllNodesWithContentDescription(context.getString(R.string.amount_hidden_description))
+            .assertCountEquals(2)
+    }
+
+    @Test
+    fun tappingSheetRowCallsOnEditExpenseWithItsId() {
+        var edited: Long? = null
+        setScreenWithHidden(
+            AskUiState(messages = listOf(ChatMessage.Answer(totalWithBasis))),
+            hidden = false,
+            onEdit = { edited = it },
+        )
+
+        composeRule.onNodeWithText(basisTitle(2)).performClick()
+        composeRule.onNodeWithText("Starbucks").performClick()
+
+        assertEquals(12L, edited)
+    }
+
+    @Test
+    fun howCalculatedChipOpensTheSheetWithoutAskingClaude() {
+        val asked = mutableListOf<String>()
+        setScreen(AskUiState(messages = listOf(ChatMessage.Answer(totalWithBasis))), onAsk = { asked += it })
+
+        composeRule.onNodeWithText(context.getString(R.string.assistant_how_calculated)).performClick()
+
+        composeRule.onNodeWithText("Migros").assertIsDisplayed()
+        assertEquals(emptyList<String>(), asked)
+    }
+
+    @Test
+    fun compareAnswerShowsTwoLabelledBarsWithAmounts() {
+        val query = SpendingQuery(
+            type = QueryType.COMPARE,
+            from = LocalDate.of(2026, 12, 1),
+            to = LocalDate.of(2026, 12, 31),
+            compareFrom = LocalDate.of(2026, 11, 1),
+            compareTo = LocalDate.of(2026, 11, 30),
+        )
+        showAnswer(SpendingAnswer.Compare(query, 50000, 3, 30000, 2, basis = listOf(migros)))
+
+        val locale = appLocale()
+        val december = analysisMonthName(YearMonth.of(2026, 12), short = false, locale = locale)
+        val november = analysisMonthName(YearMonth.of(2026, 11), short = false, locale = locale)
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.assistant_bar_description, december, formatAmount(50000)),
+        ).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.assistant_bar_description, november, formatAmount(30000)),
+        ).assertIsDisplayed()
     }
 }

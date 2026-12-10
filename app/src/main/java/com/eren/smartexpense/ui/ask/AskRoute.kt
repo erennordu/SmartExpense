@@ -31,8 +31,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
 fun AskRoute(
-    // Cevabın dayandığı bir harcamaya dokunulunca MainActivity düzenleme formunu açar. Burada imzaya bağlandı;
-    // AskScreen'e iletmek ve kullanmak Asistan ekranının kendi görevinde, şimdilik kullanılmıyor.
+    // Cevabın dayandığı bir harcamaya (alt sayfadaki satır) dokunulunca MainActivity düzenleme formunu açar.
+    // AskScreen'e olduğu gibi iletilir.
     onEditExpense: (Long) -> Unit,
 ) {
     // Sohbet telefon döndürülünce kalır (ViewModel); kaydedilmez.
@@ -42,6 +42,7 @@ fun AskRoute(
     AskScreen(
         uiState = askState,
         onAsk = askViewModel::ask,
+        onEditExpense = onEditExpense,
         modifier = Modifier.fillMaxSize(),
     )
 }

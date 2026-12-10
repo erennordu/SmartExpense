@@ -16,4 +16,8 @@
     <string name="assistant_subtitle">I calculate the numbers from your records</string>
     <string name="assistant_next_question">Next question</string>
     <string name="assistant_ai_marker_description">AI answer</string>
+    <string name="assistant_basis_title">Based on these expenses (%1$d)</string>
+    <string name="assistant_how_calculated">How was this calculated?</string>
+    <string name="assistant_basis_row_subtitle">%1$s · %2$s</string>
+    <string name="assistant_bar_description">%1$s: %2$s</string>
 </resources>
