@@ -37,8 +37,8 @@ Kotlin + Jetpack Compose + Material 3 ile yazılıyor ve **MVVM** mimarisini kul
 - **Göz düğmesi:** Bütün ekranlardaki tutarları "•••• ₺" yapar. Ekran okuyucu bunu "Tutar gizli" diye okur.
 - **Kaydetme:** "Kaydedildi · GERİ AL" bildirimi çıkar. Düzenleme sonrası bildirim "… güncellendi" olur.
 - **Görünüm ve dil:**
-  - Açık ve koyu tema (HCI renkleri).
-  - Türkçe ve İngilizce; dil, dişli düğmesinden değiştirilir.
+  - Açık ve koyu tema (HCI renkleri). Dişli → Görünüm'den Telefonun ayarı / Açık / Koyu seçilir; seçim DataStore'da saklanır.
+  - Türkçe ve İngilizce; dil, dişli → Dil'den değiştirilir.
 - **Kalıcılık:** Harcamalar telefondaki veritabanında (Room, `smart_expense.db`) durur. Küçük ayarlar (bütçe, tutar gizleme...) DataStore'da durur.
 
 Bekleyen tek şey: **gerçek API anahtarı.** Anahtar yokken fiş okuma ve Asistan "API anahtarı henüz eklenmedi" der. Harcama yine elle girilebilir.
@@ -144,6 +144,7 @@ SmartExpense/
         │       ├─ states/                CameraIntroScreen, ScanErrorSheet, StateViews (boş durum)
         │       ├─ components/            AmountText, AppSnackbar, CategoryVisuals, ChangeChip, FabSpacing
         │       ├─ language/              LanguageOption, LanguageDialog
+        │       ├─ settings/              SettingsDialog (dişli), ThemeDialog (Görünüm)
         │       ├─ util/                  Formatters.kt
         │       └─ theme/                 Theme.kt, Color.kt, Type.kt
         ├─ main/res/
@@ -309,6 +310,7 @@ Anahtar boşsa internete hiç çıkılmaz.
 | `ui/components/FabSpacing.kt` | "Fiş tara" butonunun altında kalan listelere bırakılan alt boşluk | Ana sayfa, Harcamalar |
 | `ui/util/Formatters.kt` | Para ve tarih çevirileri. Bkz. aşağıdaki liste | Her yer |
 | `ui/language/LanguageOption.kt`, `LanguageDialog.kt` | Dil seçenekleri (Telefonun dili / Türkçe / English) ve pencere | `MainActivity` (dişli) |
+| `ui/settings/SettingsDialog.kt`, `ThemeDialog.kt`, `data/settings/ThemeMode.kt` | Dişlinin açtığı Ayarlar penceresi (Dil / Görünüm) ve tema seçimi (SYSTEM / LIGHT / DARK). `MainActivity` seçimi `SmartExpenseTheme(darkTheme)` ve sistem çubuğu stiline uygular | `MainActivity` (dişli) |
 | `ui/theme/Color.kt` | HCI renk **jetonları** (açık ve koyu). Jeton, bir göreve verilmiş renktir: "ikinci yazı", "artış kırmızısı" gibi | `Theme.kt` |
 | `ui/theme/Theme.kt` | `SmartExpenseTheme` ve **`ExtraColors`**: Material'da karşılığı olmayan renkler (artış, azalış, uyarı, yapay zekâ). Ekranlar bunlara `MaterialTheme.extraColors` ile ulaşır. Duvar kâğıdı rengi (dynamic color) kapalı; tasarım her telefonda aynı görünsün diye | Her ekran |
 | `ui/theme/Type.kt` | Yazı stilleri ve `AmountTextStyle` (tutarlar için eşit genişlikli rakam) | Tema, `AmountText` |
@@ -558,7 +560,7 @@ Bu ortamda `connectedDebugAndroidTest` çalışmıyor. İstersen sınıfın yan�
 | ✅ 3 | Fişten okuma (Claude API) | 4 Aralık 2026 · [RECEIPT-GUIDE.md](RECEIPT-GUIDE.md) |
 | ✅ 4 | Aylık özet ve geçen ayla kategori karşılaştırması | Analiz sekmesi |
 | ✅ 5 | Doğal dilde soru | Asistan sekmesi |
-| ✅ 6 | Çoklu dil (tr/en), karanlık tema | Dişli → Dil; tema telefonu izler |
+| ✅ 6 | Çoklu dil (tr/en), karanlık tema | Dişli → Dil; dişli → Görünüm (Telefonun ayarı / Açık / Koyu) |
 | ✅ 7 | HCI tasarımı | 10 Aralık 2026, `main`'de (birleştirme commit'i `a4843ce`) |
 | 8 | Gerçek API anahtarıyla fiş okuma ve Asistan denemesi | Anahtar alınınca `local.properties` dosyasına `ANTHROPIC_API_KEY=...` satırı yazılacak |
 | 9 | Yayından önce anahtarı bir sunucunun arkasına taşımak | APK içindeki anahtar herkes tarafından okunabilir |

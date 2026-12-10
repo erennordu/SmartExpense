@@ -80,8 +80,10 @@
  * Düzenleme: harcamaya dokun -> navigate("edit_expense/5") -> NavHost id'yi (5) adresten okur -> mainViewModel.expenses
  *            listesinden o harcamayı bulur -> ExpenseFormRoute(existing = harcama) dolu açılır
  *            -> "Kaydet" -> mainViewModel.updateExpense() -> popBackStack() -> snackbar "Migros güncellendi" (GERİ AL yok)
- * Dil:       ana sayfadaki dişli -> onOpenSettings -> LanguageDialog -> seçim -> AppCompatDelegate.setApplicationLocales
- *            -> Activity yeniden kurulur
+ * Ayarlar:   ana sayfadaki dişli -> onOpenSettings -> SettingsDialog -> "Dil" (LanguageDialog) ya da "Görünüm" (ThemeDialog)
+ * Dil:       LanguageDialog -> seçim -> AppCompatDelegate.setApplicationLocales -> Activity yeniden kurulur
+ * Tema:      ThemeDialog -> seçim -> mainViewModel.setThemeMode -> DataStore'a yazılır -> settings akışı güncellenir
+ *            -> darkTheme yeniden hesaplanır -> SmartExpenseTheme(darkTheme) ve sistem çubukları (DisposableEffect) buna uyar
  */
 // package: dosyanın projedeki adresi. Başka dosyalar bu dosyadakilere bu adresle ulaşır.
 package com.eren.smartexpense
@@ -98,6 +100,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -105,6 +108,7 @@ import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -128,6 +132,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -157,6 +162,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.settings.ThemeMode
+import com.eren.smartexpense.data.settings.isDark
 import com.eren.smartexpense.ui.addexpense.ExpenseFormRoute
 import com.eren.smartexpense.ui.ask.AskRoute
 import com.eren.smartexpense.ui.components.LocalAmountsHidden
@@ -167,6 +174,8 @@ import com.eren.smartexpense.ui.home.HomeRoute
 import com.eren.smartexpense.ui.language.LanguageDialog
 import com.eren.smartexpense.ui.language.languageOptionFromTags
 import com.eren.smartexpense.ui.scan.ReceiptScanState
+import com.eren.smartexpense.ui.settings.SettingsDialog
+import com.eren.smartexpense.ui.settings.ThemeDialog
 import com.eren.smartexpense.ui.scan.ReceiptScanViewModel
 import com.eren.smartexpense.ui.scan.ScanErrorKind
 import com.eren.smartexpense.ui.states.CameraIntroScreen
@@ -320,6 +329,31 @@ class MainActivity : AppCompatActivity() {
             val recentCategories by mainViewModel.recentCategories.collectAsStateWithLifecycle()
             val settings by mainViewModel.settings.collectAsStateWithLifecycle()
 
+            // Koyu tema mı? Kullanıcının seçimine (Telefonun ayarı / Açık / Koyu) bakılır. Ayarlar henüz
+            // okunmadıysa (null) SYSTEM sayılır, yani telefona uyulur. isSystemInDarkTheme(): telefon şu an
+            // koyu modda mı? isDark(...) seçimi ve bu bilgiyi birleştirip tek true/false verir.
+            val darkTheme = (settings?.themeMode ?: ThemeMode.SYSTEM).isDark(isSystemInDarkTheme())
+
+            // DisposableEffect: "bu değer değişince şunu yap" bloğu (LaunchedEffect'in, temizlik adımı olan kardeşi).
+            // Burada darkTheme her değiştiğinde sistem çubuklarının (saat/pil ve alt gezinme çubuğu) stilini
+            // yeniden ayarlıyoruz. SystemBarStyle.auto(açıkRenk, koyuRenk) { koyuMu }: çubuğun ikon renklerini
+            // arka plana göre seçer; koyu temada açık ikon, açık temada koyu ikon. Telefon açık, uygulama koyu
+            // olduğunda (ya da tersi) enableEdgeToEdge'in kendi kararı yanlış olurdu; o yüzden seçimi biz veriyoruz.
+            // Temizlenecek bir şey olmadığı için onDispose boş.
+            DisposableEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.TRANSPARENT,
+                    ) { darkTheme },
+                    navigationBarStyle = SystemBarStyle.auto(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.TRANSPARENT,
+                    ) { darkTheme },
+                )
+                onDispose {}
+            }
+
             // Fiş tarama ViewModel'i de NavHost'un DIŞINDA: "Fiş tara" menüsü (sekme) taramayı başlatıyor,
             // form (başka adres) sonucu gösteriyor. İkisi aynı ViewModel'i görmeli.
             val scanViewModel: ReceiptScanViewModel = viewModel(factory = ReceiptScanViewModel.Factory)
@@ -356,8 +390,10 @@ class MainActivity : AppCompatActivity() {
             // Düzenleme (güncelleme) buraya hiç dokunmaz: sadece yeni eklemede vurgu var.
             var highlightedExpenseId by remember { mutableStateOf<Long?>(null) }
 
-            // Dil penceresi açık mı? rememberSaveable: ekran döndürülünce kaybolmasın.
+            // Ayarlar, Dil ve Görünüm pencereleri açık mı? rememberSaveable: ekran döndürülünce kaybolmasın.
+            var showSettingsDialog by rememberSaveable { mutableStateOf(false) }
             var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
+            var showThemeDialog by rememberSaveable { mutableStateOf(false) }
 
             // Şu an okunan bekleyen fişin adresi (yoksa null). rememberSaveable + String: ekran döndürülünce ya da
             // kamera dönüşünde Activity yeniden kurulunca da hatırlansın (Uri doğrudan saklanamaz, yazısı saklanır).
@@ -495,7 +531,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             // Uygulamanın renklerini ve yazı tiplerini içindeki her şeye uygular.
-            SmartExpenseTheme {
+            SmartExpenseTheme(darkTheme = darkTheme) {
                 // CompositionLocalProvider: içindeki her ekran bu iki değeri .current ile okuyabilir.
                 //   LocalAmountsHidden -> ayarlardaki "tutarları gizle" (göz ikonu); değişince bütün tutarlar yeniden çizilir.
                 //                         Ayarlar henüz okunmadıysa (null) GİZLİ sayılır: gizlemiş kullanıcının tutarları
@@ -552,7 +588,7 @@ class MainActivity : AppCompatActivity() {
                                 HomeRoute(
                                     onOpenAnalysis = { navController.navigateToTab(Routes.ANALYSIS) },
                                     onOpenExpenses = { navController.navigateToTab(Routes.EXPENSES) },
-                                    onOpenSettings = { showLanguageDialog = true },
+                                    onOpenSettings = { showSettingsDialog = true },
                                     onEditExpense = openEdit,
                                     onScanReceipt = takePhoto,
                                     onAddManually = openManualForm,
@@ -742,6 +778,42 @@ class MainActivity : AppCompatActivity() {
                                     }
                                 },
                                 onDismiss = { showLanguageDialog = false },
+                            )
+                        }
+
+                        // Ayarlar penceresi (dişli açar): iki satır var, Dil ve Görünüm. Bir satıra basınca Ayarlar
+                        // kapanır, ilgili pencere (LanguageDialog ya da ThemeDialog) açılır.
+                        if (showSettingsDialog) {
+                            SettingsDialog(
+                                currentLanguage = languageOptionFromTags(
+                                    AppCompatDelegate.getApplicationLocales().toLanguageTags(),
+                                ),
+                                currentTheme = settings?.themeMode ?: ThemeMode.SYSTEM,
+                                onOpenLanguage = {
+                                    showSettingsDialog = false
+                                    showLanguageDialog = true
+                                },
+                                onOpenTheme = {
+                                    showSettingsDialog = false
+                                    showThemeDialog = true
+                                },
+                                onDismiss = { showSettingsDialog = false },
+                            )
+                        }
+
+                        // Görünüm (tema) penceresi: Telefonun ayarı / Açık / Koyu.
+                        if (showThemeDialog) {
+                            val currentTheme = settings?.themeMode ?: ThemeMode.SYSTEM
+                            ThemeDialog(
+                                current = currentTheme,
+                                onSelect = { mode ->
+                                    showThemeDialog = false
+                                    // Zaten seçili olana dokunulduysa kaydetme; sadece pencere kapanır.
+                                    if (mode != currentTheme) {
+                                        mainViewModel.setThemeMode(mode)
+                                    }
+                                },
+                                onDismiss = { showThemeDialog = false },
                             )
                         }
 

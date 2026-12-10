@@ -46,6 +46,8 @@ import com.eren.smartexpense.data.settings.ThemeMode
 
 // Seçeneğin ekranda görünen adının string kaynağı. internal: SettingsDialog'un Görünüm satırı da kullanır.
 @StringRes
+// Not: LanguageOption.labelRes() ile aynı ada sahip ama alıcı (receiver) türü farklı (ThemeMode / LanguageOption);
+// Kotlin hangisinin çağrıldığını alıcıya bakarak seçtiği için ikisi birlikte var olabilir.
 internal fun ThemeMode.labelRes(): Int = when (this) {
     ThemeMode.SYSTEM -> R.string.theme_option_system
     ThemeMode.LIGHT -> R.string.theme_option_light
