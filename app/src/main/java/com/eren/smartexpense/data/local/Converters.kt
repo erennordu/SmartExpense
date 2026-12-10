@@ -28,6 +28,7 @@
 package com.eren.smartexpense.data.local
 
 import androidx.room.TypeConverter
+import com.eren.smartexpense.data.model.SubscriptionIcon
 import java.time.LocalDate
 
 // Room bu sınıftan kendisi bir nesne oluşturup fonksiyonlarını çağırır.
@@ -42,4 +43,12 @@ class Converters {
     // Ters yön: LocalDate.parse veritabanından gelen "2026-12-02" yazısını tekrar tarihe çevirir.
     @TypeConverter
     fun toDate(text: String): LocalDate = LocalDate.parse(text)
+
+    // Abonelik simgesi: enum'un adını ("FILM") yazı olarak saklar.
+    // Okurken fromStored kullanılır: tanınmayan değer çökmez, OTHER olur.
+    @TypeConverter
+    fun fromIcon(icon: SubscriptionIcon): String = icon.name
+
+    @TypeConverter
+    fun toIcon(text: String): SubscriptionIcon = SubscriptionIcon.fromStored(text)
 }

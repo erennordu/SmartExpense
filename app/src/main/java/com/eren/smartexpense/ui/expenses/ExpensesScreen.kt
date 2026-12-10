@@ -25,6 +25,7 @@
  *   - ui/components/FabSpacing.kt     -> FabContentBottomPadding (listenin altı FAB'ın altında kalmasın)
  *   - ui/theme/Theme.kt               -> extraColors.text2 (ikinci, soluk yazı rengi)
  *   - ui/util/Formatters.kt           -> appLocale, formatDayMonth
+ *   - subscriptionsContent (ExpensesRoute verir; ui/subscriptions/SubscriptionsRoute) -> "Abonelikler" görünümü
  *   - res/values/strings_expenses.xml (+ strings_app.xml ve strings.xml'den mevcut metinler; boş durumun
  *     butonları Ana sayfayla aynı: strings_home.xml'deki home_empty_scan / home_empty_manual)
  *
@@ -43,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
@@ -74,6 +76,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -116,7 +121,24 @@ fun ExpensesScreen(
     // Vurgulanacak (yeni kaydedilen) harcamanın id'si; null = hiçbiri. ExpensesRoute'tan gelir.
     // O satır açık renkli (primaryContainer) yuvarlak bir zeminle işaretlenir; satır görünmüyorsa liste ona kayar.
     highlightedExpenseId: Long? = null,
+    // Abonelikler görünümü (null = abonelik özelliği yok, ekran eskisi gibi). Doluysa başlığın altında
+    // "Harcamalar | Abonelikler" anahtarı çıkar; Abonelikler seçilince bu içerik çizilir.
+    subscriptionsContent: (@Composable (Modifier) -> Unit)? = null,
 ) {
+    // Hangi yan seçili: false = Harcamalar (varsayılan), true = Abonelikler.
+    var showSubscriptions by rememberSaveable { mutableStateOf(false) }
+    val viewSwitch: (@Composable () -> Unit)? = subscriptionsContent?.let {
+        { ViewSwitch(subscriptionsSelected = showSubscriptions, onChange = { showSubscriptions = it }) }
+    }
+    if (subscriptionsContent != null && showSubscriptions) {
+        Column(modifier = modifier.fillMaxSize()) {
+            ScreenTitle()
+            viewSwitch?.invoke()
+            subscriptionsContent(Modifier.weight(1f))
+        }
+        return
+    }
+
     // rememberSaveable: ekran döndürülünce ya da süreç kapatılıp açılınca değer korunur (remember korumaz).
     // Kategoriyi enum yerine adıyla (String?) saklıyoruz: Bundle'a doğrudan yazılabilen basit bir tür.
     // Bu durumlar erken return'den ÖNCE: liste boşalıp dolunca (ör. son harcama silinip GERİ AL) seçimler kaybolmasın.
@@ -128,6 +150,11 @@ fun ExpensesScreen(
 
     // Hiç harcama yoksa liste, çipler ve arama anlamsız: sadece boş ekran.
     if (expenses.isEmpty()) {
+        Column(modifier = modifier.fillMaxSize()) {
+            if (viewSwitch != null) {
+                ScreenTitle()
+                viewSwitch()
+            }
         EmptyStateView(
             emoji = "🧾",
             title = stringResource(R.string.expenses_placeholder_empty_title),
@@ -138,8 +165,9 @@ fun ExpensesScreen(
             onPrimary = onScanReceipt,
             secondaryLabel = stringResource(R.string.home_empty_manual),
             onSecondary = onAddManually,
-            modifier = modifier,
+            modifier = Modifier.weight(1f),
         )
+        }
         return
     }
 
@@ -166,6 +194,7 @@ fun ExpensesScreen(
                 query = ""
             },
         )
+        viewSwitch?.invoke()
         CategoryChips(selected = selectedCategory, onSelect = { categoryName = it?.name })
 
         if (groups.isEmpty()) {
@@ -224,6 +253,36 @@ fun ExpensesScreen(
                 }
             }
         }
+    }
+}
+
+// Sadece başlık ("Harcamalar"): Abonelikler görünümünde arama yok, o yüzden ExpensesHeader yerine bu.
+@Composable
+private fun ScreenTitle() {
+    Text(
+        text = stringResource(R.string.nav_expenses),
+        style = MaterialTheme.typography.headlineMedium,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
+    )
+}
+
+// "Harcamalar | Abonelikler" iki seçenekli anahtar (M3 SingleChoiceSegmentedButtonRow).
+@Composable
+private fun ViewSwitch(subscriptionsSelected: Boolean, onChange: (Boolean) -> Unit) {
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        SegmentedButton(
+            selected = !subscriptionsSelected,
+            onClick = { onChange(false) },
+            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+            modifier = Modifier.testTag("segment_expenses"),
+        ) { Text(stringResource(R.string.subs_segment_expenses)) }
+        SegmentedButton(
+            selected = subscriptionsSelected,
+            onClick = { onChange(true) },
+            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+            modifier = Modifier.testTag("segment_subscriptions"),
+        ) { Text(stringResource(R.string.subs_segment_subscriptions)) }
     }
 }
 
@@ -364,7 +423,18 @@ private fun ExpenseRow(expense: Expense, highlighted: Boolean, onEdit: () -> Uni
     ) {
         CategoryIcon(expense.category, size = 44.dp)
         Column(modifier = Modifier.weight(1f)) {
-            Text(expense.storeName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(expense.storeName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                if (expense.subscriptionId != null) {
+                    // Aboneliğin kendiliğinden eklediği harcama: mağaza adının yanında küçük 🔁.
+                    val subscriptionDescription = stringResource(R.string.subs_marker_description)
+                    Text(
+                        text = "🔁",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(start = 6.dp).semantics { contentDescription = subscriptionDescription },
+                    )
+                }
+            }
             Text(
                 text = if (expense.fromReceipt) {
                     stringResource(R.string.expenses_row_subtitle_receipt, categoryName)

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  strings_subscriptions_ui.xml (Türkçe): Abonelikler ekranının ve ekle/düzenle penceresinin metinleri.
+  Kullanan: ui/subscriptions/SubscriptionsScreen.kt, SubscriptionEditorDialog.kt, ui/expenses/ExpensesScreen.kt
+-->
+<resources>
+    <string name="subs_segment_expenses">Harcamalar</string>
+    <string name="subs_segment_subscriptions">Abonelikler</string>
+    <string name="subs_total_label">Aylık toplam</string>
+    <string name="subs_row_day">Her ayın %1$d. günü</string>
+    <string name="subs_add_button">+ Abonelik ekle</string>
+    <string name="subs_empty_title">Henüz abonelik yok</string>
+    <string name="subs_empty_message">Dizi, müzik, spor salonu gibi her ay tekrar eden ödemelerini ekle; ödeme günü gelince harcamalara kendisi eklensin.</string>
+    <string name="subs_marker_description">Abonelik</string>
+
+    <string name="subs_dialog_title_add">Abonelik ekle</string>
+    <string name="subs_dialog_title_edit">Aboneliği düzenle</string>
+    <string name="subs_field_icon">Simge</string>
+    <string name="subs_field_name">Ad</string>
+    <string name="subs_field_amount">Aylık tutar</string>
+    <string name="subs_field_day">Ödeme günü (1-31)</string>
+    <string name="subs_save">Kaydet</string>
+    <string name="subs_cancel">Vazgeç</string>
+    <string name="subs_delete">Sil</string>
+    <string name="subs_delete_confirm_title">Abonelik silinsin mi?</string>
+    <string name="subs_delete_confirm_message">Geçmişte eklenen harcamalar silinmez, sadece bu abonelik kalkar.</string>
+</resources>

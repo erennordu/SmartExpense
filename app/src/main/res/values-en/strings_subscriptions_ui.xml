@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  strings_subscriptions_ui.xml (English): texts of the Subscriptions screen and the add/edit dialog.
+  Used by: ui/subscriptions/SubscriptionsScreen.kt, SubscriptionEditorDialog.kt, ui/expenses/ExpensesScreen.kt
+-->
+<resources>
+    <string name="subs_segment_expenses">Expenses</string>
+    <string name="subs_segment_subscriptions">Subscriptions</string>
+    <string name="subs_total_label">Monthly total</string>
+    <string name="subs_row_day">Day %1$d of every month</string>
+    <string name="subs_add_button">+ Add subscription</string>
+    <string name="subs_empty_title">No subscriptions yet</string>
+    <string name="subs_empty_message">Add monthly payments like streaming, music or the gym; they are added to your expenses automatically on the due day.</string>
+    <string name="subs_marker_description">Subscription</string>
+
+    <string name="subs_dialog_title_add">Add subscription</string>
+    <string name="subs_dialog_title_edit">Edit subscription</string>
+    <string name="subs_field_icon">Icon</string>
+    <string name="subs_field_name">Name</string>
+    <string name="subs_field_amount">Monthly amount</string>
+    <string name="subs_field_day">Payment day (1-31)</string>
+    <string name="subs_save">Save</string>
+    <string name="subs_cancel">Cancel</string>
+    <string name="subs_delete">Delete</string>
+    <string name="subs_delete_confirm_title">Delete subscription?</string>
+    <string name="subs_delete_confirm_message">Expenses already added in the past are kept; only this subscription is removed.</string>
+</resources>

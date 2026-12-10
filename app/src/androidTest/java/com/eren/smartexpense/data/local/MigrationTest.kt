@@ -31,11 +31,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.model.Subscription
+import com.eren.smartexpense.data.model.SubscriptionIcon
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -84,9 +87,10 @@ class MigrationTest {
         v1.close()
 
         // 2) Aynı dosyayı Room ile, göçü vererek aç. Yıkıcı (her şeyi silen) seçenek YOK:
-        //    göç çalışmazsa test hata verir.
+        //    göç çalışmazsa test hata verir. Veritabanı artık sürüm 3: sürüm 1 dosyası 1->2->3 zinciriyle açılır
+        //    (uygulama da AppContainer'da ikisini birlikte veriyor).
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
         try {
             val rows = database.expenseDao().getAll().first()
@@ -104,6 +108,62 @@ class MigrationTest {
             )
             assertEquals(expected, rows.single())
             assertFalse(rows.single().fromReceipt)
+        } finally {
+            database.close()
+        }
+    }
+
+    // Sürüm 2 dosyası (fromReceipt var; subscriptionId ve subscriptions tablosu yok) -> MIGRATION_2_3 ile açılır.
+    @Test
+    fun migrate2to3_keepsRowsAndAddsSubscriptions() = runBlocking {
+        val file = context.getDatabasePath(dbName)
+        file.parentFile?.mkdirs()
+        val v2 = SQLiteDatabase.openOrCreateDatabase(file, null)
+        v2.execSQL(
+            "CREATE TABLE IF NOT EXISTS `expenses` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`storeName` TEXT NOT NULL, `amountInKurus` INTEGER NOT NULL, `date` TEXT NOT NULL, " +
+                "`category` TEXT NOT NULL, `note` TEXT, `fromReceipt` INTEGER NOT NULL DEFAULT 0)",
+        )
+        v2.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+        v2.execSQL(
+            "INSERT INTO expenses (id, storeName, amountInKurus, date, category, note, fromReceipt) " +
+                "VALUES (7, 'Migros', 12550, '2026-12-02', 'FOOD', 'Kahve', 1)",
+        )
+        v2.version = 2
+        v2.close()
+
+        val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .build()
+        try {
+            // Eski satır aynen duruyor; yeni subscriptionId null.
+            val row = database.expenseDao().getAll().first().single()
+            val expected = Expense(
+                id = 7,
+                storeName = "Migros",
+                amountInKurus = 12550,
+                date = LocalDate.of(2026, 12, 2),
+                category = Category.FOOD,
+                note = "Kahve",
+                fromReceipt = true,
+            )
+            assertEquals(expected, row)
+            assertNull(row.subscriptionId)
+
+            // Yeni tablo çalışıyor: ekle ve oku.
+            val dao = database.subscriptionDao()
+            dao.insert(
+                Subscription(
+                    name = "Netflix",
+                    amountInKurus = 14999,
+                    category = Category.FOOD,
+                    dayOfMonth = 15,
+                    icon = SubscriptionIcon.FILM,
+                ),
+            )
+            val subs = dao.getAllOnce()
+            assertEquals(1, subs.size)
+            assertEquals(SubscriptionIcon.FILM, subs.single().icon)
         } finally {
             database.close()
         }

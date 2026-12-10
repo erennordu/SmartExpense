@@ -3,9 +3,9 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Uygulamanın veritabanı dosyasını ("smart_expense.db") tarif eder ve açar: içinde hangi
- *   tablolar var (Expense), hangi tip çeviricileri kullanılıyor (Converters), tablolara hangi
- *   DAO ile ulaşılıyor (expenseDao). MIGRATION_1_2: sürüm 1'den 2'ye geçişte tabloya fromReceipt
- *   sütununu ekleyen göç (migration).
+ *   tablolar var (Expense, Subscription), hangi tip çeviricileri kullanılıyor (Converters), tablolara hangi
+ *   DAO ile ulaşılıyor (expenseDao, subscriptionDao). MIGRATION_1_2: sürüm 1'den 2'ye geçişte tabloya fromReceipt
+ *   sütununu ekleyen göç (migration). MIGRATION_2_3: abonelikler tablosunu ve harcamalara subscriptionId sütununu ekler.
  *
  * Ne işe yarar:
  *   Room'un giriş kapısı. Room, @Database etiketini görünce bütün tabloları ve DAO'ları birlikte
@@ -32,6 +32,7 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.model.Subscription
 
 // Göç (migration): veritabanının YAPISI değiştiğinde (ör. yeni sütun) telefondaki eski dosyayı yeni yapıya
 // çeviren adım. Uygulama güncellenince kullanıcının eski verisi silinmesin diye gerekli.
@@ -49,15 +50,33 @@ val MIGRATION_1_2: Migration = object : Migration(1, 2) {
     }
 }
 
+// MIGRATION_2_3: sürüm 2'den 3'e. İki değişiklik var (Room ikisini tek işlemde çalıştırır):
+//   (a) expenses tablosuna subscriptionId sütunu: "bu harcama hangi abonelikten geldi". Boş (null) olabilir,
+//       eski satırlarda null kalır; null'a izin veren sütunun DEFAULT'u gerekmez. Expense.subscriptionId (Long?) ile birebir.
+//   (b) yeni subscriptions tablosu. CREATE TABLE satırı, Room'un Subscription sınıfından ürettiği SQL'in
+//       birebir kopyası olmalı (sütun adı, tip, NOT NULL); Room göçten sonra tabloyu kontrol eder, farklıysa hata verir.
+//       Yıkıcı "her şeyi sil" seçeneği yok: kullanıcının harcamaları korunur.
+val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE expenses ADD COLUMN subscriptionId INTEGER")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `subscriptions` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `amountInKurus` INTEGER NOT NULL, `category` TEXT NOT NULL, " +
+                "`dayOfMonth` INTEGER NOT NULL, `icon` TEXT NOT NULL, `lastChargedMonth` TEXT)",
+        )
+    }
+}
+
 // @Database:
-//   entities = [Expense::class] -> bu veritabanındaki tablolar. Şimdilik bir tane: Expense ("expenses").
-//   version = 2 -> tablo yapısının sürümü. Sürüm 1'de fromReceipt sütunu yoktu; eklenince 2 oldu ve
-//                  eski dosyalar için MIGRATION_1_2 yazıldı (yukarıda).
+//   entities = [Expense::class, Subscription::class] -> bu veritabanındaki tablolar: Expense ("expenses")
+//                  ve Subscription ("subscriptions").
+//   version = 3 -> tablo yapısının sürümü. Sürüm 1'de fromReceipt sütunu yoktu; eklenince 2 oldu (MIGRATION_1_2).
+//                  Abonelikler gelince 3 oldu (MIGRATION_2_3, yukarıda).
 //   exportSchema = false -> tablo yapısını ayrıca bir JSON dosyasına yazma. Yayından önce
 //                  migration'ları test etmek için true yapılabilir; şimdilik gerek yok.
 // @TypeConverters (sonu s'li): "bu veritabanında Converters sınıfındaki çeviricileri kullan".
 //   Böylece Room, Expense.date (LocalDate) alanını nasıl saklayacağını öğrenir.
-@Database(entities = [Expense::class], version = 2, exportSchema = false)
+@Database(entities = [Expense::class, Subscription::class], version = 3, exportSchema = false)
 @TypeConverters(Converters::class)
 // abstract class: bazı fonksiyonlarının gövdesi yok (expenseDao); gövdeyi KSP yazıyor.
 // : RoomDatabase() -> Room'un hazır veritabanı sınıfından kalıtım (MainActivity : AppCompatActivity() gibi).
@@ -65,6 +84,8 @@ abstract class ExpenseDatabase : RoomDatabase() {
 
     // Tabloya ulaşmak için DAO'yu veren fonksiyon.
     abstract fun expenseDao(): ExpenseDao
+
+    abstract fun subscriptionDao(): SubscriptionDao
 
     // companion object: sınıfın kendisine ait, nesne oluşturmadan çağrılabilen kısım.
     // Bu sayede ExpenseDatabase.getDatabase(context) diye çağrılabiliyor.
@@ -90,7 +111,7 @@ abstract class ExpenseDatabase : RoomDatabase() {
                     "smart_expense.db",           // telefondaki dosyanın adı
                 )
                     // addMigrations: eski sürümdeki dosyayı açarken kullanılacak göçler.
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }       // also: oluşanı instance'a da koy, sonra döndür
             }

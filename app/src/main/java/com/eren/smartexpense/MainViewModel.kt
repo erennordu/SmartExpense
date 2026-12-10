@@ -21,6 +21,7 @@
  * Kullandığı dosyalar:
  *   - data/ExpenseRepository.kt            -> harcama akışı, ekle / güncelle / sil
  *   - data/settings/SettingsRepository.kt  -> ayar akışı ve ayar değiştirme
+ *   - data/SubscriptionRepository.kt       -> açılışta ödeme günü gelen abonelikleri harcamaya çevirir (chargeDue)
  *   - SmartExpenseApplication.kt / AppContainer.kt -> Factory, iki depoyu buradan alır
  *
  * Bu dosyayı kullananlar:
@@ -36,6 +37,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.eren.smartexpense.data.ExpenseRepository
+import com.eren.smartexpense.data.SubscriptionRepository
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.data.settings.AppSettings
@@ -47,6 +49,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 // Son kullanılan kategoriler: listedeki ilk 5 harcama (liste en yeni üstte geldiği için "son 5"),
 // kategorileri, tekrarsız. distinct(): aynı kategori ikinci kez geçerse atar, ilk görülme sırası kalır.
@@ -57,7 +60,14 @@ fun recentCategories(expensesNewestFirst: List<Expense>): List<Category> =
 class MainViewModel(
     private val expenseRepository: ExpenseRepository,
     private val settingsRepository: SettingsRepository,
+    private val subscriptionRepository: SubscriptionRepository,
 ) : ViewModel() {
+
+    // init: ViewModel oluşur oluşmaz (uygulama açılışında) bir kez çalışır.
+    // Ödeme günü gelmiş abonelikleri bu ayın harcaması olarak ekler (aynı ay en fazla bir kez).
+    init {
+        viewModelScope.launch { subscriptionRepository.chargeDue(LocalDate.now()) }
+    }
 
     // stateIn: akışı "her zaman bir şu anki değeri olan" StateFlow'a çevirir (HomeViewModel'deki gibi).
     // Başlangıç null: "henüz bilmiyoruz". Düzenleme formu liste gelmeden boş açılmasın diye ayırt ediyoruz.
@@ -110,6 +120,7 @@ class MainViewModel(
                 MainViewModel(
                     expenseRepository = application.container.expenseRepository,
                     settingsRepository = application.container.settingsRepository,
+                    subscriptionRepository = application.container.subscriptionRepository,
                 )
             }
         }

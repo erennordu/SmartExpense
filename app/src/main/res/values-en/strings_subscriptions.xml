@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- strings_subscriptions.xml (English): subscription icon names for screen readers. Used by SubscriptionIcon.kt. -->
+<resources>
+    <string name="subscription_icon_film">Movies and TV</string>
+    <string name="subscription_icon_music">Music</string>
+    <string name="subscription_icon_game">Games</string>
+    <string name="subscription_icon_sport">Sports</string>
+    <string name="subscription_icon_phone">Phone</string>
+    <string name="subscription_icon_internet">Internet</string>
+    <string name="subscription_icon_cloud">Cloud storage</string>
+    <string name="subscription_icon_education">Education</string>
+    <string name="subscription_icon_news">News and magazines</string>
+    <string name="subscription_icon_home">Home and rent</string>
+    <string name="subscription_icon_health">Health</string>
+    <string name="subscription_icon_other">Other</string>
+</resources>

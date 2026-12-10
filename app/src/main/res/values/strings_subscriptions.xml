@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  strings_subscriptions.xml (Türkçe): abonelik simgelerinin ekran okuyucudaki adları.
+  Kullanan: data/model/SubscriptionIcon.kt (labelRes). Ekran metinleri strings_subscriptions_ui.xml'de.
+-->
+<resources>
+    <string name="subscription_icon_film">Film ve dizi</string>
+    <string name="subscription_icon_music">Müzik</string>
+    <string name="subscription_icon_game">Oyun</string>
+    <string name="subscription_icon_sport">Spor</string>
+    <string name="subscription_icon_phone">Telefon</string>
+    <string name="subscription_icon_internet">İnternet</string>
+    <string name="subscription_icon_cloud">Bulut depolama</string>
+    <string name="subscription_icon_education">Eğitim</string>
+    <string name="subscription_icon_news">Haber ve dergi</string>
+    <string name="subscription_icon_home">Ev ve kira</string>
+    <string name="subscription_icon_health">Sağlık</string>
+    <string name="subscription_icon_other">Diğer</string>
+</resources>
