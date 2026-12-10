@@ -21,7 +21,7 @@
  *   - kotlinx-coroutines -> MutableStateFlow, combine, stateIn
  *
  * Bu dosyayı kullananlar:
- *   - MainActivity.kt -> "summary" adresinde viewModel(factory = SummaryViewModel.Factory) ile ister,
+ *   - ui/summary/AnalysisRoute.kt -> "analysis" sekmesinde viewModel(factory = SummaryViewModel.Factory) ile ister,
  *                        uiState'i SummaryScreen'e verir, ok butonlarını previousMonth / nextMonth'a bağlar
  *   - ui/summary/SummaryScreen.kt -> SummaryUiState'i çizer
  *

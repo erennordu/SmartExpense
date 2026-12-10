@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_app.xml (Türkçe)
+    ============================================================
+    Ne yapar:
+      HCI tasarımının ortak (uygulama geneli) metinlerini tutar: alt sekmelerin adları, "Fiş tara" butonu,
+      kaydetme/güncelleme/silme bildirimi (snackbar) ve "GERİ AL", ayarlar butonu, gizli tutar, ▲/▼ çipindeki
+      yüzde kalıbı, Harcamalar'ın boş durum başlığı ve kamera tanıtımı / tarama hatası sayfasının butonları.
+
+    Ne işe yarar:
+      strings.xml ile aynı iş, sadece ayrı bir dosya: HCI işinde her ekranın kendi strings_<alan>.xml dosyası
+      var, böylece aynı anda çalışan değişiklikler aynı dosyaya yazıp çakışmıyor. Android res/values içindeki
+      BÜTÜN xml dosyalarını tek bir liste gibi birleştirir; kodda yine R.string.ad diye ulaşılır.
+      İngilizce karşılıkları values-en/strings_app.xml içinde (aynı name ile; yoksa lint hata verir).
+
+    Bu dosyayı kullananlar:
+      - MainActivity.kt                    -> nav_... (alt sekmeler), scan_fab, snackbar_saved, snackbar_updated,
+                                              snackbar_undo
+      - ui/components/AmountText.kt        -> amount_hidden, amount_hidden_description
+      - ui/components/ChangeChip.kt        -> change_percent_template
+      - ui/home/HomeScreen.kt              -> settings_description (dişli)
+      - ui/expenses/ExpensesScreen.kt      -> nav_expenses (başlık), scan_fab, expenses_placeholder_empty_title /
+                                              _message (hiç harcama yokken)
+      - ui/expenses/ExpensesRoute.kt       -> snackbar_deleted, snackbar_undo ("… silindi · GERİ AL")
+      - ui/summary/SummaryScreen.kt        -> amount_hidden_description, change_percent_template
+      - ui/ask/AskScreen.kt                -> amount_hidden, amount_hidden_description (ekran okuyucu)
+      - ui/states/CameraIntroScreen.kt     -> camera_intro_title / _open / _not_now
+      - ui/states/ScanErrorSheet.kt        -> scan_error_retake, scan_error_later
+      - androidTest'teki ekran testleri    -> beklenen metinleri buradan okur
+-->
+<resources>
+    <!-- Alt gezinme çubuğunun 4 sekmesi -->
+    <string name="nav_home">Ana sayfa</string>
+    <string name="nav_expenses">Harcamalar</string>
+    <string name="nav_analysis">Analiz</string>
+    <string name="nav_assistant">Asistan</string>
+
+    <!-- Ana sayfa ve Harcamalar'daki büyük buton (📷 ikonu kodda) -->
+    <string name="scan_fab">Fiş tara</string>
+
+    <!-- Snackbar: %1$s = mağaza adı -->
+    <string name="snackbar_saved">%1$s harcaması kaydedildi</string>
+    <!-- Düzenleme kaydedilince; GERİ AL yok (eski değerler zaten formda görüldü, kullanıcı tekrar düzenleyebilir) -->
+    <string name="snackbar_updated">%1$s güncellendi</string>
+    <string name="snackbar_deleted">%1$s silindi</string>
+    <string name="snackbar_undo">GERİ AL</string>
+
+    <!-- Ayarlar (dişli) butonunun ekran okuyucudaki adı -->
+    <string name="settings_description">Ayarlar</string>
+
+    <!-- Tutarlar gizliyken her tutarın yerine yazılan metin; ekran okuyucu bunun yerine açıklamayı okur -->
+    <string name="amount_hidden" translatable="false">•••• ₺</string>
+    <string name="amount_hidden_description">Tutar gizli</string>
+
+    <!-- ▲/▼ çipindeki yüzde. Türkçede işaret önde: "%33". "%%" tek bir % karakteri, "%1$d" sayı. -->
+    <string name="change_percent_template">%%%1$d</string>
+
+    <!-- Harcamalar'ın boş durumu, kamera tanıtımı ve tarama hatası sayfası -->
+    <string name="expenses_placeholder_empty_title">Henüz harcama yok</string>
+    <string name="expenses_placeholder_empty_message">İlk fişini tara ya da harcamayı elle ekle.</string>
+    <string name="camera_intro_title">Fişini okuyabilmemiz için kameraya ihtiyacımız var</string>
+    <string name="camera_intro_open">Kamerayı aç</string>
+    <string name="camera_intro_not_now">Şimdi değil</string>
+    <string name="scan_error_retake">Tekrar çek</string>
+    <string name="scan_error_later">Sonra oku</string>
+</resources>

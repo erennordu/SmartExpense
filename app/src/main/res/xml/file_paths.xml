@@ -2,7 +2,7 @@
 <!--
     file_paths.xml
     Ne yapar: FileProvider'a (AndroidManifest.xml) hangi klasörün başkalarıyla paylaşılabileceğini söyler.
-    Neden: Kamera uygulaması fotoğrafı bizim klasörümüze yazacak. cache-path = uygulamanın cache klasörü
+    Neden: Kamera uygulaması fotoğrafı bizim klasörümüze yazar. cache-path = uygulamanın cache klasörü
     (cacheDir); içindeki "receipts/" alt klasörü dışındaki hiçbir şey paylaşılmaz (güvenlik).
     Kullanan: MainActivity.kt -> FileProvider.getUriForFile(..., cacheDir/receipts/receipt.jpg)
 -->

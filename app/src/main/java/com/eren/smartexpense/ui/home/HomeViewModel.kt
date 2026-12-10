@@ -2,31 +2,27 @@
  * HomeViewModel.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Repository'den (yani veritabanından) gelen canlı harcama listesini dinler, toplamı hesaplar
- *   ve ikisini tek pakette (HomeUiState) ekrana sadece okunabilir şekilde açar (uiState).
- *   addExpense / updateExpense / deleteExpense ile ekleme, güncelleme ve silme isteklerini
- *   Repository'ye iletir.
+ *   Harcama listesini (Room) ve ayarları (DataStore) birlikte dinler, her ikisi değiştiğinde ana sayfa paketini
+ *   (HomeUiState) yeniden hazırlar ve ekrana sadece okunabilir şekilde açar (uiState).
+ *   Ekrandan gelen iki isteği ayarlar deposuna iletir: aylık bütçeyi kaydet/kaldır (setBudget) ve tutarları
+ *   gizle/göster (toggleAmountsHidden). Bugünün tarihini de tutar (refreshToday): ay değişimi yakalansın.
  *
  * Ne işe yarar:
- *   MVVM'deki "ViewModel" katmanı: ekranın arkasındaki mantık. HomeScreen ve AddExpenseScreen
- *   sadece çizer; veriyi hazırlamak ve hesaplamak buranın işi.
- *   Telefon yan çevrildiğinde ekran baştan kurulur ama ViewModel silinmez. Uygulama tamamen
- *   kapanınca ViewModel de silinir; veriler veritabanında (Room) durduğu için tekrar açınca geri gelir.
+ *   MVVM'deki "ViewModel" katmanı: ekranın arkasındaki mantık. HomeScreen sadece çizer; veriyi toplamak
+ *   buranın, sayıları hesaplamak buildHomeUiState'in (HomeUiState.kt) işi.
+ *   Telefon yan çevrildiğinde ekran baştan kurulur ama ViewModel silinmez.
  *
  * Kullandığı dosyalar:
- *   - data/ExpenseRepository.kt     -> verinin kaynağı (constructor'dan geliyor)
- *   - ui/home/HomeUiState.kt        -> ekrana gönderilen paket (liste + toplam)
- *   - data/model/Expense.kt         -> eklenen, güncellenen ve silinen harcamanın tipi
- *   - SmartExpenseApplication.kt    -> Factory, Repository'yi oradaki AppContainer'dan alıyor
+ *   - data/ExpenseRepository.kt          -> expenses: canlı harcama listesi (Flow)
+ *   - data/settings/SettingsRepository.kt -> settings akışı, setMonthlyBudget, setAmountsHidden
+ *   - ui/home/HomeUiState.kt             -> buildHomeUiState: iki kaynaktan paketi üretir
+ *   - SmartExpenseApplication.kt         -> Factory, iki depoyu oradaki AppContainer'dan alıyor
  *   - lifecycle-viewmodel-compose kütüphanesi -> ViewModel, viewModelScope, viewModelFactory
- *   - kotlinx-coroutines (lifecycle kütüphaneleriyle birlikte gelir) -> launch, map, stateIn
+ *   - kotlinx-coroutines -> combine, stateIn, launch
  *
  * Bu dosyayı kullanan:
- *   - MainActivity.kt -> viewModel(factory = HomeViewModel.Factory) ile bu sınıfı istiyor,
- *                        uiState'i dinleyip HomeScreen'e veriyor,
- *                        ekleme formundan gelen harcamayı addExpense() ile kaydediyor,
- *                        düzenleme formundan geleni updateExpense() ile güncelliyor,
- *                        ana sayfadaki silme onayında deleteExpense() çağırıyor
+ *   - ui/home/HomeRoute.kt -> viewModel(factory = HomeViewModel.Factory) ile bu sınıfı istiyor, uiState'i
+ *                             dinleyip HomeScreen'e veriyor; bütçe ve göz düğmesi isteklerini buraya iletiyor
  */
 package com.eren.smartexpense.ui.home
 
@@ -38,86 +34,76 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.eren.smartexpense.SmartExpenseApplication
 import com.eren.smartexpense.data.ExpenseRepository
-import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.settings.SettingsRepository
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
-// (private val repository: ExpenseRepository): ViewModel veriyi kendisi bulmuyor, Repository'yi dışarıdan alıyor.
-// Ama viewModel() fonksiyonu parametreli bir ViewModel'i kendisi oluşturamaz; bu yüzden aşağıda bir Factory var.
-class HomeViewModel(private val repository: ExpenseRepository) : ViewModel() {
+// (private val ...): ViewModel verileri kendisi bulmuyor, iki depoyu dışarıdan alıyor.
+// viewModel() parametreli bir ViewModel'i kendisi oluşturamaz; bu yüzden aşağıda bir Factory var.
+class HomeViewModel(
+    private val expenseRepository: ExpenseRepository,
+    private val settingsRepository: SettingsRepository,
+) : ViewModel() {
 
-    // Ekranın dinlediği paket. Adım adım:
-    //   repository.expenses  -> veritabanından gelen canlı liste akışı (Flow<List<Expense>>)
-    //   .map { ... }          -> akıştan gelen HER yeni listeyi bir HomeUiState paketine çevir
-    //   .stateIn(...)         -> bu akışı StateFlow'a çevir (her zaman bir "şu anki değeri" olan akış),
-    //                            böylece MainActivity collectAsStateWithLifecycle ile dinleyebiliyor
-    //
-    // Listeyi biz elle değiştirmiyoruz (MutableStateFlow yok): tek doğru kaynak veritabanı.
-    // Veritabanı değişince Room yeni listeyi gönderiyor, map yeni paketi yapıyor, ekran yeniden çiziliyor.
-    val uiState: StateFlow<HomeUiState> = repository.expenses
-        .map { expenses ->
-            HomeUiState(
-                expenses = expenses,
-                // Toplam burada hesaplanıyor; ekran sadece sonucu gösteriyor.
-                totalInKurus = expenses.sumOf { it.amountInKurus },
-                // Buraya geldiysek veritabanı cevap verdi: liste boş olsa bile bu artık GERÇEK durum.
-                isLoading = false,
-            )
-        }
-        .stateIn(
-            // viewModelScope: ViewModel'e bağlı coroutine alanı. ViewModel silinince içindeki işler de durur.
-            scope = viewModelScope,
-            // WhileSubscribed(5_000): biri dinlediği sürece veritabanını dinle. Son dinleyici gidince 5 saniye
-            // bekle, sonra dur. Telefon yan çevrilirken ekran ~1 saniye dinlemeyi bırakır; 5 saniye sayesinde
-            // bu arada veritabanı sorgusu boşuna kapanıp yeniden açılmaz.
-            started = SharingStarted.WhileSubscribed(5_000),
-            // Veritabanından ilk liste gelene kadar (birkaç milisaniye) ekranın göreceği paket.
-            // HomeUiState() varsayılan olarak isLoading = true; ekran bu sırada "Henüz harcama yok" demiyor.
-            initialValue = HomeUiState(),
-        )
+    // Bugünün tarihi de bir akış: gece yarısı geçince ya da uygulama günler sonra öne gelince
+    // refreshToday() değeri günceller, ay ve "Bugün/Dün" yazıları kendiliğinden yenilenir.
+    // MutableStateFlow: değeri elle değiştirilebilen, her zaman bir şu anki değeri olan akış.
+    private val today = MutableStateFlow(LocalDate.now())
 
-    // Yeni harcamayı kaydeder. Ekran veriyi kendisi değiştiremez, "şunu ekle" diye bu fonksiyonu çağırır.
-    fun addExpense(expense: Expense) {
-        // launch: yeni bir coroutine başlat. repository.addExpense suspend olduğu için ancak bir coroutine
-        // içinden çağrılabilir. Room yazma işini kendi arka plan iş parçacığında yapar, ekran donmaz.
-        // Harcama id = 0 ile gelir; Room (Expense'teki autoGenerate = true) sıradaki numarayı koyar.
-        // Kayıt bitince Room getAll() akışından yeni listeyi gönderir, uiState kendiliğinden güncellenir.
-        viewModelScope.launch {
-            repository.addExpense(expense)
-        }
+    // combine: üç akışı birleştirir; HERHANGİ biri yeni değer gönderince hepsinin son değerleriyle bloğu
+    // yeniden çalıştırır. Harcama eklenince, bütçe değişince ya da gün değişince ekran güncel kalır.
+    // stateIn: akışı "her zaman bir şu anki değeri olan" StateFlow'a çevirir (collectAsStateWithLifecycle için).
+    val uiState: StateFlow<HomeUiState> = combine(
+        expenseRepository.expenses,
+        settingsRepository.settings,
+        today,
+    ) { expenses, settings, todayDate ->
+        buildHomeUiState(expenses, settings, todayDate)
+    }.stateIn(
+        // viewModelScope: ViewModel'e bağlı coroutine alanı. ViewModel silinince içindeki işler de durur.
+        scope = viewModelScope,
+        // WhileSubscribed(5_000): dinleyen kalmayınca 5 saniye bekle, sonra dur (ekran döndürmede sorgu
+        // boşuna kapanıp açılmasın).
+        started = SharingStarted.WhileSubscribed(5_000),
+        // İlk veri gelene kadar ekranın göreceği paket: HomeUiState() varsayılan olarak isLoading = true.
+        initialValue = HomeUiState(),
+    )
+
+    // HomeRoute ekran her öne geldiğinde (ON_RESUME) çağırır: bugünü yeniden okur.
+    fun refreshToday() {
+        today.value = LocalDate.now()
     }
 
-    // Harcamayı siler. Aynı kalıp: coroutine başlat, Repository'ye ilet. Silinince getAll() akışı
-    // yeni listeyi gönderir; kart ekrandan kalkar, toplam düşer.
-    fun deleteExpense(expense: Expense) {
-        viewModelScope.launch {
-            repository.deleteExpense(expense)
-        }
+    // Aylık bütçeyi kaydeder; null = bütçeyi kaldır. launch: suspend fonksiyonu çağırmak için coroutine başlatır.
+    fun setBudget(kurus: Long?) {
+        viewModelScope.launch { settingsRepository.setMonthlyBudget(kurus) }
     }
 
-    // Düzenlenen harcamayı kaydeder. Aynı kalıp. Room satırı id'sine göre bulup günceller,
-    // getAll() akışı yeni listeyi gönderir, kart yeni değerlerle çizilir.
-    fun updateExpense(expense: Expense) {
+    // Göz düğmesi: şu anki duruma bakıp tersini kaydeder. first(): akışın şu anki ilk değerini alır.
+    // MainActivity aynı ayarı dinleyip LocalAmountsHidden'ı günceller; böylece bütün ekranlardaki tutarlar değişir.
+    fun toggleAmountsHidden() {
         viewModelScope.launch {
-            repository.updateExpense(expense)
+            val hidden = settingsRepository.settings.first().amountsHidden
+            settingsRepository.setAmountsHidden(!hidden)
         }
     }
 
     // companion object: sınıfa ait, nesne oluşturmadan ulaşılan kısım (HomeViewModel.Factory).
     companion object {
-        // Factory (fabrika): viewModel() fonksiyonuna "HomeViewModel'i ŞÖYLE oluştur" tarifini veren nesne.
-        // viewModelFactory { initializer { ... } }: tarifi yazmanın kısa yolu. initializer'ın içi,
-        // ViewModel ilk kez istendiğinde çalışır (yan çevirmede tekrar çalışmaz, eski ViewModel verilir).
+        // Factory: viewModel() fonksiyonuna "HomeViewModel'i ŞÖYLE oluştur" tarifini verir.
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                // this[APPLICATION_KEY]: çalışan uygulamanın Application nesnesi.
-                // as SmartExpenseApplication: "bu bizim Application sınıfımız" diye tipini belirtiyoruz
-                // (Manifest'teki android:name sayesinde gerçekten öyle).
                 val application = this[APPLICATION_KEY] as SmartExpenseApplication
-                HomeViewModel(application.container.expenseRepository)
+                HomeViewModel(
+                    expenseRepository = application.container.expenseRepository,
+                    settingsRepository = application.container.settingsRepository,
+                )
             }
         }
     }

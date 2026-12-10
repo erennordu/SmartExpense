@@ -4,7 +4,8 @@
  * Ne yapar:
  *   Harcama verilerinin uygulamanın geri kalanına açılan TEK kapısı:
  *     expenses        -> bütün harcamaların canlı akışı (Flow)
- *     addExpense()    -> yeni harcamayı kaydeder
+ *     addExpense()    -> yeni harcamayı kaydeder ve Room'un verdiği id'yi döndürür
+ *     restoreExpense() -> silinen harcamayı AYNI id ile geri koyar ("GERİ AL")
  *     deleteExpense() -> harcamayı siler
  *     updateExpense() -> harcamanın kayıtlı halini yeni değerlerle değiştirir
  *   Şimdilik her iş, aynı adlı DAO fonksiyonuna iletilmekten ibaret.
@@ -20,10 +21,14 @@
  *   - data/model/Expense.kt    -> harcama tipi
  *
  * Bu dosyayı kullananlar:
- *   - AppContainer.kt          -> uygulama için bir tane oluşturup saklar
- *   - ui/home/HomeViewModel.kt -> listeyi buradan dinler; ekle / sil / güncelle isteklerini buraya verir
- *   - ui/summary/SummaryViewModel.kt -> expenses akışını dinler; seçili ayın özetini çıkarır
- *   - ui/ask/AskViewModel.kt -> soru sorulduğunda expenses akışından güncel listeyi okur
+ *   - AppContainer.kt                  -> uygulama için bir tane oluşturup saklar
+ *   - ui/home/HomeViewModel.kt         -> sadece okur: expenses akışını dinleyip ana sayfanın durumunu kurar
+ *   - ui/expenses/ExpensesViewModel.kt -> expenses akışını dinler; deleteExpense ile siler,
+ *                                         "GERİ AL"da restoreExpense ile aynı id'yle geri koyar
+ *   - MainViewModel.kt                 -> expenses (düzenlenecek harcamayı bulmak için); addExpense (yeni id'yi
+ *                                         "GERİ AL" için döndürür), updateExpense, deleteExpense (kaydetmeyi geri al)
+ *   - ui/summary/SummaryViewModel.kt   -> expenses akışını dinler; seçili ayın özetini çıkarır
+ *   - ui/ask/AskViewModel.kt           -> soru sorulduğunda expenses akışından güncel listeyi okur
  */
 package com.eren.smartexpense.data
 
@@ -40,9 +45,16 @@ class ExpenseRepository(private val dao: ExpenseDao) {
     val expenses: Flow<List<Expense>> = dao.getAll()
 
     // suspend: içinde suspend olan dao.insert'i çağırdığı için kendisi de suspend olmak zorunda.
-    // Aşağıdaki iki fonksiyon için de aynı sebep geçerli.
-    suspend fun addExpense(expense: Expense) {
-        dao.insert(expense)
+    // Aşağıdaki fonksiyonlar için de aynı sebep geçerli.
+    // Long dönüş: Room'un yeni satıra verdiği id. Kaydettikten sonra "GERİ AL" denirse hangi satırın
+    // silineceğini bu id'den biliriz (yeni harcama id = 0 ile gelir, gerçek id'yi Room verir).
+    suspend fun addExpense(expense: Expense): Long = dao.insert(expense)
+
+    // Silinmiş bir harcamayı ESKİ id'siyle geri koyar ("GERİ AL"). Geri gelen harcama tarihiyle, id'siyle ve
+    // fromReceipt'iyle silinmeden önceki halinin aynısı olur. insertOrIgnore: aynı harcama iki kez geri konmaya
+    // çalışılırsa (çift GERİ AL) ikincisi yok sayılır, uygulama çökmez.
+    suspend fun restoreExpense(expense: Expense) {
+        dao.insertOrIgnore(expense)
     }
 
     suspend fun deleteExpense(expense: Expense) {

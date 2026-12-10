@@ -5,6 +5,8 @@
  *   Claude'un fiş cevabını (JSON yazısı) çözer ve ScannedReceipt paketine çevirir:
  *     {"storeName":"Migros","total":"245.90","date":"2026-12-03","category":"GROCERY"}
  *       -> ScannedReceipt("Migros", 24590, 2026-12-03, Category.GROCERY)
+ *   Güven alanlarını da okur: "uncertainFields":["date"] -> {ReceiptField.DATE}, "uncertaintyNote" -> kısa neden.
+ *   Bilinmeyen bir alan adı ya da alanın hiç olmaması çökertmez: küme boş kalır.
  *
  * Ne işe yarar:
  *   JSON sadece bir yazıdır; Kotlin onu kendiliğinden nesne olarak tanımaz. Bu dosya yazıyı parçalarına
@@ -32,6 +34,14 @@ import java.time.LocalDate
 // ObjectMapper: Jackson'ın JSON okuyan/yazan ana sınıfı. Bir kez oluşturup hep aynısını kullanıyoruz
 // (her çağrıda yenisini oluşturmak gereksiz yere yavaş olurdu).
 private val objectMapper = ObjectMapper()
+
+// JSON'daki alan adı -> ReceiptField. Şemadaki enum listesiyle (ClaudeReceiptScanner) aynı dört ad.
+private val fieldsByJsonName = mapOf(
+    "storeName" to ReceiptField.STORE,
+    "total" to ReceiptField.TOTAL,
+    "date" to ReceiptField.DATE,
+    "category" to ReceiptField.CATEGORY,
+)
 
 /**
  * Claude'un JSON cevabını ScannedReceipt'e çevirir. Yazı bir JSON nesnesi değilse null döner.
@@ -76,8 +86,16 @@ fun parseReceiptJson(json: String, today: LocalDate = LocalDate.now()): ScannedR
         Category.entries.find { it.name == name } ?: Category.OTHER
     }
 
+    // Güven: Claude emin olmadığı alanların JSON adlarını bir listeye yazar (["date"] gibi).
+    // Önce adı ReceiptField'a çeviren bir tablo kuruyoruz; JSON adı (storeName) enum adından (STORE) farklı.
+    // Listede olmayan/yazı olmayan değerler mapNotNull ile atlanır; alan hiç yoksa get null verir -> boş küme.
+    val uncertainFields = (tree.get("uncertainFields")?.takeIf { it.isArray } ?: emptyList<JsonNode>())
+        .mapNotNull { node -> if (node.isTextual) fieldsByJsonName[node.asText()] else null }
+        .toSet()
+    val uncertaintyNote = tree.textField("uncertaintyNote")
+
     // 4) Hepsini pakete koy.
-    return ScannedReceipt(storeName, amountInKurus, date, category)
+    return ScannedReceipt(storeName, amountInKurus, date, category, uncertainFields, uncertaintyNote)
 }
 
 // Uzantı fonksiyonu (extension function): JsonNode sınıfına dışarıdan yeni bir fonksiyon ekler.

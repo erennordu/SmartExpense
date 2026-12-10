@@ -25,7 +25,7 @@
  *   - lifecycle-viewmodel-compose, kotlinx-coroutines -> ViewModel, viewModelScope, MutableStateFlow
  *
  * Bu dosyayı kullananlar:
- *   - MainActivity.kt -> "ask" adresinin içinde viewModel(factory = AskViewModel.Factory) ile ister;
+ *   - ui/ask/AskRoute.kt -> "ask" sekmesinin içinde viewModel(factory = AskViewModel.Factory) ile ister;
  *                        uiState'i AskScreen'e, ask fonksiyonunu onAsk'a bağlar
  *
  * Veri yolu: AskScreen -> ask(soru) -> QuestionParser.parse -> answerQuery(sorgu, Room harcamaları)

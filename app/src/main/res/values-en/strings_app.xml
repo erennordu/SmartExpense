@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_app.xml (İngilizce)
+    ============================================================
+    Ne yapar:
+      values/strings_app.xml'deki metinlerin İngilizce karşılıkları (aynı name'ler).
+
+    Ne işe yarar:
+      Uygulama dili İngilizce olunca Android metinleri buradan alır. Açıklamalar Türkçe dosyada.
+
+    Bu dosyayı kullananlar:
+      - values/strings_app.xml ile aynı dosyalar.
+-->
+<resources>
+    <string name="nav_home">Home</string>
+    <string name="nav_expenses">Expenses</string>
+    <string name="nav_analysis">Analysis</string>
+    <string name="nav_assistant">Assistant</string>
+
+    <string name="scan_fab">Scan receipt</string>
+
+    <string name="snackbar_saved">%1$s expense saved</string>
+    <string name="snackbar_updated">%1$s updated</string>
+    <string name="snackbar_deleted">%1$s deleted</string>
+    <string name="snackbar_undo">UNDO</string>
+
+    <string name="settings_description">Settings</string>
+
+    <string name="amount_hidden_description">Amount hidden</string>
+
+    <!-- English puts the sign after the number: "33%" -->
+    <string name="change_percent_template">%1$d%%</string>
+
+    <string name="expenses_placeholder_empty_title">No expenses yet</string>
+    <string name="expenses_placeholder_empty_message">Scan your first receipt or add the expense manually.</string>
+    <string name="camera_intro_title">We need the camera to read your receipt</string>
+    <string name="camera_intro_open">Open camera</string>
+    <string name="camera_intro_not_now">Not now</string>
+    <string name="scan_error_retake">Retake</string>
+    <string name="scan_error_later">Read later</string>
+</resources>

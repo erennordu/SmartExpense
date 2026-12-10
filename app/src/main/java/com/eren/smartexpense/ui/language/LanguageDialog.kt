@@ -18,7 +18,7 @@
  *   - material3 kütüphanesi         -> AlertDialog, RadioButton, TextButton
  *
  * Bu dosyayı kullananlar:
- *   - MainActivity.kt                    -> ⋮ menüsündeki "Dil" satırına basılınca bu pencereyi gösterir
+ *   - MainActivity.kt                    -> ana sayfadaki dişliye (ayarlar, onOpenSettings) basılınca bu pencereyi gösterir
  *   - androidTest/.../LanguageDialogTest.kt -> pencereyi cihazda dener
  *
  * Akış: MainActivity current'ı AppCompatDelegate'ten okur -> LanguageDialog(current, ...) çizilir

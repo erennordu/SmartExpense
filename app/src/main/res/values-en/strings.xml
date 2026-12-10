@@ -34,14 +34,6 @@
     <string name="category_entertainment">Entertainment</string>
     <string name="category_other">Other</string>
 
-    <!-- Home -->
-    <string name="home_greeting">Hello!</string>
-    <string name="home_subtitle">Ready to track your spending?</string>
-    <string name="home_recent_expenses">Recent expenses</string>
-    <string name="home_total_label">Total spending</string>
-    <string name="home_empty_list">No expenses yet. Tap the + button at the bottom right to add one.</string>
-    <string name="home_add_expense_description">Add expense</string>
-
     <!-- Add menu -->
     <string name="add_menu_camera">Take photo</string>
     <string name="add_menu_gallery">Choose from gallery</string>
@@ -49,23 +41,12 @@
     <string name="add_menu_camera_unavailable">No camera app found</string>
 
     <!-- Add expense form -->
-    <string name="add_expense_title">Add Expense</string>
     <string name="add_expense_store_label">Store</string>
-    <string name="add_expense_amount_label">Amount (₺)</string>
     <string name="add_expense_amount_error">Enter a valid amount (e.g. 125.50)</string>
     <string name="add_expense_category_label">Category</string>
-    <string name="add_expense_save">Save</string>
     <string name="add_expense_date_label">Date</string>
     <string name="date_picker_ok">OK</string>
     <string name="date_picker_cancel">Cancel</string>
-    <string name="edit_expense_title">Edit Expense</string>
-
-    <!-- Delete expense -->
-    <string name="home_delete_expense_description">Delete expense</string>
-    <string name="delete_dialog_title">Delete expense?</string>
-    <string name="delete_dialog_message">%1$s (%2$s) will be permanently deleted.</string>
-    <string name="delete_dialog_confirm">Delete</string>
-    <string name="delete_dialog_cancel">Cancel</string>
 
     <!-- Receipt scanning -->
     <string name="scan_loading">Reading receipt…</string>
@@ -74,25 +55,11 @@
     <string name="scan_error_network">No internet connection. Try again or enter it manually.</string>
     <string name="scan_error_unreadable">Could not read the receipt. You can enter the details manually.</string>
 
-    <!-- Monthly summary -->
-    <string name="summary_title">Summary</string>
-    <string name="summary_open_description">Monthly summary</string>
-    <string name="summary_back_description">Back</string>
+    <!-- Analysis month arrows -->
     <string name="summary_previous_month_description">Previous month</string>
     <string name="summary_next_month_description">Next month</string>
-    <string name="summary_chart_description">Spending by category chart</string>
-    <string name="summary_total">Total: %1$s</string>
-    <string name="summary_empty">No expenses this month</string>
-    <string name="summary_percent">%1$d%%</string>
-    <string name="summary_compare">vs. last month %1$s</string>
-    <string name="summary_difference_up">%1$s ↑</string>
-    <string name="summary_difference_down">%1$s ↓</string>
-    <string name="summary_new">New</string>
 
-    <!-- Ask screen -->
-    <string name="ask_open_description">Ask a question</string>
-    <string name="ask_title">Ask a question</string>
-    <string name="ask_back_description">Back</string>
+    <!-- Assistant screen -->
     <string name="ask_input_placeholder">E.g. How much did I spend on groceries this month?</string>
     <string name="ask_send_description">Send</string>
     <string name="ask_thinking">Thinking…</string>
@@ -131,9 +98,7 @@
     <string name="ask_answer_unsupported">I cannot answer this kind of question yet. You can ask about spending amounts.</string>
     <string name="ask_difference_up">%1$s ↑</string>
     <string name="ask_difference_down">%1$s ↓</string>
-    <!-- Language selection (overflow menu and language dialog) -->
-    <string name="home_more_options_description">More options</string>
-    <string name="language_menu_item">Language</string>
+    <!-- Language dialog (opened by the gear on Home) -->
     <string name="language_dialog_title">Language</string>
     <string name="language_option_system">Phone language</string>
     <string name="language_dialog_cancel">Cancel</string>

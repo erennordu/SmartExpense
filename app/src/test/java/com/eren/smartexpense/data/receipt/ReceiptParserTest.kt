@@ -107,4 +107,56 @@ class ReceiptParserTest {
         assertEquals(fixedToday.plusDays(1), parseReceiptJson("""{"date":"2026-12-05"}""", fixedToday)?.date)
         assertNull(parseReceiptJson("""{"date":"2026-12-06"}""", fixedToday)?.date)
     }
+
+    // --- Güven (confidence) alanları: Claude emin olmadığı alanları uncertainFields içinde bildirir ---
+
+    @Test
+    fun `uncertainFields içindeki date DATE olur`() {
+        assertEquals(
+            setOf(ReceiptField.DATE),
+            parseReceiptJson("""{"storeName":"Migros","uncertainFields":["date"]}""")?.uncertainFields,
+        )
+    }
+
+    @Test
+    fun `dört alanın hepsi tanınır`() {
+        assertEquals(
+            setOf(ReceiptField.STORE, ReceiptField.TOTAL, ReceiptField.DATE, ReceiptField.CATEGORY),
+            parseReceiptJson("""{"uncertainFields":["storeName","total","date","category"]}""")?.uncertainFields,
+        )
+    }
+
+    @Test
+    fun `bilinmeyen değer yok sayılır`() {
+        // "price" bizde yok: çökmek yerine atlanır; geçerli olan ("total") kalır.
+        assertEquals(
+            setOf(ReceiptField.TOTAL),
+            parseReceiptJson("""{"uncertainFields":["price","total",5,null]}""")?.uncertainFields,
+        )
+    }
+
+    @Test
+    fun `uncertainFields yoksa küme boş`() {
+        assertEquals(emptySet<ReceiptField>(), parseReceiptJson("""{"storeName":"Migros"}""")?.uncertainFields)
+    }
+
+    @Test
+    fun `uncertainFields liste değilse küme boş`() {
+        assertEquals(emptySet<ReceiptField>(), parseReceiptJson("""{"uncertainFields":"date"}""")?.uncertainFields)
+    }
+
+    @Test
+    fun `uncertaintyNote okunur ve boşlukları atılır`() {
+        assertEquals(
+            "Fişteki tarih bulanık",
+            parseReceiptJson("""{"uncertaintyNote":"  Fişteki tarih bulanık "}""")?.uncertaintyNote,
+        )
+    }
+
+    @Test
+    fun `uncertaintyNote null ya da boşsa null`() {
+        assertNull(parseReceiptJson("""{"uncertaintyNote":null}""")?.uncertaintyNote)
+        assertNull(parseReceiptJson("""{"uncertaintyNote":"  "}""")?.uncertaintyNote)
+        assertNull(parseReceiptJson("""{"storeName":"A"}""")?.uncertaintyNote)
+    }
 }

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_assistant.xml (Türkçe)
+    ============================================================
+    Ne yapar:
+      HCI Asistan ekranının yeni metinlerini tutar: başlık, başlığın altındaki "ne yapabildiğini"
+      anlatan satır, "Sonraki soru" etiketi ve ✨ işaretinin ekran okuyucu açıklaması.
+
+    Ne işe yarar:
+      strings.xml ile aynı iş, sadece ayrı bir dosya: her ekranın kendi strings_<alan>.xml dosyası var,
+      böylece aynı anda çalışan değişiklikler aynı dosyaya yazıp çakışmıyor. Android res/values içindeki
+      bütün xml dosyalarını tek liste gibi birleştirir; kodda yine R.string.ad ile ulaşılır.
+      Eski ask_... metinleri (örnek sorular, hatalar, cevap kalıpları) strings.xml'de kalıyor ve
+      yeniden kullanılıyor. İngilizcesi values-en/strings_assistant.xml içinde (aynı name'ler).
+
+    Bu dosyayı kullananlar:
+      - ui/ask/AskScreen.kt -> assistant_title, assistant_subtitle, assistant_next_question, assistant_ai_marker_description
+-->
+<resources>
+    <!-- Başlık. Yanına ✨ koda eklenir (emoji bir süs, çevrilecek yazı değil). -->
+    <string name="assistant_title">Asistan</string>
+    <!-- Beklentiyi doğru kurar: asistan rakamları kendisi uydurmaz, kayıtlardan hesaplar. -->
+    <string name="assistant_subtitle">Rakamları kayıtlarından hesaplarım</string>
+    <!-- Cevaptan sonra çıkan tıklanabilir örnek soruların etiketi -->
+    <string name="assistant_next_question">Sonraki soru</string>
+    <!-- Asistan balonlarındaki ✨ işareti için ekran okuyucu açıklaması -->
+    <string name="assistant_ai_marker_description">Yapay zekâ cevabı</string>
+</resources>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_form.xml (Türkçe)
+    ============================================================
+    Ne yapar:
+      HCI "Fişi kontrol et" ekranının (harcama formu) yeni metinlerini tutar: üst başlık, yapay zekâ
+      bannerı, "✓ Emin" / "⚠ Kontrol et" etiketleri, kategori başlığı yanındaki "✨ önerilen", "Diğer ▾",
+      alttaki "Vazgeç" / "✓ Kaydet" butonları ve "Yapay zekâ hata yapabilir" uyarısı.
+
+    Ne işe yarar:
+      strings.xml ile aynı iş, sadece ayrı bir dosya (aynı anda çalışan değişiklikler çakışmasın diye).
+      Android res/values içindeki bütün xml dosyalarını tek liste gibi birleştirir; kodda R.string.ad ile
+      ulaşılır. Eski form metinleri (add_expense_store_label, add_expense_date_label, add_expense_amount_error,
+      add_expense_category_label, date_picker_ok, date_picker_cancel,
+      scan_loading) strings.xml'de kalır ve aynen kullanılır.
+      İngilizce karşılıkları values-en/strings_form.xml içinde (aynı name'lerle; yoksa lint hata verir).
+
+    Bu dosyayı kullananlar:
+      - ui/addexpense/AddExpenseScreen.kt -> form_... metinlerinin hepsi
+-->
+<resources>
+    <!-- Üst çubuk başlıkları: ekleme, düzenleme ve fişi kontrol etme (cümle düzeni: yalnız ilk harf büyük) -->
+    <string name="form_title_review">Fişi kontrol et</string>
+    <string name="form_back_description">Geri</string>
+    <string name="form_title_add">Harcama ekle</string>
+    <string name="form_title_edit">Harcamayı düzenle</string>
+
+    <!-- Yapay zekâ bannerı (✨ ve 🧾 kodda). İlk cümle kalın yazılır. -->
+    <string name="form_banner_title">✨ Yapay zekâ fişi okudu.</string>
+    <string name="form_banner_body">Kaydetmeden önce sarı alanlara bak.</string>
+
+    <!-- Alan kartları -->
+    <string name="form_amount_title">Tutar</string>
+    <!-- Para birimi simgesi dile göre çevrilmez (translatable="false"); bu yüzden values-en'de karşılığı yok. -->
+    <string name="form_currency_symbol" translatable="false">₺</string>
+    <string name="form_note_label">Not</string>
+    <string name="form_note_placeholder">İstersen not ekle</string>
+
+    <!-- Güven seviyeleri: yüzde yerine iki seviye -->
+    <string name="form_confident">✓ Emin</string>
+    <string name="form_check">⚠ Kontrol et</string>
+
+    <!-- Kategori başlığının yanı ve "daha fazla" çipi -->
+    <string name="form_category_suggested">· ✨ önerilen</string>
+    <string name="form_category_more_description">Diğer kategoriler</string>
+    <!-- Seçili çipteki süs işareti; dile göre çevrilmez. Başta boşluklu olan, ad ile arasında boşluk bırakır. -->
+    <string name="form_check_mark" translatable="false"> ✓</string>
+    <string name="form_check_mark_leading" translatable="false">✓ </string>
+    <string name="form_category_more">Diğer ▾</string>
+
+    <!-- Alt çubuk -->
+    <string name="form_cancel">Vazgeç</string>
+    <string name="form_save">✓ Kaydet</string>
+    <string name="form_ai_disclaimer">Yapay zekâ hata yapabilir. Her alana dokunup düzeltebilirsin.</string>
+</resources>

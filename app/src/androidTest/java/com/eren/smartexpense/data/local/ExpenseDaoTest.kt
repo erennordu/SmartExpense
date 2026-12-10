@@ -8,6 +8,7 @@
  *     - liste en yeni tarih üstte olacak şekilde mi geliyor? (ORDER BY date DESC)
  *     - silinen harcama listeden kalkıyor mu? (@Delete)
  *     - güncellenen harcama yeni satır eklemeden değişiyor mu? (@Update)
+ *     - "GERİ AL" ile aynı harcama iki kez geri konunca çökmüyor mu? (insertOrIgnore)
  *
  * Ne işe yarar:
  *   Room, Android'in içindeki SQLite'ı kullanır. O yüzden bu test bilgisayarda değil,
@@ -17,7 +18,7 @@
  *
  * Kullandığı dosyalar:
  *   - main/.../data/local/ExpenseDatabase.kt -> bellekteki veritabanını kurmak, expenseDao() almak için
- *   - main/.../data/local/ExpenseDao.kt      -> test edilen insert, getAll, delete, update
+ *   - main/.../data/local/ExpenseDao.kt      -> test edilen insert, insertOrIgnore, getAll, delete, update
  *   - main/.../data/local/Converters.kt      -> dolaylı: ExpenseDatabase tarihleri bununla çeviriyor
  *   - main/.../data/model/Expense.kt, Category.kt -> test verisi oluşturmak için
  *   - AndroidX Test + JUnit + Coroutines kütüphaneleri
@@ -153,5 +154,18 @@ class ExpenseDaoTest {
         assertEquals(9_000L, list[0].amountInKurus)
         assertEquals(kahveId, list[0].id) // id değişmedi
         assertEquals(Category.FOOD, list[0].category) // değiştirmediğimiz alan aynı kaldı
+    }
+
+    // "GERİ AL"a iki kez basılırsa (ya da iki bildirim aynı harcamayı geri koymaya çalışırsa) aynı id ikinci kez
+    // eklenir. Düz insert bu durumda hata fırlatıp uygulamayı çökertirdi; insertOrIgnore ikinciyi yok sayar.
+    @Test
+    fun ayni_id_ikinci_kez_geri_konunca_cokmez() = runBlocking {
+        val kahve = Expense(id = 42, storeName = "Kahve", amountInKurus = 7_550, date = LocalDate.of(2026, 12, 2), category = Category.FOOD)
+        dao.insertOrIgnore(kahve)
+        dao.insertOrIgnore(kahve.copy(storeName = "Baska")) // aynı id: yok sayılmalı
+
+        val list = dao.getAll().first()
+        assertEquals(1, list.size)
+        assertEquals(kahve, list[0]) // ilk konan aynen duruyor
     }
 }

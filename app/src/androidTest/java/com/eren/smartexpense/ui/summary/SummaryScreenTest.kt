@@ -2,13 +2,15 @@
  * SummaryScreenTest.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   SummaryScreen'i veritabanı olmadan, elle hazırlanmış SummaryUiState paketleriyle çizer ve kontrol eder:
- *     - toplam ve kategori satırları (ad, yüzde) görünüyor mu
- *     - harcamasız ayda "Bu ay harcama yok" yazısı çıkıyor mu
- *     - artış farkı ve "Yeni" etiketi görünüyor mu
- *     - kısa (yatay telefon gibi) alanda kategori satırlarına kaydırılarak ulaşılabiliyor mu
- *     - bu ay boş ama geçen ay dolu ise liste hâlâ geçen ayın kategorilerini düşüşle gösteriyor mu
- *     - canGoNext = false iken "sonraki ay" oku kapalı mı
+ *   Analiz ekranını (SummaryScreen) veritabanı olmadan, elle hazırlanmış SummaryUiState paketleriyle çizer
+ *   ve kontrol eder:
+ *     - özet paragrafı görünüyor mu (ay eki, sayılar cümlesi, en büyük artış cümlesi, tutar)
+ *     - geçen ay verisi yoksa sadece "X harcadın" cümlesi çıkıyor mu
+ *     - en çok değişen 4 kategori satırı görünüyor mu; "Tüm kategoriler (N)" ile hepsi açılıyor mu
+ *     - "sonraki ay" oku canGoNext = false iken kapalı mı
+ *     - tutarlar gizliyken (göz düğmesi) hiçbir tutar yazısı çıkmıyor mu, cümle içindekiler dahil
+ *     - boş ayda grafik yerine "Bu ay harcama yok" iletisi çıkıyor mu
+ *     - kısa (yatay telefon gibi) alanda alttaki düğmeye kaydırılarak ulaşılabiliyor mu
  *
  * Ne işe yarar:
  *   Ekranın doğru veriyi doğru yerde gösterdiğini emülatörde elle bakmadan doğrular.
@@ -16,35 +18,40 @@
  *
  * Kullandığı dosyalar:
  *   - main/.../ui/summary/SummaryScreen.kt, SummaryViewModel.kt (SummaryUiState), MonthlySummary.kt
- *   - main/.../ui/util/Formatters.kt -> beklenen yazıyı formatAmount ile üretiyoruz (elle yazmıyoruz:
- *                                       para biçimi boşluk gibi görünmez karakterler içerebilir)
- *   - res/values/strings.xml         -> metinler testte de koddan okunuyor
- *   - ui-test-junit4 kütüphanesi     -> createComposeRule
+ *   - main/.../ui/components/AmountText.kt -> LocalAmountsHidden (tutar gizleme)
+ *   - main/.../ui/util/Formatters.kt       -> beklenen tutar yazısını formatAmount ile üretiyoruz (elle yazmıyoruz:
+ *                                             para biçimi boşluk gibi görünmez karakterler içerebilir)
+ *   - res/values/strings_analysis.xml, strings.xml -> metinler testte de koddan okunuyor
+ *   - ui-test-junit4 kütüphanesi           -> createAndroidComposeRule
  *
  * Bu dosyayı kullananlar:
  *   - Uygulama kullanmıyor. Emülatör açıkken cihaz testleriyle birlikte çalışır.
  */
 package com.eren.smartexpense.ui.summary
 
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.eren.smartexpense.R
 import com.eren.smartexpense.data.model.Category
+import com.eren.smartexpense.ui.components.LocalAmountsHidden
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
 import com.eren.smartexpense.ui.util.formatAmount
-import com.eren.smartexpense.ui.util.formatDifference
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,139 +60,159 @@ import java.time.YearMonth
 @RunWith(AndroidJUnit4::class)
 class SummaryScreenTest {
 
+    // Neden createAndroidComposeRule<ComponentActivity>() ve composeRule.activity: beklenen metinleri ekranı
+    // çizen Activity'den okuyoruz. Uygulama içi dil (ör. Türkçe) bu Activity'ye uygulanır; targetContext ise
+    // telefonun dilini (ör. İngilizce) kullanır. targetContext'ten okusaydık ekran "Aralık'ta" yazarken test
+    // "In December" arardı ve test, kod doğruken kırmızı olurdu.
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
 
-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    // get(): her okunduğunda hesaplanır; Activity ancak test başlayınca hazır olduğu için alan olarak saklanamaz.
+    private val context get() = composeRule.activity
     private val month = YearMonth.of(2026, 12)
 
-    // Ekranı verilen paketle çizer. Oklara basma bu testlerde önemsiz, o yüzden boş { }.
-    private fun showSummary(uiState: SummaryUiState) {
+    // 6 kategorili örnek ay (tutarlar kuruş). Farklar: Yeme-İçme +810, Alışveriş -660, Ulaşım -360, Market +340,
+    // Faturalar +10, Sağlık 0. "En çok değişen 4": ilk dördü; Faturalar ve Sağlık sadece "Tüm kategoriler"de.
+    private val sixCategories = MonthlySummary(
+        month = month,
+        totalInKurus = 1_105_000,
+        categories = listOf(
+            CategoryTotal(Category.GROCERY, 412_000, 37, previousAmountInKurus = 378_000),
+            CategoryTotal(Category.FOOD, 326_000, 29, previousAmountInKurus = 245_000),
+            CategoryTotal(Category.SHOPPING, 198_000, 18, previousAmountInKurus = 264_000),
+            CategoryTotal(Category.TRANSPORT, 154_000, 14, previousAmountInKurus = 190_000),
+            CategoryTotal(Category.BILLS, 10_000, 1, previousAmountInKurus = 9_000),
+            CategoryTotal(Category.HEALTH, 5_000, 0, previousAmountInKurus = 5_000),
+        ),
+        previousTotalInKurus = 1_091_000,
+    )
+
+    private fun showSummary(uiState: SummaryUiState, amountsHidden: Boolean = false) {
         composeRule.setContent {
             SmartExpenseTheme {
-                SummaryScreen(
-                    uiState = uiState,
-                    onPreviousMonth = {},
-                    onNextMonth = {},
-                    onBack = {},
-                )
+                // CompositionLocalProvider: gizleme anahtarını ekran ağacına verir (MainActivity'nin yaptığı gibi).
+                CompositionLocalProvider(LocalAmountsHidden provides amountsHidden) {
+                    SummaryScreen(uiState = uiState, onPreviousMonth = {}, onNextMonth = {})
+                }
             }
         }
     }
 
-    @Test
-    fun shows_total_and_category_rows() {
-        val summary = MonthlySummary(
-            month = month,
-            totalInKurus = 200_000,
-            categories = listOf(
-                CategoryTotal(Category.GROCERY, 150_000, 75, previousAmountInKurus = 150_000),
-                CategoryTotal(Category.FOOD, 50_000, 25, previousAmountInKurus = 50_000),
-            ),
-            previousTotalInKurus = 200_000,
-        )
-        showSummary(SummaryUiState(summary, canGoNext = false, isLoading = false))
+    // LazyColumn'da ekran dışındaki parçalar henüz çizilmediği için önce oraya kaydırıyoruz.
+    private fun scrollTo(text: String) {
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(text))
+    }
 
-        composeRule.onNodeWithText(context.getString(R.string.summary_total, formatAmount(200_000)))
+    private fun categoryName(category: Category) = context.getString(category.labelRes)
+
+    @Test
+    fun shows_summary_paragraph_with_amount_counts_and_biggest_increase() {
+        showSummary(SummaryUiState(sixCategories, canGoNext = false, isLoading = false))
+
+        val monthIn = context.resources.getStringArray(R.array.analysis_month_in)[11]
+        // Kategoriler: Market, Yeme-İçme, Faturalar arttı (3); Alışveriş, Ulaşım azaldı (2).
+        val up = context.resources.getQuantityString(R.plurals.analysis_count_up, 3, 3)
+        val down = context.resources.getQuantityString(R.plurals.analysis_count_down, 2, 2)
+        val counts = context.getString(R.string.analysis_counts_both, up, down)
+
+        composeRule.onNodeWithText(monthIn, substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(formatAmount(1_105_000), substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(counts, substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.analysis_biggest_food), substring = true)
             .assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(Category.GROCERY.labelRes)).assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(R.string.summary_percent, 75)).assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(Category.FOOD.labelRes)).assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(R.string.summary_percent, 25)).assertIsDisplayed()
     }
 
     @Test
-    fun empty_month_shows_empty_message() {
+    fun without_previous_month_only_the_spent_sentence_shows() {
+        val summary = MonthlySummary(
+            month = month,
+            totalInKurus = 50_000,
+            categories = listOf(CategoryTotal(Category.FOOD, 50_000, 100, previousAmountInKurus = 0)),
+            previousTotalInKurus = 0,
+        )
+        showSummary(SummaryUiState(summary, canGoNext = false, isLoading = false))
+
+        val monthIn = context.resources.getStringArray(R.array.analysis_month_in)[11]
+        composeRule.onNodeWithText(context.getString(R.string.analysis_summary_first, monthIn, formatAmount(50_000)))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun shows_top_four_categories_and_all_categories_expand() {
+        showSummary(SummaryUiState(sixCategories, canGoNext = false, isLoading = false))
+
+        // İlk dört: Yeme-İçme, Alışveriş, Ulaşım, Market.
+        val topFour = listOf(Category.FOOD, Category.SHOPPING, Category.TRANSPORT, Category.GROCERY)
+        topFour.forEach { category ->
+            scrollTo(categoryName(category))
+            composeRule.onNodeWithText(categoryName(category)).assertIsDisplayed()
+        }
+        // Faturalar ve Sağlık henüz listede değil.
+        composeRule.onNodeWithText(categoryName(Category.BILLS)).assertDoesNotExist()
+        composeRule.onNodeWithText(categoryName(Category.HEALTH)).assertDoesNotExist()
+
+        // "Tüm kategoriler (6) ›" -> hepsi açılır.
+        val showAll = context.getString(R.string.analysis_show_all, 6)
+        scrollTo(showAll)
+        composeRule.onNodeWithText(showAll).performClick()
+        Category.entries.filter { it in sixCategories.categories.map { c -> c.category } }.forEach { category ->
+            scrollTo(categoryName(category))
+            composeRule.onNodeWithText(categoryName(category)).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun next_arrow_disabled_when_canGoNext_is_false() {
+        showSummary(SummaryUiState(sixCategories, canGoNext = false, isLoading = false))
+
+        composeRule.onNodeWithContentDescription(context.getString(R.string.summary_next_month_description))
+            .assertIsNotEnabled()
+    }
+
+    @Test
+    fun hidden_amounts_do_not_show_any_amount_text() {
+        showSummary(SummaryUiState(sixCategories, canGoNext = false, isLoading = false), amountsHidden = true)
+
+        // Cümledeki toplam hiçbir yerde görünmemeli.
+        composeRule.onNodeWithText(formatAmount(1_105_000), substring = true).assertDoesNotExist()
+        // Çubuk yanındaki tutar (Yeme-İçme, bu ay) ve çipteki fark da gizli.
+        scrollTo(categoryName(Category.FOOD))
+        composeRule.onNodeWithText(formatAmount(326_000), substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText(formatAmount(81_000), substring = true).assertDoesNotExist()
+        // Yer tutucu yazı ise var. Ekranda birden çok gizli tutar olduğu için (cümle, çubuklar, çipler)
+        // onNodeWithText "tek düğüm bekliyordum" diye hata verirdi; onAllNodesWithText hepsini toplar.
+        val masked = composeRule.onAllNodesWithText(context.getString(R.string.amount_hidden), substring = true)
+            .fetchSemanticsNodes()
+        assertTrue(masked.isNotEmpty())
+    }
+
+    @Test
+    fun empty_month_shows_empty_message_and_no_chart() {
         val summary = MonthlySummary(month, 0L, emptyList(), 0L)
         showSummary(SummaryUiState(summary, canGoNext = false, isLoading = false))
 
-        composeRule.onNodeWithText(context.getString(R.string.summary_empty)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.analysis_empty_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.analysis_top_title, 4), substring = true)
+            .assertDoesNotExist()
     }
 
     @Test
-    fun shows_increase_and_new_labels() {
-        val summary = MonthlySummary(
-            month = month,
-            totalInKurus = 2_200,
-            categories = listOf(
-                CategoryTotal(Category.GROCERY, 1_500, 68, previousAmountInKurus = 1_000),
-                CategoryTotal(Category.TRANSPORT, 700, 32, previousAmountInKurus = 0),
-            ),
-            previousTotalInKurus = 1_000,
-        )
-        showSummary(SummaryUiState(summary, canGoNext = false, isLoading = false))
-
-        // Market: 1000 -> 1500, fark +500 ve artış oku.
-        composeRule.onNodeWithText(context.getString(R.string.summary_difference_up, formatDifference(500)))
-            .assertIsDisplayed()
-        // Ulaşım geçen ay yoktu: fark yerine "Yeni".
-        composeRule.onNodeWithText(context.getString(R.string.summary_new)).assertIsDisplayed()
-        // Toplam: 1000 -> 2200, fark +1200 (önekli toplam satırı ekranda tek kez geçer).
-        composeRule.onNodeWithText(
-            context.getString(
-                R.string.summary_compare,
-                context.getString(R.string.summary_difference_up, formatDifference(1_200)),
-            ),
-        ).assertIsDisplayed()
-    }
-
-    @Test
-    fun empty_current_month_still_lists_previous_categories() {
-        val summary = MonthlySummary(
-            month = month,
-            totalInKurus = 0L,
-            categories = listOf(
-                CategoryTotal(Category.FOOD, 0L, 0, previousAmountInKurus = 800),
-            ),
-            previousTotalInKurus = 800,
-        )
-        showSummary(SummaryUiState(summary, canGoNext = false, isLoading = false))
-
-        composeRule.onNodeWithText(context.getString(R.string.summary_empty)).assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(Category.FOOD.labelRes)).assertIsDisplayed()
-        // Düşüş: -800 ve aşağı ok (satırda).
-        composeRule.onNodeWithText(context.getString(R.string.summary_difference_down, formatDifference(-800)))
-            .assertIsDisplayed()
-    }
-
-    @Test
-    fun category_rows_visible_in_short_landscape_like_space() {
-        val summary = MonthlySummary(
-            month = month,
-            totalInKurus = 200_000,
-            categories = listOf(
-                CategoryTotal(Category.GROCERY, 150_000, 75, previousAmountInKurus = 100_000),
-                CategoryTotal(Category.FOOD, 50_000, 25, previousAmountInKurus = 60_000),
-            ),
-            previousTotalInKurus = 160_000,
-        )
-        // Yatay telefon gibi kısa bir alan: üst çubuk, ay satırı, toplam ve halka grafik neredeyse
-        // bütün yüksekliği doldurur. Ekran tek kaydırılabilir liste ise son satıra kaydırılıp ulaşılır.
+    fun show_all_button_reachable_in_short_landscape_like_space() {
+        // Yatay telefon gibi kısa bir alan: ekran tek kaydırılabilir liste olduğu için düğmeye kaydırılıp ulaşılır.
         composeRule.setContent {
             SmartExpenseTheme {
                 Box(Modifier.size(width = 800.dp, height = 360.dp)) {
                     SummaryScreen(
-                        uiState = SummaryUiState(summary, canGoNext = false, isLoading = false),
+                        uiState = SummaryUiState(sixCategories, canGoNext = false, isLoading = false),
                         onPreviousMonth = {},
                         onNextMonth = {},
-                        onBack = {},
                     )
                 }
             }
         }
 
-        // hasScrollAction: kaydırılabilen düğüm (LazyColumn). Hiçbiri yoksa (ekran kaydırılamıyorsa) test kırılır.
-        composeRule.onNode(hasScrollAction())
-            .performScrollToNode(hasText(context.getString(Category.FOOD.labelRes)))
-        composeRule.onNodeWithText(context.getString(Category.FOOD.labelRes)).assertIsDisplayed()
-    }
-
-    @Test
-    fun next_arrow_disabled_when_canGoNext_is_false() {
-        val summary = MonthlySummary(month, 0L, emptyList(), 0L)
-        showSummary(SummaryUiState(summary, canGoNext = false, isLoading = false))
-
-        composeRule.onNodeWithContentDescription(context.getString(R.string.summary_next_month_description))
-            .assertIsNotEnabled()
+        val showAll = context.getString(R.string.analysis_show_all, 6)
+        scrollTo(showAll)
+        composeRule.onNodeWithText(showAll).assertIsDisplayed()
     }
 }

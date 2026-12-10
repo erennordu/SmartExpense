@@ -21,7 +21,9 @@
 package com.eren.smartexpense.data.receipt
 
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 class ClaudeReceiptScannerTest {
 
@@ -43,5 +45,40 @@ class ClaudeReceiptScannerTest {
         runBlocking {
             ClaudeReceiptScanner(apiKey = "   ").scan(byteArrayOf(1))
         }
+    }
+
+    // --- Güven alanları: şema ve talimat, Claude'a "emin olmadığın alanı bildir" dediğimizi kanıtlar ---
+
+    @Test
+    fun `şema uncertainFields ve uncertaintyNote içerir`() {
+        val schema = ClaudeReceiptScanner(apiKey = "x").buildOutputFormat().toString()
+        assertTrue(schema, schema.contains("uncertainFields"))
+        assertTrue(schema, schema.contains("uncertaintyNote"))
+        // Dört alan adı şemada (enum olarak) geçmeli.
+        listOf("storeName", "total", "date", "category").forEach { assertTrue(schema, schema.contains(it)) }
+    }
+
+    @Test
+    fun `şemada uncertainFields dört alan adından oluşan bir dizidir`() {
+        // JSON'a çevirmeden toString ile bakıyoruz: dizi tipi, elemanların yazı olması ve enum listesi bir arada.
+        val schema = ClaudeReceiptScanner(apiKey = "x").buildOutputFormat().toString()
+        val compact = schema.replace(" ", "")
+        assertTrue(schema, compact.contains("uncertainFields={type=array,items={type=string,enum=[storeName,total,date,category]}}"))
+        // Yapılandırılmış çıktı: her alan required'da olmalı.
+        assertTrue(schema, compact.contains("required=[storeName,total,date,category,uncertainFields,uncertaintyNote]"))
+    }
+
+    @Test
+    fun `talimat güven alanlarını anlatır`() {
+        val instruction = ClaudeReceiptScanner(apiKey = "x").buildInstruction()
+        assertTrue(instruction.contains("uncertainFields"))
+        assertTrue(instruction.contains("uncertaintyNote"))
+    }
+
+    @Test
+    fun `talimat uygulama diline göre not dilini ister`() {
+        val scanner = ClaudeReceiptScanner(apiKey = "x")
+        assertTrue(scanner.buildInstruction(Locale("tr")).contains("Turkish"))
+        assertTrue(scanner.buildInstruction(Locale.ENGLISH).contains("English"))
     }
 }

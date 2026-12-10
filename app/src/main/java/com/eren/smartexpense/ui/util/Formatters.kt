@@ -35,6 +35,8 @@
  *                                         formatFullDate: tarih alanında seçili günü yazarken
  *   - ui/ask/AnswerText.kt -> formatAmount, formatDifference, formatMonthYear ve formatFullDate: cevap cümlesinde tutar ve tarihler
  *   - MainActivity.kt -> setAppLocale: onCreate'te, Android'in seçtiği metin diline (format_locale) göre biçim dilini bildirir
+ *   - AppContainer.kt -> appLocale: fiş okuyucuya (ClaudeReceiptScanner) "uygulamanın dili" fonksiyonu olarak verilir
+ *   - ui/expenses/ExpensesScreen.kt -> appLocale, formatDayMonth, formatFullDate: gün başlıkları
  *   - androidTest: AddExpenseScreenTest, AskScreenTest, SummaryScreenTest -> beklenen tutar/tarih yazısını bu fonksiyonlarla üretir
  *   - test/.../ui/util/FormattersTest.kt -> parseAmountToKurus, isAmountIncomplete ve formatAmountForInput ve formatFullDate'in
  *                                          birim testleri; ayrıca formatMonthYear, formatDifference ve appLocale (İngilizce dahil) testleri

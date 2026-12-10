@@ -8,6 +8,8 @@
  *     MonthlySummary      -> bir ayın özeti: ay, toplam harcama, kategori toplamları listesi,
  *                            geçen ayın toplamı ve aradaki fark
  *     buildMonthlySummary -> bütün harcama listesinden verilen ayın (ve bir önceki ayın) özetini çıkarır
+ *     changePercent       -> geçen aya göre yüzde kaç değişti (geçen ay 0 ise null: yüzde gösterilmez)
+ *     topChanges          -> geçen aya göre en çok değişen n kategori (farkı 0 olanlar hariç)
  *
  * Ne işe yarar:
  *   "Aralık'ta kategoriye göre ne kadar harcadım, geçen aya göre ne kadar fazla ya da az?" sorusunun
@@ -24,13 +26,16 @@
  * Bu dosyayı kullananlar:
  *   - ui/summary/SummaryViewModel.kt -> buildMonthlySummary'i her yeni liste ya da ay seçiminde çağırır
  *   - ui/summary/SummaryScreen.kt    -> MonthlySummary / CategoryTotal'ı çizer
- *   - test/.../ui/summary/MonthlySummaryTest.kt -> hesabın birim testleri
+ *   - ui/components/ChangeChip.kt    -> (dolaylı) ▲/▼ çipine changePercent'in sonucu verilir
+ *   - ui/home (Ana sayfa, topChanges n=3) ve ui/summary (Analiz, topChanges n=4) -> "En çok değişen" listesi
+ *   - test/.../ui/summary/MonthlySummaryTest.kt -> hesabın birim testleri (changePercent ve topChanges dahil)
  */
 package com.eren.smartexpense.ui.summary
 
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
 import java.time.YearMonth
+import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
 // data class: sadece veri taşıyan sınıf. Kotlin eşitlik (==), toString ve copy'yi kendisi yazar.
@@ -112,3 +117,30 @@ fun buildMonthlySummary(expenses: List<Expense>, month: YearMonth): MonthlySumma
         previousTotalInKurus = previousTotal,
     )
 }
+
+// Geçen aya göre yüzde değişim, işaretsiz (artış mı azalış mı, onu ▲/▼ ok söyler).
+// Örnek: 2450 TL'den 3260 TL'ye -> fark 810 TL -> 810 / 2450 * 100 = 33,06 -> 33.
+// Int? (soru işaretli): sonuç null olabilir. Geçen ay 0 ise bölme yapılamaz (sıfıra bölme);
+// o zaman null döner ve ekran yüzdeyi hiç göstermez.
+fun changePercent(current: Long, previous: Long): Int? {
+    if (previous == 0L) return null
+    // absoluteValue: sayının işaretsiz hali (-810 -> 810). 100.0 ile çarpınca hesap Double'a geçer,
+    // roundToInt en yakın tam sayıya yuvarlar (33,06 -> 33; 33,5 -> 34).
+    return ((current - previous).absoluteValue * 100.0 / previous).roundToInt()
+}
+
+// Geçen aya göre EN ÇOK DEĞİŞEN n kategori (Ana sayfa 3, Analiz 4 tane gösterir).
+// Kural sırası:
+//   1) farkı 0 olanlar atılır (değişmeyen kategori "en çok değişen" listesinde anlamsız)
+//   2) farkın büyüklüğüne göre azalan (artış da azalış da aynı sayılır: +810 ile -810 eşit)
+//   3) eşitse bu ayki tutara göre azalan, o da eşitse enum sırasına (ordinal) göre artan
+//   4) ilk n tanesi alınır (take: liste n'den kısaysa olduğu kadarını verir, hata vermez)
+fun topChanges(summary: MonthlySummary, n: Int): List<CategoryTotal> =
+    summary.categories
+        .filter { it.differenceInKurus != 0L }
+        .sortedWith(
+            compareByDescending<CategoryTotal> { it.differenceInKurus.absoluteValue }
+                .thenByDescending { it.amountInKurus }
+                .thenBy { it.category.ordinal },
+        )
+        .take(n)

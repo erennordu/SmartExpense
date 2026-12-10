@@ -15,7 +15,7 @@
  *   - data/ask/SpendingQuery.kt -> sorunun filtreleri
  *   - data/model/Expense.kt     -> hesaplanan her eleman bir harcama
  *   - data/model/Category.kt    -> en çok harcanan kategori; eşit tutarda enum sırası belirleyici
- *   - java.util.Locale          -> mağaza adı karşılaştırmasında Türkçe büyük/küçük harf kuralı
+ *   - data/SearchText.kt        -> normalizeForSearch: mağaza adı karşılaştırmasında Türkçe büyük/küçük harf ve ı/i kuralı
  *
  * Bu dosyayı kullananlar:
  *   - ui/ask/AskViewModel.kt -> answerQuery ile cevabı hesaplatır
@@ -27,8 +27,8 @@ package com.eren.smartexpense.data.ask
 
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.normalizeForSearch
 import java.time.LocalDate
-import java.util.Locale
 
 /**
  * Cevap türleri. sealed interface: olası türler (aşağıdaki alt tipler) bu dosyada kapalı bir listedir;
@@ -104,17 +104,8 @@ fun answerQuery(query: SpendingQuery, expenses: List<Expense>): SpendingAnswer {
     }
 }
 
-// Türkçe kuralı: "İ" küçülünce "i" olur. Locale'siz lowercase() cihazın diline bağlı kalırdı.
-private val turkish: Locale = Locale.forLanguageTag("tr")
-
-// Arama için yazıyı eşitler. Türkçede iki ayrı I var: noktalı İ/i ve noktasız I/ı. Türkçe kuralıyla
-// "MIGROS" -> "mıgros" (noktasız ı) olur ve kullanıcının yazdığı "migros" ile eşleşmezdi; fişlerde de
-// sorularda da insanlar bu harfleri karıştırır. Bu yüzden küçülttükten sonra 'ı' harfini 'i' yaparız:
-// "MIGROS", "MİGROS", "Migros", "migros" hepsi "migros" olur.
-private fun normalizeForSearch(text: String): String =
-    text.lowercase(turkish).replace('ı', 'i')
-
 // Harcama tüm filtrelere uyuyor mu? null filtre "uygulama" demektir.
+// Mağaza adı normalizeForSearch (data/SearchText.kt) ile karşılaştırılır: "MIGROS", "MİGROS", "migros" aynı sayılır.
 // from..to iki ucu da dahil: from <= date <= to.
 private fun matches(
     expense: Expense,

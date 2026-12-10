@@ -7,13 +7,16 @@
  *   yüzde hesabı, boş ay ve artık gün (29 Şubat); ayrıca geçen ayla karşılaştırma:
  *   kategori başına geçen ay tutarı, fark, "yeni" kategori, sadece geçen ay olan kategori,
  *   ocak-aralık yıl geçişi ve toplam fark.
+ *   HCI eklemeleri: changePercent (geçen aya göre yüzde değişim, geçen ay 0 ise null) ve
+ *   topChanges (en çok değişen n kategori; farkı 0 olanlar listeye girmez).
  *
  * Ne işe yarar:
  *   Hesap hatası bir ekranda "yanlış rakam" olarak görünür ve emülatörde fark etmesi zordur.
  *   Bu testler hesabı saniyeler içinde, telefon açmadan doğrular (birim testi: bilgisayarda çalışır).
  *
  * Kullandığı dosyalar:
- *   - main/.../ui/summary/MonthlySummary.kt -> test edilen fonksiyon (aynı pakette, import gerekmiyor)
+ *   - main/.../ui/summary/MonthlySummary.kt -> test edilen fonksiyonlar (buildMonthlySummary, changePercent,
+ *                                              topChanges; aynı pakette, import gerekmiyor)
  *   - main/.../data/model/Expense.kt, Category.kt -> test verisi
  *   - JUnit kütüphanesi -> @Test, assertEquals
  *
@@ -26,6 +29,7 @@ import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -202,5 +206,68 @@ class MonthlySummaryTest {
         assertEquals(-800L, summary.totalDifferenceInKurus)
         assertEquals(listOf(Category.FOOD), summary.categories.map { it.category })
         assertEquals(0, summary.categories.single().percent)
+    }
+
+    // ---------- HCI: changePercent ----------
+
+    @Test
+    fun `changePercent rounds the absolute change against previous`() {
+        // 3260 TL'den 2450 TL'ye: fark 810 TL; 810 / 2450 = %33,06 -> 33
+        assertEquals(33, changePercent(3260_00, 2450_00))
+    }
+
+    @Test
+    fun `changePercent is null when previous month is zero`() {
+        // Geçen ay 0 ise yüzde hesaplanamaz (sıfıra bölme); null = "yüzde gösterme".
+        assertNull(changePercent(100, 0))
+    }
+
+    // ---------- HCI: topChanges ----------
+
+    // Bu ay ve geçen ay tutarları verilen kategorilerden elle bir özet kurar.
+    private fun summaryOf(vararg rows: Triple<Category, Long, Long>) = MonthlySummary(
+        month = YearMonth.of(2026, 12),
+        totalInKurus = rows.sumOf { it.second },
+        categories = rows.map { (category, amount, previous) ->
+            CategoryTotal(category, amount, percent = 0, previousAmountInKurus = previous)
+        },
+        previousTotalInKurus = rows.sumOf { it.third },
+    )
+
+    private val changes = summaryOf(
+        Triple(Category.FOOD, 3260_00L, 2450_00L),     // +810 TL
+        Triple(Category.SHOPPING, 1000_00L, 1660_00L), // -660 TL
+        Triple(Category.TRANSPORT, 400_00L, 760_00L),  // -360 TL
+        Triple(Category.GROCERY, 1200_00L, 860_00L),   // +340 TL
+        Triple(Category.BILLS, 500_00L, 500_00L),      // 0
+    )
+
+    @Test
+    fun `topChanges sorts by absolute difference and takes n`() {
+        assertEquals(
+            listOf(Category.FOOD, Category.SHOPPING, Category.TRANSPORT),
+            topChanges(changes, 3).map { it.category },
+        )
+    }
+
+    @Test
+    fun `topChanges drops zero difference categories`() {
+        val all = topChanges(changes, 10).map { it.category }
+        assertEquals(listOf(Category.FOOD, Category.SHOPPING, Category.TRANSPORT, Category.GROCERY), all)
+        assertFalse(Category.BILLS in all)
+    }
+
+    @Test
+    fun `topChanges breaks ties by amount then enum order`() {
+        val tied = summaryOf(
+            Triple(Category.OTHER, 300L, 200L),     // +100, tutar 300
+            Triple(Category.HEALTH, 500L, 400L),    // +100, tutar 500
+            Triple(Category.GROCERY, 100L, 200L),   // -100, tutar 100
+            Triple(Category.FOOD, 100L, 0L),        // +100, tutar 100 (GROCERY ile eşit -> enum sırası)
+        )
+        assertEquals(
+            listOf(Category.HEALTH, Category.OTHER, Category.GROCERY, Category.FOOD),
+            topChanges(tied, 10).map { it.category },
+        )
     }
 }

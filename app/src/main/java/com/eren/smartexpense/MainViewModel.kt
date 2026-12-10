@@ -1,0 +1,110 @@
+/*
+ * MainViewModel.kt
+ * ------------------------------------------------------------
+ * Ne yapar:
+ *   MainActivity'nin (uygulama iskeleti: alt sekmeler, form, kamera akışı) ViewModel'i:
+ *     expenses         -> bütün harcamaların canlı listesi (null = veritabanı henüz cevap vermedi);
+ *                         düzenleme adresi harcamayı id'sine göre buradan bulur
+ *     recentCategories -> son 5 harcamanın kategorileri, tekrarsız (forma "son kullanılanlar" olarak gider)
+ *     settings         -> ayarlar (tutarları gizle, kamera tanıtımı görüldü mü, bekleyen fiş);
+ *                         null = ayar dosyası henüz okunmadı ("yükleniyor")
+ *     addExpense       -> yeni harcamayı kaydeder, Room'un verdiği id'yi döndürür ("GERİ AL" için)
+ *     updateExpense / deleteExpense / setCameraIntroSeen / setPendingReceipt -> ilgili depoya iletir
+ *
+ * Ne işe yarar:
+ *   Eskiden MainActivity bu işler için HomeViewModel'i kullanıyordu. Artık ana sayfa kendi ekranının
+ *   ViewModel'ini kendisi yönetiyor (HomeRoute); uygulama düzeyindeki işler (kaydet, düzenle, ayarlar)
+ *   burada toplandı. ViewModel olduğu için telefon döndürülünce kaybolmaz; kaydetme işi de ekran
+ *   kapansa bile yarıda kesilmez (viewModelScope).
+ *
+ * Kullandığı dosyalar:
+ *   - data/ExpenseRepository.kt            -> harcama akışı, ekle / güncelle / sil
+ *   - data/settings/SettingsRepository.kt  -> ayar akışı ve ayar değiştirme
+ *   - SmartExpenseApplication.kt / AppContainer.kt -> Factory, iki depoyu buradan alır
+ *
+ * Bu dosyayı kullananlar:
+ *   - MainActivity.kt -> viewModel(factory = MainViewModel.Factory) ile ister
+ *   - test/.../RecentCategoriesTest.kt -> recentCategories fonksiyonunun birim testi
+ */
+package com.eren.smartexpense
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.eren.smartexpense.data.ExpenseRepository
+import com.eren.smartexpense.data.model.Category
+import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.settings.AppSettings
+import com.eren.smartexpense.data.settings.SettingsRepository
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+// Son kullanılan kategoriler: listedeki ilk 5 harcama (liste en yeni üstte geldiği için "son 5"),
+// kategorileri, tekrarsız. distinct(): aynı kategori ikinci kez geçerse atar, ilk görülme sırası kalır.
+// Sınıfın dışında: Android'siz birim testiyle denenebilsin diye.
+fun recentCategories(expensesNewestFirst: List<Expense>): List<Category> =
+    expensesNewestFirst.take(5).map { it.category }.distinct()
+
+class MainViewModel(
+    private val expenseRepository: ExpenseRepository,
+    private val settingsRepository: SettingsRepository,
+) : ViewModel() {
+
+    // stateIn: akışı "her zaman bir şu anki değeri olan" StateFlow'a çevirir (HomeViewModel'deki gibi).
+    // Başlangıç null: "henüz bilmiyoruz". Düzenleme formu liste gelmeden boş açılmasın diye ayırt ediyoruz.
+    val expenses: StateFlow<List<Expense>?> = expenseRepository.expenses
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val recentCategories: StateFlow<List<Category>> = expenseRepository.expenses
+        .map { recentCategories(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    // Eagerly: ViewModel oluşur oluşmaz ayarları okumaya başla. "Fotoğraf çek"e basılınca
+    // cameraIntroSeen'in gerçek değeri hazır olsun (yoksa tanıtım bir kez fazladan görünebilirdi).
+    // Başlangıç null: "ayarları henüz bilmiyoruz". Varsayılan ayarla (AppSettings()) başlasaydık, tutarları gizlemiş
+    // bir kullanıcının tutarları açılışta bir an görünürdü. MainActivity null iken tutarları gizli sayar.
+    val settings: StateFlow<AppSettings?> = settingsRepository.settings
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    // suspend + async/await: kayıt işi viewModelScope'ta çalışır (ekran kapansa bile yarıda kalmaz),
+    // çağıran ise sonucu (yeni id'yi) bekleyip alır. async: sonuç döndüren bir coroutine başlatır;
+    // await(): o sonuç hazır olana kadar ekranı dondurmadan bekler.
+    suspend fun addExpense(expense: Expense): Long =
+        viewModelScope.async { expenseRepository.addExpense(expense) }.await()
+
+    fun updateExpense(expense: Expense) {
+        viewModelScope.launch { expenseRepository.updateExpense(expense) }
+    }
+
+    fun deleteExpense(expense: Expense) {
+        viewModelScope.launch { expenseRepository.deleteExpense(expense) }
+    }
+
+    fun setCameraIntroSeen() {
+        viewModelScope.launch { settingsRepository.setCameraIntroSeen() }
+    }
+
+    fun setPendingReceipt(uri: String?) {
+        viewModelScope.launch { settingsRepository.setPendingReceipt(uri) }
+    }
+
+    companion object {
+        // HomeViewModel.Factory ile aynı kalıp: iki depoyu AppContainer'dan alıp ViewModel'i kurar.
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val application = this[APPLICATION_KEY] as SmartExpenseApplication
+                MainViewModel(
+                    expenseRepository = application.container.expenseRepository,
+                    settingsRepository = application.container.settingsRepository,
+                )
+            }
+        }
+    }
+}

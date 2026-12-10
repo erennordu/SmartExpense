@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_expenses.xml (Türkçe)
+    ============================================================
+    Ne yapar:
+      Harcamalar ekranının (HCI ekran 4) yeni yazılarını tutar: arama, filtre çipleri, gün başlıkları,
+      satır menüsü, "Sonuç yok".
+
+    Ne işe yarar:
+      Kullanıcıya görünen yazılar koda gömülmez. Gün başlıkları burada normal yazılır; ekran
+      onları uygulama diliyle BÜYÜK harfe çevirir (BUGÜN · 25 KASIM).
+      Silme bildirimi ("X silindi", "GERİ AL") strings_app.xml'deki snackbar_deleted ve snackbar_undo'dan gelir.
+
+    Kullandığı dosyalar:
+      - Hiçbiri.
+
+    Bu dosyayı kullananlar:
+      - ui/expenses/ExpensesScreen.kt -> bütün yazılar
+      - values-en/strings_expenses.xml -> İngilizce karşılıkları (aynı name'ler)
+-->
+<resources>
+    <!-- Başlıktaki arama ikonu, arama kutusu ve kapatma düğmesi -->
+    <string name="expenses_search_description">Ara</string>
+    <string name="expenses_search_hint">Mağaza ya da not ara</string>
+    <string name="expenses_search_close">Aramayı kapat</string>
+
+    <!-- Filtre çiplerinden ilki: hiçbir kategoriyle sınırlama -->
+    <string name="expenses_filter_all">Tümü</string>
+
+    <!-- Gün başlıkları: %1$s = "25 Kasım" gibi gün ve ay. Ekran bunları büyük harfe çevirir. -->
+    <string name="expenses_day_today">Bugün · %1$s</string>
+    <string name="expenses_day_yesterday">Dün · %1$s</string>
+
+    <!-- Satırın ikinci satırı: fişten okunduysa. %1$s = kategori adı -->
+    <string name="expenses_row_subtitle_receipt">%1$s · ✨ fişten</string>
+
+    <!-- ⋮ düğmesinin ekran okuyucu adı (%1$s = mağaza) ve menü seçenekleri -->
+    <string name="expenses_row_menu_description">%1$s için seçenekler</string>
+    <string name="expenses_menu_edit">Düzenle</string>
+    <string name="expenses_menu_delete">Sil</string>
+
+    <!-- Süzme ya da arama hiçbir harcamayla eşleşmediğinde -->
+    <string name="expenses_no_results">Sonuç yok</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_assistant.xml (İngilizce)
+    ============================================================
+    Ne yapar:
+      values/strings_assistant.xml'deki metinlerin İngilizce karşılıkları (aynı name'ler).
+
+    Ne işe yarar:
+      Uygulama dili İngilizce olunca Android metinleri buradan alır. Açıklamalar Türkçe dosyada.
+
+    Bu dosyayı kullananlar:
+      - values/strings_assistant.xml ile aynı dosyalar.
+-->
+<resources>
+    <string name="assistant_title">Assistant</string>
+    <string name="assistant_subtitle">I calculate the numbers from your records</string>
+    <string name="assistant_next_question">Next question</string>
+    <string name="assistant_ai_marker_description">AI answer</string>
+</resources>

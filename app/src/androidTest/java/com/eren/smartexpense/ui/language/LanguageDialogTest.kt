@@ -22,14 +22,14 @@
  */
 package com.eren.smartexpense.ui.language
 
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.eren.smartexpense.R
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
 import org.junit.Assert.assertEquals
@@ -41,14 +41,19 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class LanguageDialogTest {
 
+    // Neden createAndroidComposeRule<ComponentActivity>() ve composeRule.activity: beklenen metinleri ekranı
+    // çizen Activity'den okuyoruz. Uygulama içi dil (ör. Türkçe) bu Activity'ye uygulanır; targetContext ise
+    // telefonun dilini (ör. İngilizce) kullanır. targetContext'ten okusaydık ekran "İptal" yazarken test
+    // "Cancel" arardı ve test, kod doğruyken kırmızı olurdu.
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
 
-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val systemText = context.getString(R.string.language_option_system)
-    private val turkishText = context.getString(R.string.language_option_turkish)
-    private val englishText = context.getString(R.string.language_option_english)
-    private val cancelText = context.getString(R.string.language_dialog_cancel)
+    // get(): her okunduğunda hesaplanır; Activity ancak test başlayınca hazır olduğu için alan olarak saklanamaz.
+    private val context get() = composeRule.activity
+    private val systemText get() = context.getString(R.string.language_option_system)
+    private val turkishText get() = context.getString(R.string.language_option_turkish)
+    private val englishText get() = context.getString(R.string.language_option_english)
+    private val cancelText get() = context.getString(R.string.language_dialog_cancel)
 
     @Test
     fun shows_three_options_with_current_selected() {
