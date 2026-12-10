@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_notification_settings.xml
+    Ne yapar: Menü > Bildirimler sayfasının ve hatırlatma bildiriminin gün sayısına göre değişen başlığının metinleri (Türkçe).
+    İngilizcesi values-en/strings_notification_settings.xml.
+    Kullanan: ui/notifications/NotificationSettingsScreen.kt, notifications/ReminderNotifications.kt
+    plurals: sayıya göre çoğul biçimi seçilen metin; Türkçede tek biçim yeter (other).
+-->
+<resources>
+    <!-- Bildirim izni yoksa üstte çıkan uyarı kartı -->
+    <string name="notif_permission_title">Bildirimler kapalı</string>
+    <string name="notif_permission_body">Hatırlatmaları görebilmek için uygulama bildirimlerine izin ver. Dokun, ayarlara gidelim.</string>
+
+    <string name="notif_reminders_title">Abonelik hatırlatmaları</string>
+    <string name="notif_reminders_subtitle">Yaklaşan ödemeler için günlük bildirim</string>
+
+    <string name="notif_time_title">Hatırlatma saati</string>
+    <string name="notif_time_dialog_title">Hatırlatma saati</string>
+
+    <string name="notif_days_title">Kaç gün önce</string>
+    <string name="notif_days_dialog_title">Kaç gün önce hatırlatılsın?</string>
+    <plurals name="notif_days_value">
+        <item quantity="other">%d gün önce</item>
+    </plurals>
+
+    <string name="notif_due_day_title">Ödeme günü de hatırlat</string>
+    <string name="notif_due_day_subtitle">Ödemenin çekildiği gün bir bildirim daha</string>
+
+    <string name="notif_dialog_ok">Tamam</string>
+    <string name="notif_dialog_cancel">Vazgeç</string>
+
+    <!-- Bildirim başlığı: %1$s = abonelik adı, %2$d = kalan gün -->
+    <plurals name="reminder_soon_title_days">
+        <item quantity="other">%1$s ödemesi %2$d gün sonra</item>
+    </plurals>
+</resources>

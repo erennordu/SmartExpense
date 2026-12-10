@@ -3,8 +3,8 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Günde bir kez arka planda çalışır (WorkManager): (1) vakti gelen abonelikleri harcama olarak ekler
- *   (chargeDue), (2) bugün/3 gün sonra ödenecekler için bildirim gösterir. scheduleDailyReminders
- *   bu işi her gün yerel saatle 10:00 civarına planlar.
+ *   (chargeDue), (2) kullanıcının seçtiği "kaç gün önce" (ve istenirse ödeme günü) kuralına uyanlar için bildirim
+ *   gösterir. scheduleDailyReminders bu işi her gün kullanıcının seçtiği yerel saate (varsayılan 10:00) planlar.
  *
  * Ne işe yarar:
  *   Uygulama hiç açılmasa da abonelikler zamanında eklensin ve kullanıcı haberdar olsun.
@@ -13,11 +13,12 @@
  *
  * Kullandığı dosyalar:
  *   - SmartExpenseApplication.kt / AppContainer.kt -> subscriptionRepository ve settingsRepository
- *   - data/subscriptions/UpcomingPayments.kt       -> paymentsToNotify (bugün ve 3 gün sonra olanlar)
+ *   - data/subscriptions/UpcomingPayments.kt       -> paymentsToNotify (seçilen güne uyanlar)
  *   - notifications/ReminderNotifications.kt       -> postReminder
  *
  * Bu dosyayı kullananlar:
- *   - SmartExpenseApplication.onCreate -> scheduleDailyReminders
+ *   - SmartExpenseApplication.onCreate -> scheduleDailyReminders (kayıtlı saatle, plan varsa dokunmaz)
+ *   - MainActivity (saat değişince)    -> scheduleDailyReminders(replaceExisting = true)
  *   - WorkManager                      -> doWork'ü çağırır
  *
  * Elle denemek için (emülatör): adb shell dumpsys jobscheduler | findstr smartexpense ile iş numarasını bulup
@@ -63,20 +64,25 @@ class SubscriptionReminderWorker(
         val prefs = applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         if (prefs.getString(KEY_LAST_NOTIFIED_DATE, null) == today.toString()) return Result.success()
 
+        // Ayarları oku. Hatırlatmalar kapalıysa hiçbir şey göstermeyiz ve "bugün yapıldı" da yazmayız:
+        // kullanıcı gün içinde tekrar açarsa aynı gün içindeki sonraki çalışmada bildirim yine çıkabilsin.
+        val settings = container.settingsRepository.settings.first()
+        if (!settings.remindersEnabled) return Result.success()
+
         // İzin yoksa göstermeyi atla ve "yapıldı" yazma: kullanıcı izni sonradan verirse sonraki çalışmada görür.
         if (!hasNotificationPermission(applicationContext)) return Result.success()
 
         val subscriptions = container.subscriptionRepository.subscriptions.first()
-        val amountsHidden = container.settingsRepository.settings.first().amountsHidden
-        for (payment in paymentsToNotify(subscriptions, today)) {
-            postReminder(applicationContext, payment, amountsHidden)
+        val toNotify = paymentsToNotify(subscriptions, today, settings.remindDaysBefore, settings.remindOnDueDay)
+        for (payment in toNotify) {
+            postReminder(applicationContext, payment, settings.amountsHidden)
         }
         prefs.edit().putString(KEY_LAST_NOTIFIED_DATE, today.toString()).apply()
         return Result.success()
     }
 }
 
-// Bir sonraki yerel saat 10:00'a kadar kaç dakika var? (10:00 geçtiyse yarın 10:00.)
+// Bir sonraki hour:minute'a (yerel saat) kaç dakika var? Saat geçtiyse ya da tam şu an ise yarına göre.
 internal fun minutesUntilNextReminder(now: LocalDateTime, hour: Int, minute: Int): Long {
     var next = now.toLocalDate().atTime(LocalTime.of(hour, minute))
     if (!next.isAfter(now)) next = next.plusDays(1)

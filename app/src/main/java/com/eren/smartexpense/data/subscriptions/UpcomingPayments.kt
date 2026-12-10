@@ -5,7 +5,7 @@
  *   Saf hesap (Android yok): bugünden itibaren her aboneliğin SIRADAKİ ödeme tarihini ve kaç gün kaldığını bulur.
  *     - nextPaymentDate     -> bu ayın ödeme günü bugün ya da sonraysa o gün, değilse gelecek ayınki
  *     - upcomingPayments    -> bitmemiş abonelikler, en yakından uzağa sıralı (ana sayfa kartı ilk 3'ünü gösterir)
- *     - paymentsToNotify    -> bugün bildirim gerekenler: ödeme bugün (0 gün) ya da 3 gün sonra
+ *     - paymentsToNotify    -> bugün bildirim gerekenler: ödemesine tam "daysBefore" gün kalanlar (+ istenirse ödeme günü olanlar)
  *
  * Ne işe yarar:
  *   Ana sayfadaki "Yaklaşan ödemeler" kartı ve günlük bildirim işi (Worker) aynı hesabı kullanır; hesap tek yerde,
@@ -24,9 +24,6 @@ import com.eren.smartexpense.data.model.Subscription
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
-
-// Ödemeden kaç gün önce hatırlatılsın.
-const val REMIND_DAYS_BEFORE = 3
 
 // Bir yaklaşan ödeme: hangi abonelik, hangi gün, bugünden kaç gün sonra (0 = bugün, 1 = yarın).
 data class UpcomingPayment(
@@ -52,5 +49,12 @@ fun upcomingPayments(subscriptions: List<Subscription>, today: LocalDate): List<
         }
         .sortedWith(compareBy<UpcomingPayment> { it.date }.thenBy { it.subscription.name.lowercase() })
 
-fun paymentsToNotify(subscriptions: List<Subscription>, today: LocalDate): List<UpcomingPayment> =
-    upcomingPayments(subscriptions, today).filter { it.daysLeft == 0 || it.daysLeft == REMIND_DAYS_BEFORE }
+// daysBefore: kullanıcının Bildirimler sayfasında seçtiği "kaç gün önce" (1, 2, 3, 5 ya da 7).
+// onDueDay: "Ödeme günü de hatırlat" açıksa ödemesi bugün olanlar (daysLeft == 0) da listeye girer.
+fun paymentsToNotify(
+    subscriptions: List<Subscription>,
+    today: LocalDate,
+    daysBefore: Int,
+    onDueDay: Boolean,
+): List<UpcomingPayment> =
+    upcomingPayments(subscriptions, today).filter { it.daysLeft == daysBefore || (onDueDay && it.daysLeft == 0) }
