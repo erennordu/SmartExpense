@@ -87,12 +87,19 @@ android {
     buildTypes {
         release {
             // optimization: R8 aracı kullanılmayan kodu siler, kalanı küçültüp hızlandırır.
-            // packageScope: bu işin hangi paketlere uygulanacağını sınırlar
-            // (Android Studio şablonundan geldi).
+            // Eskiden burada şablondan gelen packageScope (sadece androidx/kotlin/kotlinx paketlerini
+            // küçült) vardı. O yarım ayar R8'in Kotlin'in yazı (kotlin.text) sınıflarından birini başka
+            // pakete taşımasına yol açıyordu; üst sınıfı paket dışından görülemediği için release
+            // uygulaması açılır açılmaz IllegalAccessError ile çöküyordu. Artık bütün uygulama küçültülüyor.
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
+            // proguardFiles: R8'e verilen kural dosyaları. İlki Android'in hazır kuralları,
+            // ikincisi bizim app/proguard-rules.pro dosyamız (içinde neden gerektiği yazıyor).
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
     // Kodun hangi Java sürümüne göre derleneceği
