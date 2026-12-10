@@ -256,6 +256,7 @@ private fun HomeTopRow(
                     text = formatMonthYear(month),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface, // tasarımda ay yazısı parlak (onSurface), sönük değil
                 )
             }
         }
