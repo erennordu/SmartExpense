@@ -666,6 +666,8 @@ class MainActivity : AppCompatActivity() {
                                         ExpensesViewRequest.showSubscriptions = true
                                         navController.navigateToTab(Routes.EXPENSES)
                                     },
+                                    // Ana sayfadaki Borçlarım kartı ("Tümü ›" / "Borç ekle") -> Borçlarım sayfası.
+                                    onOpenDebts = { navController.navigate(Routes.DEBTS) },
                                 )
                             }
 

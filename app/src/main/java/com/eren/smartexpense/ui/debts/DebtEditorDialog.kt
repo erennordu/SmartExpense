@@ -122,7 +122,7 @@ fun DebtEditorDialog(
 
     // Doğrulama: DebtMath'teki saf fonksiyonlar hangi alanların hatalı olduğunu söyler.
     val errors: Set<DebtFieldError> = when {
-        isPurchase -> validatePurchase(name, amountText, countText, paidText, dayText)
+        isPurchase -> validatePurchase(name, amountText, countText, paidText, dayText, allowAllPaid = initial?.remainingInstallments == 0)
         isLoan -> validateLoan(name, amountText, remainingText, dayText, allowZeroRemaining = initial?.remainingInstallments == 0)
         else -> validateCard(name, dayText)
     }

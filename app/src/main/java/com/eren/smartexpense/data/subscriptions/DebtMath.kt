@@ -68,12 +68,14 @@ private fun parseInt(text: String): Int? = text.trim().toIntOrNull()
 private fun isValidDay(text: String): Boolean = parseInt(text) in 1..31
 
 // Taksitli alışveriş: ad dolu, toplam > 0, taksit sayısı 1..999, ödenen 0..sayı-1, gün 1..31.
+// allowAllPaid: taksitleri bitmiş bir alışverişi düzenlerken "ödenen = sayı" da kabul edilir (yoksa adı bile değişmezdi).
 fun validatePurchase(
     name: String,
     totalText: String,
     countText: String,
     paidText: String,
     dayText: String,
+    allowAllPaid: Boolean = false,
 ): Set<DebtFieldError> {
     val errors = mutableSetOf<DebtFieldError>()
     if (name.isBlank()) errors += DebtFieldError.NAME
@@ -82,7 +84,8 @@ fun validatePurchase(
     if (count == null || count !in 1..999) errors += DebtFieldError.INSTALLMENTS
     val paid = parseInt(paidText)
     // Taksit sayısı geçersizse "ödenen" için üst sınır bilinmez; yine de kendi başına negatif/boş olamaz.
-    if (paid == null || paid < 0 || (count != null && paid > count - 1)) errors += DebtFieldError.PAID
+    val maxPaid = if (count == null) null else if (allowAllPaid) count else count - 1
+    if (paid == null || paid < 0 || (maxPaid != null && paid > maxPaid)) errors += DebtFieldError.PAID
     if (!isValidDay(dayText)) errors += DebtFieldError.DAY
     return errors
 }

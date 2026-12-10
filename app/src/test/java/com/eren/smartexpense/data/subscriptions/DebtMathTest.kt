@@ -82,6 +82,13 @@ class DebtMathTest {
         assertTrue(validatePurchase("TV", "1000,00", "12", "0", "15").isEmpty())
     }
 
+    // Taksitleri bitmiş bir alışverişi düzenlerken "ödenen = toplam" kabul edilmeli (yoksa adı bile değiştirilemez).
+    @Test
+    fun validatePurchase_finishedEdit_allowsAllPaid() {
+        assertTrue(validatePurchase("TV", "1000,00", "12", "12", "15", allowAllPaid = true).isEmpty())
+        assertTrue(DebtFieldError.PAID in validatePurchase("TV", "1000,00", "12", "12", "15"))
+    }
+
     @Test
     fun validateLoan_zeroAmount() {
         assertTrue(DebtFieldError.AMOUNT in validateLoan("Kredi", "0", "9", "15"))
