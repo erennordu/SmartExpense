@@ -54,6 +54,8 @@
  */
 package com.eren.smartexpense.ui.ask
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -519,6 +521,20 @@ private fun CompareBars(answer: SpendingAnswer.Compare) {
     val currentLabel = barPeriodLabel(query.from, query.to)
     val previousLabel = barPeriodLabel(query.compareFrom, query.compareTo)
     val maxValue = maxOf(answer.amountInKurus, answer.compareAmountInKurus, 1L)
+    // Etiket sütununun genişliği: iki etiketten UZUN olanın ölçülen genişliği + 12dp boşluk (tasarımdaki gibi
+    // çubuk etiketin hemen ardından başlar). İki satır aynı genişliği alır, böylece çubuklar aynı noktadan başlar
+    // ve ortak ölçekte kalır. rememberTextMeasurer: yazıyı çizmeden önce kaç piksel tutacağını ölçer.
+    // En fazla 96dp: uzun tarih aralığı etiketi çubuğu ezmesin, iki satıra sarsın.
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.bodySmall
+    val density = LocalDensity.current
+    val labelWidth = with(density) {
+        val widest = maxOf(
+            measurer.measure(currentLabel, labelStyle).size.width,
+            measurer.measure(previousLabel, labelStyle).size.width,
+        )
+        (widest.toDp() + 12.dp).coerceIn(36.dp, 96.dp)
+    }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         BarRow(
             label = currentLabel,
@@ -529,7 +545,7 @@ private fun CompareBars(answer: SpendingAnswer.Compare) {
             maxValue = maxValue,
             color = query.category?.let { categoryColor(it) } ?: MaterialTheme.colorScheme.primary,
             hatched = false,
-            labelWidth = 80.dp,
+            labelWidth = labelWidth,
         )
         BarRow(
             label = previousLabel,
@@ -540,7 +556,7 @@ private fun CompareBars(answer: SpendingAnswer.Compare) {
             maxValue = maxValue,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             hatched = true,
-            labelWidth = 80.dp,
+            labelWidth = labelWidth,
         )
     }
 }
