@@ -9,6 +9,8 @@
  * Ne işe yarar:
  *   "Bu ay markete ne kadar harcadım?" cevabındaki sayıyı Claude değil bu dosya hesaplar; böylece
  *   para Long kuruş olarak, yuvarlama hatası olmadan ve veritabanındaki gerçek verilerle bulunur.
+ *   Her cevap ayrıca "basis" (dayanak) taşır: sayının hesaplandığı harcamaların listesi, en yeni önce.
+ *   Böylece ekran "Dayandığı harcamalar (N)" satırıyla cevabın hangi kayıtlardan çıktığını gösterebilir (kontrol edilebilirlik).
  *   Ekran sadece bu paketi okuyup cümleye çevirir. Düz bir fonksiyon olduğu için telefon olmadan test edilir.
  *
  * Kullandığı dosyalar:
@@ -21,6 +23,7 @@
  *   - ui/ask/AskViewModel.kt -> answerQuery ile cevabı hesaplatır
  *   - ui/ask/ChatMessage.kt  -> Answer balonu SpendingAnswer taşır
  *   - ui/ask/AnswerText.kt   -> cevabı cümleye çevirir
+ *   - ui/ask/AskScreen.kt    -> basis'ten "Dayandığı harcamalar" satırını ve alt sayfayı çizer
  *   - test/.../data/ask/SpendingAnswerTest.kt -> birim testleri
  */
 package com.eren.smartexpense.data.ask
@@ -35,7 +38,16 @@ import java.time.LocalDate
  * Kotlin "when" ile hepsini işlediğimizi derleyici denetleyebilir, unutulan tür derleme hatası verir.
  */
 sealed interface SpendingAnswer {
-    data class Total(val query: SpendingQuery, val amountInKurus: Long, val count: Int) : SpendingAnswer
+    // Sayının hesaplandığı harcamalar, en yeni önce. Unsupported'da boş. Her tür bunu kendi kurucusunda alır
+    // (override val): varsayılanı boş liste, böylece elle kurulan örneklerde (test) yazmak zorunda kalmayız.
+    val basis: List<Expense>
+
+    data class Total(
+        val query: SpendingQuery,
+        val amountInKurus: Long,
+        val count: Int,
+        override val basis: List<Expense> = emptyList(),
+    ) : SpendingAnswer
 
     data class Compare(
         val query: SpendingQuery,
@@ -43,20 +55,35 @@ sealed interface SpendingAnswer {
         val count: Int,
         val compareAmountInKurus: Long,
         val compareCount: Int,
+        override val basis: List<Expense> = emptyList(),
     ) : SpendingAnswer {
         // Artı: ilk dönemde fazla harcandı, eksi: az harcandı. Her okunduğunda hesaplanır.
         val differenceInKurus: Long get() = amountInKurus - compareAmountInKurus
     }
 
     // category null = filtreye uyan hiç harcama yok.
-    data class TopCategory(val query: SpendingQuery, val category: Category?, val amountInKurus: Long) : SpendingAnswer
+    data class TopCategory(
+        val query: SpendingQuery,
+        val category: Category?,
+        val amountInKurus: Long,
+        override val basis: List<Expense> = emptyList(),
+    ) : SpendingAnswer
 
     // expense null = filtreye uyan hiç harcama yok.
-    data class TopExpense(val query: SpendingQuery, val expense: Expense?) : SpendingAnswer
+    data class TopExpense(
+        val query: SpendingQuery,
+        val expense: Expense?,
+        override val basis: List<Expense> = emptyList(),
+    ) : SpendingAnswer
 
     // data object: bilgi taşımayan, tek örneği olan tür.
-    data object Unsupported : SpendingAnswer
+    data object Unsupported : SpendingAnswer {
+        override val basis: List<Expense> = emptyList()
+    }
 }
+
+// Dayanak listesi sırası: önce en yeni tarih, aynı günde en büyük id (en son eklenen) önce.
+private val newestFirst = compareByDescending<Expense> { it.date }.thenByDescending { it.id }
 
 /** Sorguyu harcama listesine uygular ve cevabı hesaplar. */
 fun answerQuery(query: SpendingQuery, expenses: List<Expense>): SpendingAnswer {
@@ -64,7 +91,7 @@ fun answerQuery(query: SpendingQuery, expenses: List<Expense>): SpendingAnswer {
     return when (query.type) {
         QueryType.TOTAL -> {
             val matched = expenses.filter { matches(it, query.category, query.store, query.from, query.to) }
-            SpendingAnswer.Total(query, matched.sumOf { it.amountInKurus }, matched.size)
+            SpendingAnswer.Total(query, matched.sumOf { it.amountInKurus }, matched.size, matched.sortedWith(newestFirst))
         }
 
         QueryType.COMPARE -> {
@@ -76,6 +103,8 @@ fun answerQuery(query: SpendingQuery, expenses: List<Expense>): SpendingAnswer {
                 query,
                 current.sumOf { it.amountInKurus }, current.size,
                 previous.sumOf { it.amountInKurus }, previous.size,
+                // İki dönem aralığı kesişirse aynı harcama iki kez listelenmesin: distinct.
+                (current + previous).distinct().sortedWith(newestFirst),
             )
         }
 
@@ -88,7 +117,8 @@ fun answerQuery(query: SpendingQuery, expenses: List<Expense>): SpendingAnswer {
             val top = totals.entries.sortedWith(
                 compareByDescending<Map.Entry<Category, Long>> { it.value }.thenBy { it.key.ordinal }
             ).firstOrNull()
-            SpendingAnswer.TopCategory(query, top?.key, top?.value ?: 0L)
+            // basis: kazanan kategori değil, filtreye uyan HER harcama (kategoriler karşılaştırılırken hepsi hesaba girdi).
+            SpendingAnswer.TopCategory(query, top?.key, top?.value ?: 0L, matched.sortedWith(newestFirst))
         }
 
         QueryType.TOP_EXPENSE -> {
@@ -97,7 +127,7 @@ fun answerQuery(query: SpendingQuery, expenses: List<Expense>): SpendingAnswer {
             val top = matched.maxWithOrNull(
                 compareBy<Expense> { it.amountInKurus }.thenBy { it.date }.thenBy { it.id }
             )
-            SpendingAnswer.TopExpense(query, top)
+            SpendingAnswer.TopExpense(query, top, matched.sortedWith(newestFirst))
         }
 
         QueryType.UNSUPPORTED -> SpendingAnswer.Unsupported

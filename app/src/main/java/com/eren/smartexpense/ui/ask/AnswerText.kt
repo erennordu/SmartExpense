@@ -7,6 +7,7 @@
  *     periodText       -> dönemi cümle başı için yazıya çevirir ("Aralık 2026 ayında", "Şimdiye kadar", "2 Aralık 2026 – 9 Aralık 2026 arasında")
  *     answerText       -> cevabın türüne göre cümleyi kurar (toplam, karşılaştırma, en çok kategori, en pahalı harcama);
  *                         tutarlar KALIN yazılır, karşılaştırmadaki fark artışta kırmızı / azalışta yeşil olur
+ *     barPeriodLabel   -> karşılaştırma çubuklarının etiketi (tam ay ise ay adı, değilse kısa aralık yazısı)
  *     emphasizeAmounts -> hazır cümlede verilen parçaları bulup kalın/renkli yapar (düz fonksiyon, birim testli)
  *
  * Ne işe yarar:
@@ -45,7 +46,9 @@ import com.eren.smartexpense.data.ask.SpendingAnswer
 import com.eren.smartexpense.data.ask.SpendingQuery
 import com.eren.smartexpense.ui.components.LocalAmountsHidden
 import com.eren.smartexpense.ui.components.maskedAmount
+import com.eren.smartexpense.ui.summary.analysisMonthName
 import com.eren.smartexpense.ui.theme.extraColors
+import com.eren.smartexpense.ui.util.appLocale
 import com.eren.smartexpense.ui.util.formatDifference
 import com.eren.smartexpense.ui.util.formatFullDate
 import com.eren.smartexpense.ui.util.formatMonthYear
@@ -100,6 +103,18 @@ private fun comparedPeriodText(period: PeriodText): String = when (period) {
             stringResource(R.string.ask_compare_period_range, formatFullDate(period.from), formatFullDate(period.to))
         period.from != null -> stringResource(R.string.ask_period_since, formatFullDate(period.from))
         else -> stringResource(R.string.ask_period_until, formatFullDate(period.to!!))
+    }
+}
+
+// Çubuk etiketi (karşılaştırma cevabının altındaki iki çubuk): tam bir ay ise ay adı (Analiz ekranındaki gibi,
+// "Kasım"), başka dönemde kısa aralık yazısı (comparedPeriodText: "2 Aralık 2026 – 9 Aralık 2026").
+@Composable
+fun barPeriodLabel(from: LocalDate?, to: LocalDate?): String {
+    val period = describePeriod(from, to)
+    return if (period is PeriodText.Month) {
+        analysisMonthName(period.month, short = false, locale = appLocale())
+    } else {
+        comparedPeriodText(period)
     }
 }
 

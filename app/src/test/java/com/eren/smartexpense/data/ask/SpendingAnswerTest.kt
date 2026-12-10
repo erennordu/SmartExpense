@@ -171,4 +171,80 @@ class SpendingAnswerTest {
         ) as SpendingAnswer.TopExpense
         assertEquals(newer, answer.expense)
     }
+
+    // ---- basis: sayının hesaplandığı harcamalar (en yeni önce) ----
+
+    @Test
+    fun `total basis holds only matching expenses newest first`() {
+        val old = expense(100, LocalDate.of(2026, 12, 2))
+        val recent = expense(200, LocalDate.of(2026, 12, 20))
+        val outside = expense(400, LocalDate.of(2026, 11, 20))
+        val answer = answerQuery(
+            SpendingQuery(QueryType.TOTAL, from = dec1, to = dec31),
+            listOf(old, outside, recent),
+        ) as SpendingAnswer.Total
+        assertEquals(listOf(recent, old), answer.basis)
+    }
+
+    @Test
+    fun `same day expenses are ordered by newest id first`() {
+        val first = expense(100, dec1)
+        val second = expense(200, dec1)
+        val answer = answerQuery(SpendingQuery(QueryType.TOTAL), listOf(first, second)) as SpendingAnswer.Total
+        assertEquals(listOf(second, first), answer.basis)
+    }
+
+    @Test
+    fun `total basis is empty when nothing matches`() {
+        val answer = answerQuery(SpendingQuery(QueryType.TOTAL, from = dec1, to = dec31), emptyList())
+        assertEquals(emptyList<Expense>(), (answer as SpendingAnswer.Total).basis)
+    }
+
+    @Test
+    fun `compare basis holds both periods newest first`() {
+        val nov = expense(300, LocalDate.of(2026, 11, 10))
+        val dec = expense(500, LocalDate.of(2026, 12, 10))
+        val other = expense(900, LocalDate.of(2026, 10, 10))
+        val query = SpendingQuery(
+            QueryType.COMPARE,
+            from = dec1, to = dec31,
+            compareFrom = LocalDate.of(2026, 11, 1), compareTo = LocalDate.of(2026, 11, 30),
+        )
+        val answer = answerQuery(query, listOf(nov, other, dec)) as SpendingAnswer.Compare
+        assertEquals(listOf(dec, nov), answer.basis)
+    }
+
+    @Test
+    fun `top category basis holds every filtered expense not only the winner`() {
+        val food = expense(100, LocalDate.of(2026, 12, 3), Category.FOOD)
+        val grocery = expense(900, LocalDate.of(2026, 12, 5), Category.GROCERY)
+        val outside = expense(50, LocalDate.of(2026, 11, 5), Category.FOOD)
+        val answer = answerQuery(
+            SpendingQuery(QueryType.TOP_CATEGORY, from = dec1, to = dec31),
+            listOf(food, grocery, outside),
+        ) as SpendingAnswer.TopCategory
+        assertEquals(listOf(grocery, food), answer.basis)
+    }
+
+    @Test
+    fun `top expense basis holds every filtered expense`() {
+        val small = expense(100, LocalDate.of(2026, 12, 3))
+        val big = expense(900, LocalDate.of(2026, 12, 5))
+        val answer = answerQuery(
+            SpendingQuery(QueryType.TOP_EXPENSE, from = dec1, to = dec31),
+            listOf(small, big),
+        ) as SpendingAnswer.TopExpense
+        assertEquals(listOf(big, small), answer.basis)
+    }
+
+    @Test
+    fun `top expense basis is empty when nothing matches`() {
+        val answer = answerQuery(SpendingQuery(QueryType.TOP_EXPENSE), emptyList()) as SpendingAnswer.TopExpense
+        assertEquals(emptyList<Expense>(), answer.basis)
+    }
+
+    @Test
+    fun `unsupported has no basis`() {
+        assertEquals(emptyList<Expense>(), SpendingAnswer.Unsupported.basis)
+    }
 }
