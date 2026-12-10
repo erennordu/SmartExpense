@@ -33,7 +33,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 // Parametreler (hepsi "olunca MainActivity'ye haber ver" callback'leri):
 //   onOpenAnalysis      -> "Analiz ›"           onOpenExpenses -> "Tümü ›"
-//   onOpenSettings      -> dişli (dil penceresi)  onEditExpense  -> son harcamaya dokunuldu (id'si ile)
+//   onOpenSettings      -> dişli (Ayarlar penceresi)  onEditExpense  -> son harcamaya dokunuldu (id'si ile)
 //   onScanReceipt       -> "İlk fişini tara" (boş durum)   onAddManually -> "Elle ekle"
 //   onReadPendingReceipt -> "Okunmayı bekleyen fiş · Şimdi oku"
 //   onHowItWorks        -> boş durumdaki "Nasıl çalışır?" bağlantısı (MainActivity kamera tanıtımını açar)

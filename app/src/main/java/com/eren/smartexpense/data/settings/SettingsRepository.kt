@@ -27,7 +27,8 @@
  *   - MainViewModel.kt         -> settings akışını yayınlar; setCameraIntroSeen / setPendingReceipt /
  *                                 setThemeMode çağırır
  *   - MainActivity.kt          -> MainViewModel.settings üzerinden okur: amountsHidden (LocalAmountsHidden),
- *                                 cameraIntroSeen (tanıtım gösterilsin mi), pendingReceiptUri (bekleyen fişi oku)
+ *                                 cameraIntroSeen (tanıtım gösterilsin mi), pendingReceiptUri (bekleyen fişi oku),
+ *                                 themeMode (darkTheme'i ve sistem çubuklarının stilini belirler)
  */
 package com.eren.smartexpense.data.settings
 

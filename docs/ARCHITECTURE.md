@@ -152,8 +152,8 @@ SmartExpense/
         │   ├─ values-en/                 aynı dosyaların İngilizcesi (aynı name'ler)
         │   ├─ drawable/                  ic_photo_camera, ic_photo_library (+ uygulama simgesi)
         │   └─ xml/                       file_paths.xml (kamera), locales_config.xml (diller)
-        ├─ test/                          birim testleri (bilgisayarda, hızlı): 23 sınıf
-        └─ androidTest/                   cihaz testleri (emülatörde): 10 sınıf
+        ├─ test/                          birim testleri (bilgisayarda, hızlı): 24 sınıf
+        └─ androidTest/                   cihaz testleri (emülatörde): 12 sınıf
 ```
 
 **Metin dosyaları:** Metinler ekran ekran ayrıldı; böylece iki kişi (ya da iki ajan) aynı dosyayı aynı anda değiştirmez.
@@ -189,7 +189,7 @@ Birden fazla ekranın kullandığı küçük parçalar `ui/components/` klasör�
 | `AndroidManifest.xml` | Uygulamayı Android'e tanıtır: Application sınıfı, açılış Activity'si, `INTERNET` izni, kamera için `FileProvider`, dil listesi (`localeConfig`) | `SmartExpenseApplication`, `MainActivity`, `file_paths.xml`, `locales_config.xml` | Android sistemi |
 | `SmartExpenseApplication.kt` | Uygulama başlarken, her ekrandan önce oluşur ve `AppContainer`'ı kurar | `AppContainer` | Manifest; ViewModel Factory'leri (`APPLICATION_KEY` ile) |
 | `AppContainer.kt` | Tek kopyası olması gereken her şeyi `by lazy` ile bir kez oluşturur: `database`, `expenseRepository`, `settingsRepository`, `receiptScanner`, `imageLoader`, `questionParser` | `ExpenseDatabase`, iki Repository, `ClaudeReceiptScanner`, `ClaudeQuestionParser`, `ImageLoader`, `BuildConfig` | Bütün ViewModel Factory'leri |
-| `MainActivity.kt` | **İskelet.** Bkz. aşağıdaki liste | `MainViewModel`, `ReceiptScanViewModel`, 5 Route, `CameraIntroScreen`, `ScanErrorSheet`, `LanguageDialog`, `AmountText`, `AppSnackbar`, tema | Manifest |
+| `MainActivity.kt` | **İskelet.** Bkz. aşağıdaki liste | `MainViewModel`, `ReceiptScanViewModel`, 5 Route, `CameraIntroScreen`, `ScanErrorSheet`, `SettingsDialog`, `ThemeDialog`, `LanguageDialog`, `AmountText`, `AppSnackbar`, tema | Manifest |
 | `MainViewModel.kt` | Uygulama düzeyindeki işler. Bkz. aşağıdaki liste | `ExpenseRepository`, `SettingsRepository` | `MainActivity`, `RecentCategoriesTest` |
 
 **`MainActivity.kt` ne yapar:**
@@ -225,6 +225,7 @@ Birden fazla ekranın kullandığı küçük parçalar `ui/components/` klasör�
 - `amountsHidden`: tutarlar gizli mi.
 - `cameraIntroSeen`: kamera tanıtımı görüldü mü.
 - `pendingReceiptUri`: "Sonra oku" denen fişin adresi.
+- `themeMode`: kullanıcının tema seçimi (Telefonun ayarı / Açık / Koyu); `MainActivity` bundan `darkTheme`'i hesaplar.
 
 Hepsi tek bir `Flow<AppSettings>` olarak akar.
 
@@ -426,7 +427,7 @@ Anahtar boşsa `NoApiKey` hatası çıkar; uygulama çökmez.
 | Durum | Nerede | Neden orada |
 |---|---|---|
 | Harcamalar (asıl kaynak) | Room (`smart_expense.db`, `expenses` tablosu) | Uygulama kapanınca da kalmalı |
-| Bütçe, tutarlar gizli mi, kamera tanıtımı görüldü mü, bekleyen fiş | DataStore (`SettingsRepository`) | Tek değerler; kalıcı olmalı, tablo gerekmez |
+| Bütçe, tutarlar gizli mi, kamera tanıtımı görüldü mü, bekleyen fiş, tema seçimi | DataStore (`SettingsRepository`) | Tek değerler; kalıcı olmalı, tablo gerekmez |
 | Ekrana hazır ana sayfa paketi | `HomeViewModel.uiState` | Harcama + ayar + bugünden hesaplanır |
 | Seçili analiz ayı | `SummaryViewModel` | Döndürmede kalmalı |
 | Sohbet balonları | `AskViewModel` | Döndürmede kalmalı; uygulama kapanınca silinmesi sorun değil |
@@ -497,8 +498,8 @@ Addaki `-` işaretleri Gradle'da `.` olur.
 
 | Tür | Sayı | Nerede çalışır |
 |---|---|---|
-| Birim testleri (`src/test`) | **194 test, 23 sınıf** | Bilgisayarda, saniyeler içinde |
-| Cihaz testleri (`src/androidTest`) | **80 test, 10 sınıf** | Emülatörde (Room, Compose ekranları, migration) |
+| Birim testleri (`src/test`) | **210 test, 24 sınıf** | Bilgisayarda, saniyeler içinde |
+| Cihaz testleri (`src/androidTest`) | **104 test, 12 sınıf** | Emülatörde (Room, Compose ekranları, migration) |
 
 Son durum (10 Aralık 2026): hepsi geçiyor, `lintDebug` 0 hata.
 

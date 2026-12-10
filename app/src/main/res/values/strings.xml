@@ -25,8 +25,10 @@
       - ui/summary/SummaryScreen.kt       -> summary_previous_month_description / summary_next_month_description (ay okları)
       - ui/ask/AskScreen.kt, AskViewModel.kt, AnswerText.kt -> ask_... (asistan ekranı, hata mesajı, cevap cümleleri)
       - ui/language/LanguageDialog.kt     -> language_dialog_title, language_option_... (dil adları), language_dialog_cancel
-      - ui/settings/SettingsDialog.kt     -> settings_dialog_title, settings_dialog_close (Ayarlar penceresi)
-      - ui/settings/ThemeDialog.kt        -> theme_dialog_title, theme_option_... (Görünüm penceresi)
+      - ui/settings/SettingsDialog.kt     -> settings_dialog_title, settings_dialog_close (Ayarlar penceresi);
+                                             language_dialog_title (Dil satırının başlığı)
+      - ui/settings/ThemeDialog.kt        -> theme_dialog_title, theme_option_... (Görünüm penceresi);
+                                             language_dialog_cancel (İptal butonu, Dil penceresiyle ortak)
       - HCI ekranlarının kendi metinleri ayrı dosyalarda: strings_app.xml, strings_home.xml, strings_expenses.xml,
         strings_analysis.xml, strings_assistant.xml, strings_form.xml, strings_states.xml
 
@@ -116,7 +118,7 @@
     <string name="ask_answer_unsupported">Bu tür soruları henüz cevaplayamıyorum. Harcama tutarlarıyla ilgili sorabilirsin.</string>
     <string name="ask_difference_up">%1$s ↑</string>
     <string name="ask_difference_down">%1$s ↓</string>
-    <!-- Dil penceresi (ana sayfadaki dişli açar) -->
+    <!-- Dil penceresi (Ayarlar penceresindeki Dil satırı açar) -->
     <string name="language_dialog_title">Dil</string>
     <string name="language_option_system">Telefonun dili</string>
     <!-- Dil adları her zaman kendi dilinde yazılır; arayüz dili değişse de aynı kalır, çevrilmez. -->

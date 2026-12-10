@@ -19,7 +19,7 @@
  *   - material3 kütüphanesi -> AlertDialog, TextButton
  *
  * Bu dosyayı kullananlar:
- *   - (Task 3'te) MainActivity.kt -> ana sayfadaki dişliye basılınca bu pencereyi gösterir
+ *   - MainActivity.kt -> ana sayfadaki dişliye basılınca bu pencereyi gösterir
  *   - androidTest/.../SettingsDialogTest.kt -> pencereyi cihazda dener
  *
  * Akış: dişli -> SettingsDialog -> "Dil" satırı -> onOpenLanguage -> LanguageDialog açılır

@@ -17,7 +17,7 @@
  *   - material3 kütüphanesi        -> AlertDialog, RadioButton, TextButton
  *
  * Bu dosyayı kullananlar:
- *   - (Task 3'te) MainActivity.kt -> Ayarlar penceresindeki Görünüm satırına basılınca gösterir
+ *   - MainActivity.kt -> Ayarlar penceresindeki Görünüm satırına basılınca gösterir
  *   - androidTest/.../ThemeDialogTest.kt -> pencereyi cihazda dener
  *
  * Akış: MainActivity current'ı ayarlardan okur -> ThemeDialog(current, ...) çizilir
@@ -45,9 +45,9 @@ import com.eren.smartexpense.R
 import com.eren.smartexpense.data.settings.ThemeMode
 
 // Seçeneğin ekranda görünen adının string kaynağı. internal: SettingsDialog'un Görünüm satırı da kullanır.
-@StringRes
 // Not: LanguageOption.labelRes() ile aynı ada sahip ama alıcı (receiver) türü farklı (ThemeMode / LanguageOption);
 // Kotlin hangisinin çağrıldığını alıcıya bakarak seçtiği için ikisi birlikte var olabilir.
+@StringRes
 internal fun ThemeMode.labelRes(): Int = when (this) {
     ThemeMode.SYSTEM -> R.string.theme_option_system
     ThemeMode.LIGHT -> R.string.theme_option_light

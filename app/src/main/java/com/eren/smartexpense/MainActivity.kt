@@ -9,7 +9,8 @@
  *     - NavHost: adresleri (route) birbirine bağlar. Sekmeler: home, expenses, analysis, ask.
  *       Diğerleri: add_expense (yeni harcama formu), edit_expense/{expenseId} (düzenleme formu),
  *       camera_intro (kamera ilk kez açılmadan önceki tanıtım)
- *     - "Fiş tara"nın açtığı 3 seçenekli alt menü (Fotoğraf çek / Galeriden seç / Elle gir), dil penceresi,
+ *     - "Fiş tara"nın açtığı 3 seçenekli alt menü (Fotoğraf çek / Galeriden seç / Elle gir), Ayarlar penceresi
+ *       (Dil ve Görünüm pencerelerine açılan kapı),
  *       fiş okunamayınca formun üstünde açılan hata sayfası (ScanErrorSheet)
  *
  * Ne işe yarar:
@@ -47,7 +48,10 @@
  *   - navigation-compose kütüphanesi    -> NavHost, composable, rememberNavController, navArgument, currentBackStackEntryAsState
  *   - material-icons-core kütüphanesi   -> menüdeki "Elle gir" ikonu (Icons.Default.Edit)
  *   - res/drawable/ic_photo_camera.xml, ic_photo_library.xml -> menüdeki kamera ve galeri ikonları
- *   - ui/language/LanguageDialog.kt + LanguageOption.kt -> ana sayfadaki dişlinin (ayarlar) açtığı dil penceresi;
+ *   - ui/settings/SettingsDialog.kt     -> ana sayfadaki dişlinin açtığı Ayarlar penceresi (Dil ve Görünüm satırları)
+ *   - ui/settings/ThemeDialog.kt        -> Ayarlar'daki Görünüm satırının açtığı tema penceresi (Telefonun ayarı / Açık / Koyu)
+ *   - data/settings/ThemeMode.kt        -> tema seçeneği; isDark(sistemKoyuMu) seçimi tek true/false'a çevirir (darkTheme)
+ *   - ui/language/LanguageDialog.kt + LanguageOption.kt -> Ayarlar'daki Dil satırının açtığı dil penceresi;
  *                                          seçilen seçeneğin tag'i AppCompatDelegate.setApplicationLocales'e verilir
  *   - appcompat kütüphanesi             -> AppCompatActivity (taban sınıf), AppCompatDelegate (dili değiştirir / okur)
  *   - res/values/strings.xml            -> add_menu_camera / add_menu_gallery / add_menu_manual (menü yazıları),
@@ -97,10 +101,10 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -174,10 +178,10 @@ import com.eren.smartexpense.ui.home.HomeRoute
 import com.eren.smartexpense.ui.language.LanguageDialog
 import com.eren.smartexpense.ui.language.languageOptionFromTags
 import com.eren.smartexpense.ui.scan.ReceiptScanState
-import com.eren.smartexpense.ui.settings.SettingsDialog
-import com.eren.smartexpense.ui.settings.ThemeDialog
 import com.eren.smartexpense.ui.scan.ReceiptScanViewModel
 import com.eren.smartexpense.ui.scan.ScanErrorKind
+import com.eren.smartexpense.ui.settings.SettingsDialog
+import com.eren.smartexpense.ui.settings.ThemeDialog
 import com.eren.smartexpense.ui.states.CameraIntroScreen
 import com.eren.smartexpense.ui.states.ScanErrorSheet
 import com.eren.smartexpense.ui.summary.AnalysisRoute
@@ -346,9 +350,13 @@ class MainActivity : AppCompatActivity() {
                         android.graphics.Color.TRANSPARENT,
                         android.graphics.Color.TRANSPARENT,
                     ) { darkTheme },
+                    // Gezinme çubuğunda saydam yerine enableEdgeToEdge'in kendi varsayılan yarı saydam perdesi
+                    // (scrim) kullanılıyor: Android 8-9'da (API 26-28) 3 düğmeli gezinmenin ikonları, arkadaki
+                    // içerikle karışıp okunmaz olmasın diye bu perdeye ihtiyaç duyar. Android 10 ve üstü
+                    // kontrastı kendisi sağladığı için orada bu renklerin etkisi yok.
                     navigationBarStyle = SystemBarStyle.auto(
-                        android.graphics.Color.TRANSPARENT,
-                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.argb(0xE6, 0xFF, 0xFF, 0xFF),
+                        android.graphics.Color.argb(0x80, 0x1B, 0x1B, 0x1B),
                     ) { darkTheme },
                 )
                 onDispose {}
@@ -756,7 +764,7 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
 
-                        // Dil penceresi (ana sayfadaki dişli açar). Seçili olan, AppCompat'in o an kayıtlı uygulama dilinden okunur:
+                        // Dil penceresi (Ayarlar penceresindeki Dil satırı açar). Seçili olan, AppCompat'in o an kayıtlı uygulama dilinden okunur:
                         // getApplicationLocales() dil listesini verir (boşsa "telefonun dilini izle"),
                         // toLanguageTags() onu "tr-TR" gibi yazıya çevirir, languageOptionFromTags seçeneğe.
                         if (showLanguageDialog) {

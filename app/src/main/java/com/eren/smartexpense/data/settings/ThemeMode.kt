@@ -19,6 +19,8 @@
  *   - data/settings/SettingsRepository.kt -> AppSettings.themeMode alanı; kaydı themeModeFromStored ile okur,
  *                                            mode.name olarak yazar
  *   - MainViewModel.kt                    -> setThemeMode(mode) ile seçimi depoya iletir
+ *   - MainActivity.kt                     -> isDark ile darkTheme'i hesaplar (tema ve sistem çubukları buna uyar)
+ *   - ui/settings/ThemeDialog.kt, SettingsDialog.kt -> labelRes ile seçeneğin adını ekranda gösterir
  *   - test/.../ThemeModeTest.kt           -> iki fonksiyonu kontrol eder
  */
 package com.eren.smartexpense.data.settings

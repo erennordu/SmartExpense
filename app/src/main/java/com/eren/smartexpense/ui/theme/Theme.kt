@@ -3,7 +3,8 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   SmartExpenseTheme adında bir "kap" tanımlar. İçine konan her ekran bu temanın renklerini ve
- *   yazı stillerini kullanır. Telefon koyu moddaysa koyu, değilse açık HCI renkleri seçilir.
+ *   yazı stillerini kullanır. darkTheme true ise koyu, false ise açık HCI renkleri seçilir. MainActivity
+ *   darkTheme'i kullanıcının seçiminden (Telefonun ayarı / Açık / Koyu) hesaplayıp verir.
  *   Ayrıca ExtraColors'u tanımlar: Material'ın renk şemasında karşılığı olmayan renk görevleri
  *   (ikinci yazı, artış/azalış, uyarı, yapay zekâ). Ekranlar bunlara MaterialTheme.extraColors ile ulaşır.
  *
@@ -19,7 +20,7 @@
  *   - ui/theme/Type.kt  -> Typography (yazı stilleri)
  *
  * Bu dosyayı kullananlar:
- *   - MainActivity.kt                   -> bütün uygulamayı SmartExpenseTheme { } içine alıyor
+ *   - MainActivity.kt                   -> bütün uygulamayı SmartExpenseTheme(darkTheme) { } içine alıyor
  *   - MaterialTheme.extraColors ile (text2 soluk yazı, up/down artış-azalış, warn uyarı, ai yapay zekâ renkleri):
  *       ui/components/ChangeChip.kt, ui/home/HomeScreen.kt, ui/expenses/ExpensesScreen.kt,
  *       ui/summary/SummaryScreen.kt, ui/ask/AskScreen.kt, ui/ask/AnswerText.kt,
