@@ -30,6 +30,12 @@
  */
 package com.eren.smartexpense
 
+import android.content.ContentResolver
+import android.net.Uri
+import com.eren.smartexpense.data.export.writeExpensesCsv
+import com.eren.smartexpense.data.settings.AccentColor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -110,6 +116,58 @@ class MainViewModel(
     // Tema penceresinde seçilen modu kaydeder; settings akışı yeni değeri yayınlayınca arayüz yenilenir.
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { settingsRepository.setThemeMode(mode) }
+    }
+
+    // --- Menü > Ayarlar ve Bildirimler sayfalarının ayarları. Hepsi DataStore'a yazar; settings akışı
+    // yeni değeri yayınlayınca tema, hatırlatma işi ve sayfalar kendiliğinden güncellenir.
+    fun setAccentColor(accent: AccentColor) {
+        viewModelScope.launch { settingsRepository.setAccentColor(accent) }
+    }
+
+    fun setMonthlyBudget(kurus: Long?) {
+        viewModelScope.launch { settingsRepository.setMonthlyBudget(kurus) }
+    }
+
+    fun setAmountsHidden(hidden: Boolean) {
+        viewModelScope.launch { settingsRepository.setAmountsHidden(hidden) }
+    }
+
+    fun setRemindersEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setRemindersEnabled(enabled) }
+    }
+
+    fun setReminderTime(hour: Int, minute: Int) {
+        viewModelScope.launch { settingsRepository.setReminderTime(hour, minute) }
+    }
+
+    fun setRemindDaysBefore(days: Int) {
+        viewModelScope.launch { settingsRepository.setRemindDaysBefore(days) }
+    }
+
+    fun setRemindOnDueDay(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setRemindOnDueDay(enabled) }
+    }
+
+    fun setOnboardingSeen(seen: Boolean) {
+        viewModelScope.launch { settingsRepository.setOnboardingSeen(seen) }
+    }
+
+    // Harcamaları kullanıcının seçtiği dosyaya (uri) CSV olarak yazar. Dosya işi Dispatchers.IO'da yapılır
+    // (ekranı dondurmasın). first(): akıştaki şu anki listeyi bir kez alır. Yazma hatası (dosya silindi,
+    // depolama dolu) uygulamayı çökertmesin diye yakalanır.
+    fun exportCsv(resolver: ContentResolver, uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val expenses = expenseRepository.expenses.first()
+            runCatching { writeExpensesCsv(resolver, uri, expenses) }
+        }
+    }
+
+    // Ayarlar > Tüm verileri sil (onaydan sonra): harcamalar ve abonelikler silinir, ayarlar kalır.
+    fun deleteAllData() {
+        viewModelScope.launch {
+            subscriptionRepository.deleteAll()
+            expenseRepository.deleteAll()
+        }
     }
 
     companion object {

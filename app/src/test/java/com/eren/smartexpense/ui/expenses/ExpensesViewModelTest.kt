@@ -55,6 +55,9 @@ private class FakeExpenseDao(initial: List<Expense>) : ExpenseDao {
     override suspend fun delete(expense: Expense) {
         rows.value = rows.value.filter { it.id != expense.id }
     }
+    override suspend fun deleteAll() {
+        rows.value = emptyList()
+    }
     override suspend fun update(expense: Expense) {
         rows.value = rows.value.map { if (it.id == expense.id) expense else it }
     }

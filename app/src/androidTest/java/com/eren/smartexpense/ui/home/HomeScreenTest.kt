@@ -131,7 +131,7 @@ class HomeScreenTest {
                         uiState = uiState,
                         onOpenAnalysis = {},
                         onOpenExpenses = {},
-                        onOpenSettings = {},
+                        onOpenMenu = {},
                         onEditExpense = onEditExpense,
                         onScanReceipt = {},
                         onAddManually = {},

@@ -34,7 +34,7 @@ import com.eren.smartexpense.ui.subscriptions.rememberAskNotificationPermissionO
 
 // Parametreler (hepsi "olunca MainActivity'ye haber ver" callback'leri):
 //   onOpenAnalysis      -> "Analiz ›"           onOpenExpenses -> "Tümü ›"
-//   onOpenSettings      -> dişli (Ayarlar penceresi)  onEditExpense  -> son harcamaya dokunuldu (id'si ile)
+//   onOpenMenu      -> ☰ (sağdan açılan menü)  onEditExpense  -> son harcamaya dokunuldu (id'si ile)
 //   onScanReceipt       -> "İlk fişini tara" (boş durum)   onAddManually -> "Elle ekle"
 //   onReadPendingReceipt -> "Okunmayı bekleyen fiş · Şimdi oku"
 //   onHowItWorks        -> boş durumdaki "Nasıl çalışır?" bağlantısı (MainActivity kamera tanıtımını açar)
@@ -42,7 +42,7 @@ import com.eren.smartexpense.ui.subscriptions.rememberAskNotificationPermissionO
 fun HomeRoute(
     onOpenAnalysis: () -> Unit,
     onOpenExpenses: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenMenu: () -> Unit,
     onEditExpense: (Long) -> Unit,
     onScanReceipt: () -> Unit,
     onAddManually: () -> Unit,
@@ -75,7 +75,7 @@ fun HomeRoute(
         uiState = uiState,
         onOpenAnalysis = onOpenAnalysis,
         onOpenExpenses = onOpenExpenses,
-        onOpenSettings = onOpenSettings,
+        onOpenMenu = onOpenMenu,
         onEditExpense = onEditExpense,
         onScanReceipt = onScanReceipt,
         onAddManually = onAddManually,

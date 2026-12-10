@@ -77,17 +77,24 @@ class SubscriptionReminderWorker(
 }
 
 // Bir sonraki yerel saat 10:00'a kadar kaç dakika var? (10:00 geçtiyse yarın 10:00.)
-private fun minutesUntilNextReminder(now: LocalDateTime = LocalDateTime.now()): Long {
-    var next = now.toLocalDate().atTime(LocalTime.of(REMINDER_HOUR, 0))
+internal fun minutesUntilNextReminder(now: LocalDateTime, hour: Int, minute: Int): Long {
+    var next = now.toLocalDate().atTime(LocalTime.of(hour, minute))
     if (!next.isAfter(now)) next = next.plusDays(1)
     return Duration.between(now, next).toMinutes()
 }
 
 // KEEP: aynı adlı iş zaten planlıysa dokunma (her açılışta çağırsak da tek plan kalır, saati kaymaz).
-fun scheduleDailyReminders(context: Context) {
+// hour/minute: kullanıcının Bildirimler sayfasında seçtiği saat. replaceExisting = true: saat değişti, eski planı
+// silip yeni saate göre kur (CANCEL_AND_REENQUEUE); false: plan zaten varsa dokunma (KEEP).
+fun scheduleDailyReminders(
+    context: Context,
+    hour: Int = REMINDER_HOUR,
+    minute: Int = 0,
+    replaceExisting: Boolean = false,
+) {
     val request = PeriodicWorkRequestBuilder<SubscriptionReminderWorker>(24, TimeUnit.HOURS)
-        .setInitialDelay(minutesUntilNextReminder(), TimeUnit.MINUTES)
+        .setInitialDelay(minutesUntilNextReminder(LocalDateTime.now(), hour, minute), TimeUnit.MINUTES)
         .build()
-    WorkManager.getInstance(context)
-        .enqueueUniquePeriodicWork(UNIQUE_WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+    val policy = if (replaceExisting) ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE else ExistingPeriodicWorkPolicy.KEEP
+    WorkManager.getInstance(context).enqueueUniquePeriodicWork(UNIQUE_WORK_NAME, policy, request)
 }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_menu.xml: sağdan açılan menünün (ui/menu/AppMenuDrawer.kt) ve menüden açılan sayfaların
+    ortak yazıları (ui/components/SubPageScaffold.kt).
+-->
+<resources>
+    <string name="menu_settings">Ayarlar</string>
+    <string name="menu_notifications">Bildirimler</string>
+    <string name="menu_about">Hakkında</string>
+    <string name="menu_onboarding">Tanıtımı tekrar göster</string>
+    <!-- %1$s = sürüm adı, ör. 1.0 -->
+    <string name="menu_version">Sürüm %1$s</string>
+    <string name="subpage_back">Geri</string>
+</resources>

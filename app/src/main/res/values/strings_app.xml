@@ -18,7 +18,7 @@
                                               snackbar_undo
       - ui/components/AmountText.kt        -> amount_hidden, amount_hidden_description
       - ui/components/ChangeChip.kt        -> change_percent_template
-      - ui/home/HomeScreen.kt              -> settings_description (dişli)
+      - ui/home/HomeScreen.kt              -> menu_description (☰ menü simgesi)
       - ui/expenses/ExpensesScreen.kt      -> nav_expenses (başlık), scan_fab, expenses_placeholder_empty_title /
                                               _message (hiç harcama yokken)
       - ui/expenses/ExpensesRoute.kt       -> snackbar_deleted, snackbar_undo ("… silindi · GERİ AL")
@@ -45,8 +45,8 @@
     <string name="snackbar_deleted">%1$s silindi</string>
     <string name="snackbar_undo">GERİ AL</string>
 
-    <!-- Ayarlar (dişli) butonunun ekran okuyucudaki adı -->
-    <string name="settings_description">Ayarlar</string>
+    <!-- ☰ menü simgesinin ekran okuyucudaki adı -->
+    <string name="menu_description">Menüyü aç</string>
 
     <!-- Tutarlar gizliyken her tutarın yerine yazılan metin; ekran okuyucu bunun yerine açıklamayı okur -->
     <string name="amount_hidden" translatable="false">•••• ₺</string>

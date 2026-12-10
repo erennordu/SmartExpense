@@ -48,8 +48,11 @@
  *   - navigation-compose kütüphanesi    -> NavHost, composable, rememberNavController, navArgument, currentBackStackEntryAsState
  *   - material-icons-core kütüphanesi   -> menüdeki "Elle gir" ikonu (Icons.Default.Edit)
  *   - res/drawable/ic_photo_camera.xml, ic_photo_library.xml -> menüdeki kamera ve galeri ikonları
- *   - ui/settings/SettingsDialog.kt     -> ana sayfadaki dişlinin açtığı Ayarlar penceresi (Dil ve Görünüm satırları)
- *   - ui/settings/ThemeDialog.kt        -> Ayarlar'daki Görünüm satırının açtığı tema penceresi (Telefonun ayarı / Açık / Koyu)
+ *   - ui/menu/AppMenuDrawer.kt          -> ana sayfadaki ☰'nin açtığı, sağdan kayan menü (Ayarlar, Bildirimler, Hakkında, Tanıtım)
+ *   - ui/settings/SettingsScreen.kt     -> Menü > Ayarlar sayfası (tema, vurgu rengi, dil, bütçe, dışa aktar, tümünü sil)
+ *   - ui/notifications/NotificationSettingsScreen.kt -> Menü > Bildirimler (hatırlatma saati, kaç gün önce)
+ *   - ui/about/AboutScreen.kt, LicensesScreen.kt -> Menü > Hakkında ve lisanslar
+ *   - ui/onboarding/OnboardingScreen.kt -> ilk açılış tanıtımı (onboardingSeen false ise uygulamanın yerine çizilir)
  *   - data/settings/ThemeMode.kt        -> tema seçeneği; isDark(sistemKoyuMu) seçimi tek true/false'a çevirir (darkTheme)
  *   - ui/language/LanguageDialog.kt + LanguageOption.kt -> Ayarlar'daki Dil satırının açtığı dil penceresi;
  *                                          seçilen seçeneğin tag'i AppCompatDelegate.setApplicationLocales'e verilir
@@ -84,7 +87,8 @@
  * Düzenleme: harcamaya dokun -> navigate("edit_expense/5") -> NavHost id'yi (5) adresten okur -> mainViewModel.expenses
  *            listesinden o harcamayı bulur -> ExpenseFormRoute(existing = harcama) dolu açılır
  *            -> "Kaydet" -> mainViewModel.updateExpense() -> popBackStack() -> snackbar "Migros güncellendi" (GERİ AL yok)
- * Ayarlar:   ana sayfadaki dişli -> onOpenSettings -> SettingsDialog -> "Dil" (LanguageDialog) ya da "Görünüm" (ThemeDialog)
+ * Menü:      ana sayfadaki ☰ -> onOpenMenu -> drawerState.open() -> menü satırı -> navigate(Routes.SETTINGS / ...)
+ * Ayarlar:   SettingsScreen -> Tema (ThemeDialog) / Vurgu rengi / Dil (LanguageDialog) -> mainViewModel.set...
  * Dil:       LanguageDialog -> seçim -> AppCompatDelegate.setApplicationLocales -> Activity yeniden kurulur
  * Tema:      ThemeDialog -> seçim -> mainViewModel.setThemeMode -> DataStore'a yazılır -> settings akışı güncellenir
  *            -> darkTheme yeniden hesaplanır -> SmartExpenseTheme(darkTheme) ve sistem çubukları (DisposableEffect) buna uyar
@@ -95,6 +99,20 @@ package com.eren.smartexpense
 // import: başka bir yerde yazılmış kodu bu dosyada kullanabilmek için çağırır.
 // android.* ve androidx.* ile başlayanlar Google'ın hazır kodları,
 // com.eren.smartexpense.* ile başlayanlar bizim kendi dosyalarımız.
+import com.eren.smartexpense.ui.settings.SettingsScreen
+import com.eren.smartexpense.ui.onboarding.OnboardingScreen
+import com.eren.smartexpense.ui.notifications.NotificationSettingsScreen
+import com.eren.smartexpense.ui.menu.AppMenuItem
+import com.eren.smartexpense.ui.menu.AppMenuDrawer
+import com.eren.smartexpense.ui.about.LicensesScreen
+import com.eren.smartexpense.ui.about.AboutScreen
+import com.eren.smartexpense.notifications.scheduleDailyReminders
+import com.eren.smartexpense.data.settings.AppSettings
+import com.eren.smartexpense.data.settings.AccentColor
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.material3.DrawerValue
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -178,13 +196,10 @@ import com.eren.smartexpense.ui.components.showUndo
 import com.eren.smartexpense.ui.expenses.ExpensesRoute
 import com.eren.smartexpense.ui.expenses.ExpensesViewRequest
 import com.eren.smartexpense.ui.home.HomeRoute
-import com.eren.smartexpense.ui.language.LanguageDialog
 import com.eren.smartexpense.ui.language.languageOptionFromTags
 import com.eren.smartexpense.ui.scan.ReceiptScanState
 import com.eren.smartexpense.ui.scan.ReceiptScanViewModel
 import com.eren.smartexpense.ui.scan.ScanErrorKind
-import com.eren.smartexpense.ui.settings.SettingsDialog
-import com.eren.smartexpense.ui.settings.ThemeDialog
 import com.eren.smartexpense.ui.states.CameraIntroScreen
 import com.eren.smartexpense.ui.states.ScanErrorSheet
 import com.eren.smartexpense.ui.summary.AnalysisRoute
@@ -209,6 +224,13 @@ private object Routes {
     // Sekme olmayan adresler (alt çubuk bunlarda görünmez)
     const val ADD_EXPENSE = "add_expense"   // harcama ekleme formu
     const val CAMERA_INTRO = "camera_intro" // kamera tanıtımı (bir kez)
+
+    // ☰ menüden açılan sayfalar (sağdan kayarak gelir, geri tuşuyla kapanır)
+    const val SETTINGS = "settings"                           // Ayarlar
+    const val NOTIFICATION_SETTINGS = "notification_settings" // Bildirim ayarları
+    const val ABOUT = "about"                                 // Hakkında
+    const val LICENSES = "licenses"                           // Hakkında > Açık kaynak lisansları
+    const val ONBOARDING = "onboarding"                       // "Tanıtımı tekrar göster"
 
     // Düzenleme adresi bir PARAMETRE taşıyor: hangi harcamanın düzenleneceği (id'si).
     // Web adreslerine benziyor: "edit_expense/5" -> 5 numaralı harcamayı düzenle.
@@ -412,10 +434,9 @@ class MainActivity : AppCompatActivity() {
             // Düzenleme (güncelleme) buraya hiç dokunmaz: sadece yeni eklemede vurgu var.
             var highlightedExpenseId by remember { mutableStateOf<Long?>(null) }
 
-            // Ayarlar, Dil ve Görünüm pencereleri açık mı? rememberSaveable: ekran döndürülünce kaybolmasın.
-            var showSettingsDialog by rememberSaveable { mutableStateOf(false) }
-            var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
-            var showThemeDialog by rememberSaveable { mutableStateOf(false) }
+            // ☰ menünün (sağdan açılan çekmece) açık/kapalı durumu. open()/close() animasyonla açar/kapatır;
+            // suspend oldukları için scope.launch içinde çağrılır.
+            val drawerState = rememberDrawerState(DrawerValue.Closed)
 
             // Şu an okunan bekleyen fişin adresi (yoksa null). rememberSaveable + String: ekran döndürülünce ya da
             // kamera dönüşünde Activity yeniden kurulunca da hatırlansın (Uri doğrudan saklanamaz, yazısı saklanır).
@@ -553,7 +574,8 @@ class MainActivity : AppCompatActivity() {
             }
 
             // Uygulamanın renklerini ve yazı tiplerini içindeki her şeye uygular.
-            SmartExpenseTheme(darkTheme = darkTheme) {
+            // accent: Ayarlar'da seçilen vurgu rengi; ayarlar henüz okunmadıysa bugünkü renk (BLUE).
+            SmartExpenseTheme(darkTheme = darkTheme, accent = settings?.accentColor ?: AccentColor.BLUE) {
                 // CompositionLocalProvider: içindeki her ekran bu iki değeri .current ile okuyabilir.
                 //   LocalAmountsHidden -> ayarlardaki "tutarları gizle" (göz ikonu); değişince bütün tutarlar yeniden çizilir.
                 //                         Ayarlar henüz okunmadıysa (null) GİZLİ sayılır: gizlemiş kullanıcının tutarları
@@ -571,6 +593,25 @@ class MainActivity : AppCompatActivity() {
                     // bildirimi butonun üstüne koyduğu için bildirimi alt çubuk yuvasına, gezinme çubuğunun üstüne koyuyoruz:
                     // Scaffold butonu her zaman bottomBar'ın üstüne yerleştirir, böylece buton bildirimle birlikte yukarı kalkar.
                     // Tek bir Scaffold bütün adreslerin dışında: alt çubuk ekran değişirken titreşmeden yerinde kalır.
+                    // İlk açılış tanıtımı: hiç görülmediyse uygulamanın yerine tanıtım çizilir. Ayarlar okunana kadar
+                    // (settings == null) açılış ekranı (splash) ekranda kaldığı için ana sayfa bir an görünüp kaybolmaz.
+                    if (settings?.onboardingSeen == false) {
+                        OnboardingScreen(onFinish = { mainViewModel.setOnboardingSeen(true) })
+                        return@CompositionLocalProvider
+                    }
+                    // Menü seçimi: önce menüyü kapat, sonra sayfayı aç (sayfa sağdan kayarak gelir).
+                    val onMenuSelect: (AppMenuItem) -> Unit = { item ->
+                        scope.launch { drawerState.close() }
+                        navController.navigate(
+                            when (item) {
+                                AppMenuItem.SETTINGS -> Routes.SETTINGS
+                                AppMenuItem.NOTIFICATIONS -> Routes.NOTIFICATION_SETTINGS
+                                AppMenuItem.ABOUT -> Routes.ABOUT
+                                AppMenuItem.ONBOARDING -> Routes.ONBOARDING
+                            },
+                        ) { launchSingleTop = true }
+                    }
+                    AppMenuDrawer(drawerState = drawerState, onSelect = onMenuSelect) {
                     Scaffold(
                         containerColor = MaterialTheme.colorScheme.background,
                         bottomBar = {
@@ -610,7 +651,7 @@ class MainActivity : AppCompatActivity() {
                                 HomeRoute(
                                     onOpenAnalysis = { navController.navigateToTab(Routes.ANALYSIS) },
                                     onOpenExpenses = { navController.navigateToTab(Routes.EXPENSES) },
-                                    onOpenSettings = { showSettingsDialog = true },
+                                    onOpenMenu = { scope.launch { drawerState.open() } },
                                     onEditExpense = openEdit,
                                     onScanReceipt = takePhoto,
                                     onAddManually = openManualForm,
@@ -780,67 +821,82 @@ class MainActivity : AppCompatActivity() {
                                     )
                                 }
                             }
-                        }
 
-                        // Dil penceresi (Ayarlar penceresindeki Dil satırı açar). Seçili olan, AppCompat'in o an kayıtlı uygulama dilinden okunur:
-                        // getApplicationLocales() dil listesini verir (boşsa "telefonun dilini izle"),
-                        // toLanguageTags() onu "tr-TR" gibi yazıya çevirir, languageOptionFromTags seçeneğe.
-                        if (showLanguageDialog) {
-                            val currentLanguage = languageOptionFromTags(
-                                AppCompatDelegate.getApplicationLocales().toLanguageTags(),
-                            )
-                            LanguageDialog(
-                                current = currentLanguage,
-                                onSelect = { option ->
-                                    showLanguageDialog = false
-                                    // Zaten seçili olana dokunulduysa hiçbir şey değiştirme.
-                                    if (option != currentLanguage) {
-                                        // setApplicationLocales: uygulamanın dilini değiştirir ve Activity'yi
-                                        // yeniden kurar (ekran yeni dille baştan çizilir; bu beklenen davranış).
-                                        // LocaleListCompat.forLanguageTags(""): boş liste = telefonun dilini izle.
-                                        AppCompatDelegate.setApplicationLocales(
-                                            LocaleListCompat.forLanguageTags(option.tag),
-                                        )
-                                    }
-                                },
-                                onDismiss = { showLanguageDialog = false },
-                            )
-                        }
-
-                        // Ayarlar penceresi (dişli açar): iki satır var, Dil ve Görünüm. Bir satıra basınca Ayarlar
-                        // kapanır, ilgili pencere (LanguageDialog ya da ThemeDialog) açılır.
-                        if (showSettingsDialog) {
-                            SettingsDialog(
-                                currentLanguage = languageOptionFromTags(
-                                    AppCompatDelegate.getApplicationLocales().toLanguageTags(),
-                                ),
-                                currentTheme = settings?.themeMode ?: ThemeMode.SYSTEM,
-                                onOpenLanguage = {
-                                    showSettingsDialog = false
-                                    showLanguageDialog = true
-                                },
-                                onOpenTheme = {
-                                    showSettingsDialog = false
-                                    showThemeDialog = true
-                                },
-                                onDismiss = { showSettingsDialog = false },
-                            )
-                        }
-
-                        // Görünüm (tema) penceresi: Telefonun ayarı / Açık / Koyu.
-                        if (showThemeDialog) {
-                            val currentTheme = settings?.themeMode ?: ThemeMode.SYSTEM
-                            ThemeDialog(
-                                current = currentTheme,
-                                onSelect = { mode ->
-                                    showThemeDialog = false
-                                    // Zaten seçili olana dokunulduysa kaydetme; sadece pencere kapanır.
-                                    if (mode != currentTheme) {
-                                        mainViewModel.setThemeMode(mode)
-                                    }
-                                },
-                                onDismiss = { showThemeDialog = false },
-                            )
+                            // ---------- ☰ menüden açılan sayfalar ----------
+                            // Hepsi sağdan kayarak gelir (slideInHorizontally { it }: ekran genişliği kadar sağdan),
+                            // geri dönünce sağa kayarak gider. Alt çubuk ve "Fiş tara" bu adreslerde görünmez.
+                            composable(
+                                Routes.SETTINGS,
+                                enterTransition = { slideInHorizontally { it } },
+                                popExitTransition = { slideOutHorizontally { it } },
+                            ) {
+                                val current = settings ?: AppSettings()
+                                SettingsScreen(
+                                    settings = current,
+                                    currentLanguage = languageOptionFromTags(
+                                        AppCompatDelegate.getApplicationLocales().toLanguageTags(),
+                                    ),
+                                    onBack = { navController.popIfOn(Routes.SETTINGS) },
+                                    onPickTheme = { mode -> if (mode != current.themeMode) mainViewModel.setThemeMode(mode) },
+                                    onPickAccent = mainViewModel::setAccentColor,
+                                    onPickLanguage = { option ->
+                                        // setApplicationLocales: uygulamanın dilini değiştirir ve Activity'yi yeniden kurar.
+                                        // NavHost'un geçmişi saklandığı için kullanıcı yine Ayarlar sayfasına döner.
+                                        // forLanguageTags(""): boş liste = telefonun dilini izle.
+                                        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(option.tag))
+                                    },
+                                    onSaveBudget = mainViewModel::setMonthlyBudget,
+                                    onSetAmountsHidden = mainViewModel::setAmountsHidden,
+                                    onExportCsv = { uri -> mainViewModel.exportCsv(context.contentResolver, uri) },
+                                    onDeleteAllData = mainViewModel::deleteAllData,
+                                    onShowOnboarding = { navController.navigate(Routes.ONBOARDING) { launchSingleTop = true } },
+                                )
+                            }
+                            composable(
+                                Routes.NOTIFICATION_SETTINGS,
+                                enterTransition = { slideInHorizontally { it } },
+                                popExitTransition = { slideOutHorizontally { it } },
+                            ) {
+                                NotificationSettingsScreen(
+                                    settings = settings ?: AppSettings(),
+                                    onBack = { navController.popIfOn(Routes.NOTIFICATION_SETTINGS) },
+                                    onSetEnabled = mainViewModel::setRemindersEnabled,
+                                    onSetTime = { hour, minute ->
+                                        mainViewModel.setReminderTime(hour, minute)
+                                        // Günlük hatırlatma işini yeni saate göre yeniden kur.
+                                        scheduleDailyReminders(context, hour, minute, replaceExisting = true)
+                                    },
+                                    onSetDaysBefore = mainViewModel::setRemindDaysBefore,
+                                    onSetOnDueDay = mainViewModel::setRemindOnDueDay,
+                                )
+                            }
+                            composable(
+                                Routes.ABOUT,
+                                enterTransition = { slideInHorizontally { it } },
+                                popExitTransition = { slideOutHorizontally { it } },
+                            ) {
+                                AboutScreen(
+                                    onBack = { navController.popIfOn(Routes.ABOUT) },
+                                    onOpenLicenses = { navController.navigate(Routes.LICENSES) { launchSingleTop = true } },
+                                )
+                            }
+                            composable(
+                                Routes.LICENSES,
+                                enterTransition = { slideInHorizontally { it } },
+                                popExitTransition = { slideOutHorizontally { it } },
+                            ) {
+                                LicensesScreen(onBack = { navController.popIfOn(Routes.LICENSES) })
+                            }
+                            composable(
+                                Routes.ONBOARDING,
+                                enterTransition = { slideInHorizontally { it } },
+                                popExitTransition = { slideOutHorizontally { it } },
+                            ) {
+                                OnboardingScreen(onFinish = {
+                                    mainViewModel.setOnboardingSeen(true)
+                                    navController.popIfOn(Routes.ONBOARDING)
+                                })
+                            }
                         }
 
                         // ModalBottomSheet: ekranın altından kayarak açılan menü. Dışına dokunulunca
@@ -879,6 +935,7 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                     }
+                    } // AppMenuDrawer
                 }
             }
         }
