@@ -107,6 +107,9 @@ fun ExpensesScreen(
     onAddManually: () -> Unit,
     modifier: Modifier = Modifier,
     today: LocalDate = LocalDate.now(),
+    // Vurgulanacak (yeni kaydedilen) harcamanın id'si; null = hiçbiri. ExpensesRoute'tan bağlandı;
+    // satırı renkle işaretleme bu ekranın kendi görevinde yapılacak, şimdilik kullanılmıyor.
+    highlightedExpenseId: Long? = null,
 ) {
     // rememberSaveable: ekran döndürülünce ya da süreç kapatılıp açılınca değer korunur (remember korumaz).
     // Kategoriyi enum yerine adıyla (String?) saklıyoruz: Bundle'a doğrudan yazılabilen basit bir tür.

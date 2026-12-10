@@ -35,6 +35,7 @@
  *   - data/model/Category.kt -> kategori tipi
  *   - ui/util/Formatters.kt  -> parseAmountToKurus ("50,25" -> 5025), formatAmountForInput (4590 -> "45,90"),
  *                               formatFullDate (tarih kartındaki yazı)
+ *   - receiptImageUri (Uri?) -> fişin fotoğrafı; banner küçük resmi bunu kullanır (ExpenseFormRoute iletir)
  *   - ui/scan/ReceiptScanState.kt -> fiş okuma durumu (Idle/Loading/Success/Error); scanState parametresi
  *   - data/receipt/ScannedReceipt.kt -> Success içindeki değerler ve güven bilgisi (uncertainFields, uncertaintyNote)
  *   - ui/theme/Type.kt, Theme.kt -> AmountTextStyle (eşit genişlikli rakamlar), SmartExpenseTheme
@@ -50,6 +51,7 @@
  */
 package com.eren.smartexpense.ui.addexpense
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -155,6 +157,9 @@ fun AddExpenseScreen(
     recentCategories: List<Category> = emptyList(),
     // "Vazgeç" ve üstteki geri okuna basılınca çağrılır. Varsayılan: hiçbir şey yapma (testler/önizleme için).
     onCancel: () -> Unit = {},
+    // Okunan fişin fotoğrafının adresi (yoksa null). MainActivity -> ExpenseFormRoute -> buraya kadar bağlandı;
+    // fişi kontrol et bannerındaki küçük resim bu adresten çizilecek (o iş bu ekranın kendi görevinde, şimdilik kullanılmıyor).
+    receiptImageUri: Uri? = null,
 ) {
     // Ekranın kendi hafızası: kullanıcı her harf yazdığında bu değişkenler güncellenir.
     // mutableStateOf(...): değeri değişince Compose'a "yeniden çiz" diye haber veren bir kutu.

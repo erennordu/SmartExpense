@@ -81,4 +81,5 @@
     <string name="home_empty_scan">📷 İlk fişini tara</string>
     <string name="home_empty_manual">✍️ Elle ekle</string>
     <string name="home_empty_footer">🔒 Fiş fotoğrafı yalnızca okumak için gönderilir.</string>
+    <string name="home_empty_how_it_works">Nasıl çalışır?</string>
 </resources>
