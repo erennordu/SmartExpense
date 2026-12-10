@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_skip">Atla</string>
+    <string name="onboarding_start">Başla</string>
+    <string name="onboarding_page1_title">Fişini çek, gerisini biz yapalım</string>
+    <string name="onboarding_page1_body">Mağaza, tutar ve tarih kendiliğinden dolar.</string>
+    <string name="onboarding_page2_title">Harcamaların kendiliğinden ayrılsın</string>
+    <string name="onboarding_page2_body">Kategorini ve bütçeni tek bakışta gör.</string>
+    <string name="onboarding_page3_title">Aboneliklerini unutma</string>
+    <string name="onboarding_page3_body">Ödemeden önce haber verelim.</string>
+    <string name="onboarding_page4_title">Sor, cevaplasın</string>
+    <string name="onboarding_page4_body">\"Bu ay markete ne kadar harcadım?\"</string>
+    <string name="onboarding_allow_notifications">Bildirimlere izin ver</string>
+    <string name="onboarding_notifications_on">✓ Bildirimler açık</string>
+    <string name="onboarding_card_store">Market</string>
+    <string name="onboarding_card_amount">₺125,50</string>
+    <string name="onboarding_card_date">11 Ara</string>
+    <string name="onboarding_card_food">Yemek</string>
+    <string name="onboarding_card_transport">Ulaşım</string>
+    <string name="onboarding_card_market">Market</string>
+    <string name="onboarding_card_reminder">Netflix · 3 gün sonra</string>
+    <string name="onboarding_card_reminder_amount">₺189,99</string>
+    <string name="onboarding_card_question">Bu ay markete ne kadar harcadım?</string>
+    <string name="onboarding_card_answer">Bu ay markete ₺1.240,00 harcadın.</string>
+    <string name="onboarding_page_indicator">Sayfa %1$d / %2$d</string>
+</resources>
