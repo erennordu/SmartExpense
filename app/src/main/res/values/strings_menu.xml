@@ -4,6 +4,7 @@
     ortak yazıları (ui/components/SubPageScaffold.kt).
 -->
 <resources>
+    <string name="menu_debts">Borçlarım</string>
     <string name="menu_settings">Ayarlar</string>
     <string name="menu_notifications">Bildirimler</string>
     <string name="menu_about">Hakkında</string>
