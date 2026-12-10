@@ -5,7 +5,7 @@
 -->
 <resources>
     <string name="reminder_channel_name">Payment reminders</string>
-    <string name="reminder_channel_description">Reminds you of upcoming subscription and installment payments.</string>
+    <string name="reminder_channel_description">Reminds you of upcoming subscription, debt and card statement payments.</string>
 
     <string name="reminder_soon_title">%1$s payment in 3 days</string>
     <string name="reminder_soon_text">%2$s will be charged on %1$s.</string>
@@ -14,4 +14,12 @@
     <string name="reminder_today_title">%1$s payment today</string>
     <string name="reminder_today_text">%1$s was added to your expenses.</string>
     <string name="reminder_today_text_hidden">Added to your expenses.</string>
+
+    <!-- Card statement: %1$s = card name, %2$d = days left. A statement is a debt, not an expense. -->
+    <plurals name="reminder_card_soon_title_days">
+        <item quantity="one">%1$s statement is due in %2$d day</item>
+        <item quantity="other">%1$s statement is due in %2$d days</item>
+    </plurals>
+    <string name="reminder_card_today_title">%1$s statement is due today</string>
+    <string name="reminder_card_text">Don\'t forget to pay.</string>
 </resources>

@@ -7,7 +7,7 @@
 -->
 <resources>
     <string name="reminder_channel_name">Ödeme hatırlatmaları</string>
-    <string name="reminder_channel_description">Yaklaşan abonelik ve taksit ödemelerini hatırlatır.</string>
+    <string name="reminder_channel_description">Yaklaşan abonelik, borç ve kart ekstresi ödemelerini hatırlatır.</string>
 
     <!-- 3 gün kala: %1$s = abonelik adı, %2$s = tarih (15 Aralık), %3$s = tutar -->
     <string name="reminder_soon_title">%1$s ödemesi 3 gün sonra</string>
@@ -18,4 +18,11 @@
     <string name="reminder_today_title">%1$s ödemesi bugün</string>
     <string name="reminder_today_text">%1$s harcamalarına eklendi.</string>
     <string name="reminder_today_text_hidden">Harcamalarına eklendi.</string>
+
+    <!-- Kart ekstresi: %1$s = kart adı, %2$d = kalan gün. Ekstre harcama değil borçtur; "eklendi" denmez. -->
+    <plurals name="reminder_card_soon_title_days">
+        <item quantity="other">%1$s ekstresinin son ödeme günü %2$d gün sonra</item>
+    </plurals>
+    <string name="reminder_card_today_title">%1$s ekstresinin son ödeme günü bugün</string>
+    <string name="reminder_card_text">Ödemeyi unutma.</string>
 </resources>

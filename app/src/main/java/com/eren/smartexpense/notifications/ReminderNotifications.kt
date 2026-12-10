@@ -5,6 +5,7 @@
  *   Ödeme hatırlatma bildirimlerinin her şeyini yapar:
  *     createReminderChannel      -> bildirim kanalını oluşturur
  *     hasNotificationPermission  -> bildirim izni var mı?
+ *     reminderTextIds            -> hangi ödeme türü için hangi metin kaynağı seçilecek (saf, test edilebilir)
  *     postReminder               -> tek bir yaklaşan ödeme için bildirimi kurar ve gösterir
  *
  * Ne işe yarar:
@@ -38,6 +39,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.eren.smartexpense.MainActivity
 import com.eren.smartexpense.R
+import com.eren.smartexpense.data.model.PaymentKind
 import com.eren.smartexpense.data.subscriptions.UpcomingPayment
 import com.eren.smartexpense.ui.util.formatAmount
 import com.eren.smartexpense.ui.util.formatDayMonth
@@ -67,32 +69,67 @@ fun hasNotificationPermission(context: Context): Boolean {
     return granted && NotificationManagerCompat.from(context).areNotificationsEnabled()
 }
 
+// Bildirimde hangi metin kaynaklarının hangi değerlerle kullanılacağı. Android'e (Context) bağlı değil,
+// o yüzden birim testiyle denenebilir; metni gerçekten kuran iş postReminder'da.
+//   titleRes/textRes : R.string.* ya da (titleIsPlural ise) R.plurals.* numarası
+//   titleQuantity    : plurals için "N gün" sayısı (doğru çoğul biçimi seçer)
+//   titleArgs/textArgs: metindeki %1$s, %2$d boşluklarını dolduran değerler
+data class ReminderText(
+    val titleRes: Int,
+    val titleIsPlural: Boolean,
+    val titleQuantity: Int,
+    val titleArgs: List<Any>,
+    val textRes: Int,
+    val textArgs: List<Any>,
+)
+
+// Kart ekstresi için ayrı metin: ekstre bir harcama değil, borç; bu yüzden asla "harcamalarına eklendi" denmez.
+// Diğer türler (abonelik, taksitli alışveriş, kredi) eski metinleri kullanır.
+// daysLeft == 0 -> "bugün"; diğer durum -> "N gün sonra". amountsHidden: tutar gizliyse metinde tutar yazılmaz.
+fun reminderTextIds(payment: UpcomingPayment, amountsHidden: Boolean): ReminderText {
+    val name = payment.subscription.name
+    val daysLeft = payment.daysLeft
+    val isCard = payment.subscription.kind == PaymentKind.CARD_STATEMENT
+    val date = formatDayMonth(payment.date)
+
+    if (isCard) {
+        return if (daysLeft == 0) {
+            ReminderText(R.string.reminder_card_today_title, false, 0, listOf(name), R.string.reminder_card_text, emptyList())
+        } else {
+            ReminderText(R.plurals.reminder_card_soon_title_days, true, daysLeft, listOf(name, daysLeft), R.string.reminder_card_text, emptyList())
+        }
+    }
+    if (daysLeft == 0) {
+        return if (amountsHidden) {
+            ReminderText(R.string.reminder_today_title, false, 0, listOf(name), R.string.reminder_today_text_hidden, emptyList())
+        } else {
+            ReminderText(R.string.reminder_today_title, false, 0, listOf(name), R.string.reminder_today_text, listOf(name))
+        }
+    }
+    return if (amountsHidden) {
+        ReminderText(R.plurals.reminder_soon_title_days, true, daysLeft, listOf(name, daysLeft), R.string.reminder_soon_text_hidden, listOf(date))
+    } else {
+        ReminderText(
+            R.plurals.reminder_soon_title_days, true, daysLeft, listOf(name, daysLeft),
+            R.string.reminder_soon_text, listOf(date, formatAmount(payment.subscription.amountInKurus)),
+        )
+    }
+}
+
 // amountsHidden: göz ikonuyla tutarlar gizliyse bildirimde de tutar yazılmaz (kilit ekranında görünür).
-// daysLeft == 0 -> "bugün" bildirimi; diğer durum -> "N gün sonra" bildirimi (N = kullanıcının seçtiği gün sayısı).
+// Hangi metnin seçileceğine reminderTextIds karar verir; burada sadece gerçek metne çevrilir.
 fun postReminder(context: Context, payment: UpcomingPayment, amountsHidden: Boolean) {
     if (!hasNotificationPermission(context)) return
     createReminderChannel(context)
 
-    val name = payment.subscription.name
-    val title: String
-    val text: String
-    if (payment.daysLeft == 0) {
-        title = context.getString(R.string.reminder_today_title, name)
-        text = if (amountsHidden) {
-            context.getString(R.string.reminder_today_text_hidden)
-        } else {
-            context.getString(R.string.reminder_today_text, name)
-        }
+    val ids = reminderTextIds(payment, amountsHidden)
+    // plurals: sayıya göre doğru çoğul biçimi seçen kaynak ("1 day" / "3 days"). Türkçede biçim aynıdır.
+    val title = if (ids.titleIsPlural) {
+        context.resources.getQuantityString(ids.titleRes, ids.titleQuantity, *ids.titleArgs.toTypedArray())
     } else {
-        val date = formatDayMonth(payment.date)
-        // plurals: sayıya göre doğru çoğul biçimi seçen kaynak ("1 day" / "3 days"). Türkçede biçim aynıdır.
-        title = context.resources.getQuantityString(R.plurals.reminder_soon_title_days, payment.daysLeft, name, payment.daysLeft)
-        text = if (amountsHidden) {
-            context.getString(R.string.reminder_soon_text_hidden, date)
-        } else {
-            context.getString(R.string.reminder_soon_text, date, formatAmount(payment.subscription.amountInKurus))
-        }
+        context.getString(ids.titleRes, *ids.titleArgs.toTypedArray())
     }
+    val text = context.getString(ids.textRes, *ids.textArgs.toTypedArray())
 
     // PendingIntent: "bildirime dokunulunca bunu yap" diye Android'e bırakılan hazır niyet.
     // FLAG_IMMUTABLE: başka uygulama içeriğini değiştiremesin (Android 12+ zorunlu).
