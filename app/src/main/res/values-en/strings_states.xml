@@ -22,6 +22,10 @@
 
     <string name="scan_error_title_unreadable">Could not read the receipt</string>
     <string name="scan_error_reason_unreadable">The photo is blurry or the receipt is not fully visible.</string>
+    <string name="scan_error_reason_dark">The photo looks too dark.</string>
+    <string name="scan_error_reason_blurry">The photo looks blurry.</string>
+    <string name="scan_error_reason_cropped">Part of the receipt is not in the photo.</string>
+    <string name="scan_error_reason_not_receipt">There does not seem to be a receipt in this photo.</string>
     <string name="scan_error_title_network">No connection</string>
     <string name="scan_error_reason_network">We can read it once you are online.</string>
     <string name="scan_error_title_no_key">Receipt reading is not ready yet</string>
@@ -32,4 +36,10 @@
     <string name="scan_error_tip_light">Add more light or turn on the flash</string>
     <string name="scan_error_tip_flat">Put the receipt on a flat surface</string>
     <string name="scan_error_tip_frame">Keep the whole receipt in the frame</string>
+    <string name="scan_error_tip_steady">Hold the phone steady and let it focus</string>
+    <string name="scan_error_tip_closer">Move a little closer to the receipt</string>
+    <string name="scan_error_tip_edges">Show all four corners of the receipt</string>
+    <string name="scan_error_tip_all_lines">Keep every line, top to bottom, in the frame</string>
+    <string name="scan_error_tip_point_receipt">Point the camera at the receipt</string>
+    <string name="scan_error_tip_manual">No receipt? You can enter the expense by hand</string>
 </resources>

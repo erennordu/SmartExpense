@@ -37,6 +37,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.eren.smartexpense.R
+import com.eren.smartexpense.data.receipt.UnreadableReason
 import com.eren.smartexpense.ui.scan.ScanErrorKind
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
 import org.junit.Assert.assertEquals
@@ -148,6 +149,23 @@ class StatesTest {
         showSheet(ScanErrorKind.UNREADABLE, onLater = null)
         composeRule.onNodeWithText(str(R.string.scan_error_title_unreadable)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.scan_error_later), substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.scan_error_tip_light)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.scan_error_tip_flat)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.scan_error_tip_frame)).assertIsDisplayed()
+    }
+
+    @Test
+    fun errorSheet_darkReason_showsDarkSubtitleAndTips() {
+        composeRule.setContent {
+            SmartExpenseTheme {
+                ScanErrorSheet(
+                    kind = ScanErrorKind.UNREADABLE,
+                    reason = UnreadableReason.DARK,
+                    onRetake = {}, onManual = {}, onLater = null, onDismiss = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText(str(R.string.scan_error_reason_dark)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.scan_error_tip_light)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.scan_error_tip_flat)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.scan_error_tip_frame)).assertIsDisplayed()

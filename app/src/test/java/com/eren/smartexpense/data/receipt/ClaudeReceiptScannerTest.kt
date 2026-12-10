@@ -21,6 +21,8 @@
 package com.eren.smartexpense.data.receipt
 
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
@@ -65,7 +67,7 @@ class ClaudeReceiptScannerTest {
         val compact = schema.replace(" ", "")
         assertTrue(schema, compact.contains("uncertainFields={type=array,items={type=string,enum=[storeName,total,date,category]}}"))
         // Yapılandırılmış çıktı: her alan required'da olmalı.
-        assertTrue(schema, compact.contains("required=[storeName,total,date,category,uncertainFields,uncertaintyNote]"))
+        assertTrue(schema, compact.contains("required=[storeName,total,date,category,uncertainFields,uncertaintyNote,unreadableReason]"))
     }
 
     @Test
@@ -80,5 +82,47 @@ class ClaudeReceiptScannerTest {
         val scanner = ClaudeReceiptScanner(apiKey = "x")
         assertTrue(scanner.buildInstruction(Locale("tr")).contains("Turkish"))
         assertTrue(scanner.buildInstruction(Locale.ENGLISH).contains("English"))
+    }
+
+    // --- Okunamama nedeni ---
+
+    @Test
+    fun `şema unreadableReason alanını dört nedenle içerir`() {
+        val schema = ClaudeReceiptScanner(apiKey = "x").buildOutputFormat().toString().replace(" ", "")
+        assertTrue(schema, schema.contains("unreadableReason={type=[string,null],enum=[DARK,BLURRY,CROPPED,NOT_A_RECEIPT,null]}"))
+        assertTrue(schema, schema.contains("uncertaintyNote,unreadableReason]"))
+    }
+
+    @Test
+    fun `talimat unreadableReason alanını anlatır`() {
+        assertTrue(ClaudeReceiptScanner(apiKey = "x").buildInstruction().contains("unreadableReason"))
+    }
+
+    @Test
+    fun `sadece neden içeren cevap Unreadable(reason) fırlatır`() {
+        val scanner = ClaudeReceiptScanner(apiKey = "x")
+        val e = runCatching {
+            scanner.receiptFromReply("""{"storeName":null,"total":null,"unreadableReason":"DARK"}""")
+        }.exceptionOrNull()
+        assertTrue(e is ReceiptScanException.Unreadable)
+        assertEquals(UnreadableReason.DARK, (e as ReceiptScanException.Unreadable).reason)
+    }
+
+    @Test
+    fun `mağaza ya da tutar okunduysa neden olsa da fiş döner`() {
+        val scanner = ClaudeReceiptScanner(apiKey = "x")
+        val receipt = scanner.receiptFromReply("""{"storeName":"Migros","total":null,"unreadableReason":"BLURRY"}""")
+        assertEquals("Migros", receipt.storeName)
+    }
+
+    @Test
+    fun `neden yoksa ve alanlar boşsa fiş yine döner`() {
+        val receipt = ClaudeReceiptScanner(apiKey = "x").receiptFromReply("""{"storeName":null,"total":null}""")
+        assertNull(receipt.storeName)
+    }
+
+    @Test(expected = ReceiptScanException.Unreadable::class)
+    fun `JSON değilse Unreadable`() {
+        ClaudeReceiptScanner(apiKey = "x").receiptFromReply("merhaba")
     }
 }
