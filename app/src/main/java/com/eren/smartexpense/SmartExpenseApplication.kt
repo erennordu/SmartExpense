@@ -13,6 +13,7 @@
  *
  * Kullandığı dosyalar:
  *   - AppContainer.kt -> veritabanını ve Repository'yi tutan kutu
+ *   - notifications/ReminderNotifications.kt ve SubscriptionReminderWorker.kt -> bildirim kanalı ve günlük hatırlatma planı
  *
  * Bu dosyayı kullananlar:
  *   - AndroidManifest.xml      -> android:name=".SmartExpenseApplication" ile Android'e tanıtılır.
@@ -23,6 +24,8 @@
 package com.eren.smartexpense
 
 import android.app.Application
+import com.eren.smartexpense.notifications.createReminderChannel
+import com.eren.smartexpense.notifications.scheduleDailyReminders
 
 // : Application() -> Android'in hazır Application sınıfından kalıtım.
 class SmartExpenseApplication : Application() {
@@ -37,5 +40,8 @@ class SmartExpenseApplication : Application() {
         super.onCreate()
         // this: bu Application nesnesinin kendisi. Application da bir Context olduğu için verebiliyoruz.
         container = AppContainer(this)
+        // Bildirim kanalını oluştur ve günlük hatırlatma işini planla (zaten planlıysa dokunmaz: KEEP).
+        createReminderChannel(this)
+        scheduleDailyReminders(this)
     }
 }

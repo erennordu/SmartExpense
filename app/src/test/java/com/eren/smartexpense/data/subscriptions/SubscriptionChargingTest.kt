@@ -65,4 +65,14 @@ class SubscriptionChargingTest {
         assertEquals("2026-12", initialLastChargedMonth(10, LocalDate.of(2026, 12, 10)))
         assertEquals("2026-12", initialLastChargedMonth(5, LocalDate.of(2026, 12, 10)))
     }
+
+    @Test
+    fun notDueWhenFinished() {
+        assertFalse(isDue(sub(15).copy(remainingInstallments = 0), LocalDate.of(2026, 12, 20)))
+    }
+
+    @Test
+    fun dueWhenInstallmentsRemain() {
+        assertTrue(isDue(sub(15).copy(remainingInstallments = 2), LocalDate.of(2026, 12, 15)))
+    }
 }

@@ -33,6 +33,7 @@ room = "2.8.5" # Room kütüphanelerinin ortak sürümü (runtime, ktx, compiler
 ksp = "2.3.14" # derleme sırasında kod üreten araç (Room'un @Entity, @Dao kodlarını üretiyor)
 appcompat = "1.7.1" # AppCompatActivity + uygulama içi dil seçimi (AppCompatDelegate.setApplicationLocales)
 datastore = "1.3.0" # Jetpack DataStore: küçük ayarları (bütçe, tutar gizleme...) telefonda kalıcı saklar
+work = "2.10.5" # WorkManager: arka planda günlük iş (abonelik hatırlatması)
 anthropic = "3.3.0" # Anthropic'in resmi Java kütüphanesi (Claude API'ye istek atmak için; Kotlin'den de kullanılır)
 
 # [libraries]: kütüphaneler. group + name = kütüphanenin internetteki (Maven deposundaki) adresi.
@@ -50,6 +51,7 @@ androidx-room-runtime = { group = "androidx.room", name = "room-runtime", versio
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }           # Flow ve suspend desteği
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" } # kod üreten kısım (KSP ile)
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" } # anahtar-değer ayar deposu
+androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" } # WorkManager (coroutine desteğiyle)
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" } # AppCompatActivity ve dil seçimi
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 # Claude API: fişin fotoğrafını Claude'a gönderip cevabını almak için (fiş okuma).

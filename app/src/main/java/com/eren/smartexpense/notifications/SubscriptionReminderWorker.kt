@@ -1,0 +1,93 @@
+/*
+ * SubscriptionReminderWorker.kt
+ * ------------------------------------------------------------
+ * Ne yapar:
+ *   Günde bir kez arka planda çalışır (WorkManager): (1) vakti gelen abonelikleri harcama olarak ekler
+ *   (chargeDue), (2) bugün/3 gün sonra ödenecekler için bildirim gösterir. scheduleDailyReminders
+ *   bu işi her gün yerel saatle 10:00 civarına planlar.
+ *
+ * Ne işe yarar:
+ *   Uygulama hiç açılmasa da abonelikler zamanında eklensin ve kullanıcı haberdar olsun.
+ *   WorkManager: Android'in "bu işi garanti şekilde, uygun bir zamanda çalıştır" kütüphanesi; telefon yeniden
+ *   başlasa da planı hatırlar. CoroutineWorker: işi suspend fonksiyon (doWork) içinde yazmamızı sağlar.
+ *
+ * Kullandığı dosyalar:
+ *   - SmartExpenseApplication.kt / AppContainer.kt -> subscriptionRepository ve settingsRepository
+ *   - data/subscriptions/UpcomingPayments.kt       -> paymentsToNotify (bugün ve 3 gün sonra olanlar)
+ *   - notifications/ReminderNotifications.kt       -> postReminder
+ *
+ * Bu dosyayı kullananlar:
+ *   - SmartExpenseApplication.onCreate -> scheduleDailyReminders
+ *   - WorkManager                      -> doWork'ü çağırır
+ *
+ * Elle denemek için (emülatör): adb shell dumpsys jobscheduler | findstr smartexpense ile iş numarasını bulup
+ *   adb shell cmd jobscheduler run -f com.eren.smartexpense <işNumarası>
+ *   Bildirimler günde bir kez gösterilir (son gün SharedPreferences "reminder_prefs"te); tekrar denemek için
+ *   uygulama verisini temizleyin.
+ */
+package com.eren.smartexpense.notifications
+
+import android.content.Context
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.eren.smartexpense.SmartExpenseApplication
+import com.eren.smartexpense.data.subscriptions.paymentsToNotify
+import kotlinx.coroutines.flow.first
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.util.concurrent.TimeUnit
+
+private const val UNIQUE_WORK_NAME = "subscription_reminders"
+private const val PREFS_NAME = "reminder_prefs"
+private const val KEY_LAST_NOTIFIED_DATE = "last_notified_date"
+private const val REMINDER_HOUR = 10
+
+class SubscriptionReminderWorker(
+    context: Context,
+    params: WorkerParameters,
+) : CoroutineWorker(context, params) {
+
+    override suspend fun doWork(): Result {
+        val container = (applicationContext as SmartExpenseApplication).container
+        val today = LocalDate.now()
+
+        // 1) Önce vakti gelenleri harcama olarak ekle (uygulama açılışındaki işin aynısı).
+        container.subscriptionRepository.chargeDue(today)
+
+        // 2) Bugün zaten bildirim gönderdiysek tekrar etme (iş elle ya da yeniden denemeyle iki kez çalışabilir).
+        val prefs = applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (prefs.getString(KEY_LAST_NOTIFIED_DATE, null) == today.toString()) return Result.success()
+
+        // İzin yoksa göstermeyi atla ve "yapıldı" yazma: kullanıcı izni sonradan verirse sonraki çalışmada görür.
+        if (!hasNotificationPermission(applicationContext)) return Result.success()
+
+        val subscriptions = container.subscriptionRepository.subscriptions.first()
+        val amountsHidden = container.settingsRepository.settings.first().amountsHidden
+        for (payment in paymentsToNotify(subscriptions, today)) {
+            postReminder(applicationContext, payment, amountsHidden)
+        }
+        prefs.edit().putString(KEY_LAST_NOTIFIED_DATE, today.toString()).apply()
+        return Result.success()
+    }
+}
+
+// Bir sonraki yerel saat 10:00'a kadar kaç dakika var? (10:00 geçtiyse yarın 10:00.)
+private fun minutesUntilNextReminder(now: LocalDateTime = LocalDateTime.now()): Long {
+    var next = now.toLocalDate().atTime(LocalTime.of(REMINDER_HOUR, 0))
+    if (!next.isAfter(now)) next = next.plusDays(1)
+    return Duration.between(now, next).toMinutes()
+}
+
+// KEEP: aynı adlı iş zaten planlıysa dokunma (her açılışta çağırsak da tek plan kalır, saati kaymaz).
+fun scheduleDailyReminders(context: Context) {
+    val request = PeriodicWorkRequestBuilder<SubscriptionReminderWorker>(24, TimeUnit.HOURS)
+        .setInitialDelay(minutesUntilNextReminder(), TimeUnit.MINUTES)
+        .build()
+    WorkManager.getInstance(context)
+        .enqueueUniquePeriodicWork(UNIQUE_WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+}
