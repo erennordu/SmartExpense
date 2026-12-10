@@ -36,4 +36,10 @@ data class Subscription(
     val icon: SubscriptionIcon = SubscriptionIcon.OTHER,
     // En son hangi ay için harcama eklendi: "2026-12" biçiminde (YearMonth.toString()). Hiç eklenmediyse null.
     val lastChargedMonth: String? = null,
-)
+    // Taksitse kaç taksit kaldığı (ör. 3); her otomatik harcamada 1 azalır. 0 = taksitler bitti ("Tamamlandı"):
+    // artık harcama eklenmez, yaklaşanlarda ve aylık toplamda görünmez. null = süresiz (Netflix gibi).
+    val remainingInstallments: Int? = null,
+) {
+    // Taksitleri bitmiş mi? (Süresizler hiç bitmez.)
+    val isFinished: Boolean get() = remainingInstallments != null && remainingInstallments <= 0
+}
