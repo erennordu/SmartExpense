@@ -27,6 +27,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.eren.smartexpense.SmartExpenseApplication
 import com.eren.smartexpense.data.SubscriptionRepository
+import com.eren.smartexpense.data.model.PaymentKind
 import com.eren.smartexpense.data.model.Subscription
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -41,13 +42,20 @@ data class SubscriptionsUiState(
     val monthlyTotalInKurus: Long,
 )
 
+// Tablodaki bütün satırlardan YALNIZ abonelikleri alır (taksit/kredi/kart ekstresi Borçlarım sayfasındadır)
+// ve aylık toplamı hesaplar. Düz fonksiyon olduğu için telefon açmadan birim testiyle denenir.
+fun buildSubscriptionsUiState(rows: List<Subscription>): SubscriptionsUiState {
+    val list = rows.filter { it.kind == PaymentKind.SUBSCRIPTION }
+    return SubscriptionsUiState(list, list.filterNot { it.isFinished }.sumOf { it.amountInKurus })
+}
+
 class SubscriptionsViewModel(
     private val repository: SubscriptionRepository,
 ) : ViewModel() {
 
     // null: liste henüz gelmedi. map: her yeni listeden toplamı da hesaplayıp tek durum nesnesi üretir.
     val uiState: StateFlow<SubscriptionsUiState?> = repository.subscriptions
-        .map { list -> SubscriptionsUiState(list, list.filterNot { it.isFinished }.sumOf { it.amountInKurus }) }
+        .map { list -> buildSubscriptionsUiState(list) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // id == 0: yeni abonelik (Room id'yi kendisi verir); aksi halde var olan güncellenir.

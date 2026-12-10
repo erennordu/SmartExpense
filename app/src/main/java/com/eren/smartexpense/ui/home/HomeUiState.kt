@@ -30,6 +30,7 @@
 package com.eren.smartexpense.ui.home
 
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.model.PaymentKind
 import com.eren.smartexpense.data.model.Subscription
 import com.eren.smartexpense.data.settings.AppSettings
 import com.eren.smartexpense.ui.summary.CategoryTotal
@@ -55,7 +56,8 @@ data class HomeUiState(
     val budgetInKurus: Long? = null,                 // aylık bütçe; null = belirlenmemiş
     val amountsHidden: Boolean = false,              // göz düğmesinin durumu (tutarları gizleme MainActivity'de uygulanır)
     val hasPendingReceipt: Boolean = false,          // "Okunmayı bekleyen fiş" kartı gösterilsin mi
-    val subscriptions: List<Subscription> = emptyList(), // "Abonelikler" kartı (biten de gelir; kart ayıklar)
+    val subscriptions: List<Subscription> = emptyList(), // "Abonelikler" kartı: yalnız kind == SUBSCRIPTION (biten de gelir; kart ayıklar)
+    val debts: List<Subscription> = emptyList(),         // "Borçlarım" kartı: yalnız kind.isDebt (taksit, kredi, kart ekstresi)
 )
 
 // Bütçe çubuğunun sayıları.
@@ -115,6 +117,8 @@ fun buildHomeUiState(
         budgetInKurus = settings.monthlyBudgetInKurus,
         amountsHidden = settings.amountsHidden,
         hasPendingReceipt = settings.pendingReceiptUri != null,
-        subscriptions = subscriptions,
+        // Aynı tablodaki satırları türüne göre ikiye ayırırız: abonelikler bir kartta, borçlar öbüründe.
+        subscriptions = subscriptions.filter { it.kind == PaymentKind.SUBSCRIPTION },
+        debts = subscriptions.filter { it.kind.isDebt },
     )
 }

@@ -161,6 +161,8 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     // Abonelikler kartı: "Tümü ›" (Harcamalar > Abonelikler görünümü) ve kart içindeki editörde Kaydet.
     onOpenSubscriptions: () -> Unit = {},
+    // Borçlarım kartı: "Tümü ›" ve "Borç ekle" -> Borçlarım sayfası.
+    onOpenDebts: () -> Unit = {},
     onSaveSubscription: (Subscription) -> Unit = {},
 ) {
     // Ana sayfadaki "Abonelik ekle" penceresi açık mı? (Kartın kendisi durumsuz; pencereyi ekran tutar.)
@@ -224,6 +226,14 @@ fun HomeScreen(
                 today = uiState.today,
                 onSeeAll = onOpenSubscriptions,
                 onAdd = { showSubscriptionDialog = true },
+            )
+
+            // Abonelikler kartının altı: kalan borç ve yaklaşan borç ödemeleri.
+            HomeDebtsCard(
+                debts = uiState.debts,
+                today = uiState.today,
+                amountsHidden = uiState.amountsHidden,
+                onOpenDebts = onOpenDebts,
             )
 
             if (uiState.topChanges.isNotEmpty()) {

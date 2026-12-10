@@ -19,5 +19,4 @@
         <item quantity="other">%1$d installments left</item>
     </plurals>
     <string name="subs_installments_finished">Completed</string>
-    <string name="subs_field_installments">Installments left (empty = no end)</string>
 </resources>

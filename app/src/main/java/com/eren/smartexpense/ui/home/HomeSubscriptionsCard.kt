@@ -5,7 +5,7 @@
  *   Ana sayfadaki "Abonelikler" kartını çizer (bütçe kartının hemen altında):
  *     - başlık satırı: "Abonelikler" + "Tümü ›" (Harcamalar sekmesinde Abonelikler görünümünü açar)
  *     - özet: "Ayda ₺X · N abonelik" (taksiti biten abonelikler sayılmaz)
- *     - "Yaklaşan ödemeler": en yakın en fazla 3 ödeme; her satırda simge, ad, (varsa) "N taksit kaldı",
+ *     - "Yaklaşan ödemeler": en yakın en fazla 3 ödeme; her satırda simge, ad,
  *       tutar ve altında etiket: Bugün / Yarın (kırmızı), 2-3 gün (sarı), daha uzaksa tarih (nötr)
  *     - hiç aktif abonelik yoksa: davet yazısı + "Abonelik ekle" düğmesi
  *
@@ -43,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -130,13 +129,6 @@ private fun UpcomingRow(payment: UpcomingPayment) {
         IconTile(emoji = sub.icon.emoji, size = 40)
         Column(modifier = Modifier.weight(1f)) {
             Text(sub.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-            sub.remainingInstallments?.let { left ->
-                Text(
-                    text = pluralStringResource(R.plurals.subs_installments_left, left, left),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.extraColors.text2,
-                )
-            }
         }
         Column(horizontalAlignment = Alignment.End) {
             AmountText(

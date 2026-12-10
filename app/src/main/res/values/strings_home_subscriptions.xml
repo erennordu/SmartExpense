@@ -19,5 +19,4 @@
         <item quantity="other">%1$d taksit kaldı</item>
     </plurals>
     <string name="subs_installments_finished">Tamamlandı</string>
-    <string name="subs_field_installments">Kalan taksit sayısı (boş = süresiz)</string>
 </resources>
