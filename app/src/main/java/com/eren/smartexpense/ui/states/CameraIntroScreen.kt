@@ -4,11 +4,13 @@
  * Ne yapar:
  *   Kamera ilk kez açılmadan önce bir kez gösterilen tanıtım ekranı (HCI ekran 2). Yukarıdan aşağı:
  *   sol üstte kapat simgesi (Icons.Default.Close, = "Şimdi değil"); 📷 emojili büyük daire; başlık; üç fayda satırı (✅ kendiliğinden dolar,
- *   🔒 fotoğraf yalnızca fişi okumak için kullanılır, ↩️ izni istediğin zaman Ayarlar'dan kaldırabilirsin; önemli kelimeler kalın);
- *   "Kameraya izin ver" ana butonu (içi ana renk); aynı boyutta "Şimdi değil" butonu (içi surface, çerçeveli); en altta "Kamerasız da devam edebilirsin"
+ *   🔒 fotoğraf yalnızca fişi okumak için yapay zekâya gönderilir, ↩️ kamerayı istediğin zaman bırakabilirsin; önemli kelimeler kalın);
+ *   "Kamerayı aç" ana butonu (içi ana renk); aynı boyutta "Şimdi değil" butonu (içi surface, çerçeveli); en altta "Kamerasız da devam edebilirsin"
  *   notu ve iki yazı butonu ("Galeriden seç", "Elle gir").
- *   Not: metinler HCI tasarımındaki gibidir ("Kameraya izin ver", "İzni ... Ayarlar'dan kaldırabilirsin").
- *   Uygulama şu an kamerayı sistemin kamera uygulamasıyla açar ve çalışma anı izni istemez; yine de tasarım böyle istendi.
+ *   Not: görünüm HCI tasarımındaki gibidir ama üç metin bilerek farklı: tasarımda "Kameraya izin ver",
+ *   "İzni Ayarlar'dan kaldırabilirsin" ve "başka bir yerde paylaşılmaz" yazıyor. Uygulama kamera izni istemez
+ *   (sistemin kamera uygulamasını açar) ve fotoğraf okunmak için Claude'a gönderilir; kullanıcıya yanlış bilgi
+ *   vermemek için doğru olan metinleri kullanıyoruz.
  *
  * Ne işe yarar:
  *   Kullanıcı kameranın neden açıldığını ve fotoğrafın ne için kullanıldığını önceden bilsin (güven).
@@ -16,7 +18,7 @@
  *   Butonlar sadece haber verir (callback); asıl iş (kamerayı açmak, ayarı kaydetmek, gezinmek) MainActivity'de.
  *
  * Kullandığı dosyalar:
- *   - res/values/strings_states.xml -> camera_intro_benefit_..., camera_intro_allow, camera_intro_alternatives, camera_intro_close_description
+ *   - res/values/strings_states.xml -> camera_intro_benefit_..., camera_intro_open, camera_intro_alternatives, camera_intro_close_description
  *   - res/values/strings_app.xml    -> camera_intro_title, camera_intro_not_now
  *   - res/values/strings.xml        -> add_menu_gallery, add_menu_manual
  *   - ui/theme/Theme.kt             -> extraColors.text2 ve colorScheme renkleri
@@ -128,7 +130,7 @@ fun CameraIntroScreen(
             shape = RoundedCornerShape(16.dp),
         ) {
             Text(
-                stringResource(R.string.camera_intro_allow),
+                stringResource(R.string.camera_intro_open),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )

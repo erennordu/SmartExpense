@@ -97,7 +97,7 @@ class StatesTest {
             }
         }
         // Ekran kaydırılabilir olduğu için aşağıdaki düğmelere basmadan önce performScrollTo ile görünür yapılır.
-        composeRule.onNodeWithText(str(R.string.camera_intro_allow)).performScrollTo().performClick()
+        composeRule.onNodeWithText(str(R.string.camera_intro_open)).performScrollTo().performClick()
         composeRule.onNodeWithText(str(R.string.camera_intro_not_now)).performScrollTo().performClick()
         composeRule.onNodeWithText(str(R.string.add_menu_gallery), substring = true).performScrollTo().performClick()
         composeRule.onNodeWithText(str(R.string.add_menu_manual), substring = true).performScrollTo().performClick()

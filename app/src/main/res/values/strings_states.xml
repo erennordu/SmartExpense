@@ -14,15 +14,14 @@
       gerçekten kalın yazıya çevirir. İngilizcesi values-en/strings_states.xml içinde (aynı name'lerle).
 
     Bu dosyayı kullananlar:
-      - ui/states/CameraIntroScreen.kt -> camera_intro_benefit_..., camera_intro_allow, camera_intro_alternatives
+      - ui/states/CameraIntroScreen.kt -> camera_intro_benefit_..., camera_intro_open (strings_app.xml), camera_intro_alternatives
       - ui/states/ScanErrorSheet.kt    -> scan_error_title_..., scan_error_reason_..., scan_error_tip_...
 -->
 <resources>
     <!-- Kamera tanıtımı: üç fayda satırı (b ile işaretli kelimeler kalın çizilir) -->
     <string name="camera_intro_benefit_auto"><![CDATA[Tutar, tarih ve mağaza <b>kendiliğinden dolar</b>, yazmana gerek kalmaz.]]></string>
-    <string name="camera_intro_benefit_private"><![CDATA[Fotoğraf <b>yalnızca fişi okumak için</b> kullanılır, başka bir yerde paylaşılmaz.]]></string>
-    <string name="camera_intro_benefit_control"><![CDATA[İzni istediğin zaman <b>Ayarlar’dan kaldırabilirsin</b>.]]></string>
-    <string name="camera_intro_allow">Kameraya izin ver</string>
+    <string name="camera_intro_benefit_private"><![CDATA[Fotoğraf <b>yalnızca fişi okumak için yapay zekâya gönderilir</b>, başka amaçla kullanılmaz.]]></string>
+    <string name="camera_intro_benefit_control"><![CDATA[Kamerayı <b>istediğin zaman bırakabilirsin</b>; galeriden seçmek ya da elle girmek her zaman açık.]]></string>
     <string name="camera_intro_alternatives">Kamerasız da devam edebilirsin</string>
     <string name="camera_intro_close_description">Kapat</string>
 

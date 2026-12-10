@@ -75,7 +75,6 @@
     <string name="summary_next_month_description">Sonraki ay</string>
 
     <!-- Asistan ekranı (ui/ask/) -->
-    <string name="ask_input_placeholder">Örn: Bu ay markete ne kadar harcadım?</string>
     <string name="ask_send_description">Gönder</string>
     <string name="ask_thinking">Düşünüyorum…</string>
     <string name="ask_empty_hint">Harcamalarınla ilgili tutar sorabilirsin. Örneğin:</string>
