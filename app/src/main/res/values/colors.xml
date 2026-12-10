@@ -22,4 +22,6 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <!-- Açılış ekranı zemini: Color.kt LightBackground ile aynı renk (karanlık: values-night/colors.xml) -->
+    <color name="splash_background">#F6F7FA</color>
 </resources>

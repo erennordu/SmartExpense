@@ -106,6 +106,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -316,6 +318,17 @@ class MainActivity : AppCompatActivity() {
     // override: üst sınıftaki (AppCompatActivity, o da bir ComponentActivity) aynı isimli fonksiyonu kendimize göre yeniden yazıyoruz.
     // savedInstanceState: ekran yeniden kurulursa eski durumdan kalan bilgiler. Şimdilik kullanmıyoruz.
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Açılış ekranı (splash screen): uygulama açılırken ortada logo gösteren ekran. installSplashScreen()
+        // super.onCreate'ten ÖNCE çağrılmalı; çünkü açılış temasından (Theme.SmartExpense.Starting) normal
+        // temaya geçişi o yapar.
+        val splashScreen = installSplashScreen()
+        // Aynı ViewModel'i Activity düzeyinde alıyoruz. setContent içindeki viewModel(factory = ...) da
+        // Activity'nin aynı ViewModelStore'undan aldığı için AYNI nesneyi görür; yeni bir tane kurulmaz.
+        val splashViewModel: MainViewModel by viewModels { MainViewModel.Factory }
+        // setKeepOnScreenCondition: bu koşul true olduğu sürece açılış ekranı kapanmaz. settings null =
+        // ayarlar (tema, tutar gizleme) henüz diskten okunmadı; okunana kadar logoda bekleyip yanlış
+        // renkli bir ekran parlamasını önlüyoruz. (settings Eagerly başladığı için .value kendiliğinden dolar.)
+        splashScreen.setKeepOnScreenCondition { splashViewModel.settings.value == null }
         super.onCreate(savedInstanceState) // Önce üst sınıfın (AppCompatActivity) kendi hazırlığı çalışsın.
         // Tutar ve tarih biçimi, Android'in gerçekten seçtiği metin diline uysun diye: format_locale metni
         // values (Türkçe) ya da values-en (İngilizce) dosyasından gelir. Dil değişince Activity yeniden
