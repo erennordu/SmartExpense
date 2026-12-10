@@ -6,10 +6,11 @@
  *     expenses         -> bütün harcamaların canlı listesi (null = veritabanı henüz cevap vermedi);
  *                         düzenleme adresi harcamayı id'sine göre buradan bulur
  *     recentCategories -> son 5 harcamanın kategorileri, tekrarsız (forma "son kullanılanlar" olarak gider)
- *     settings         -> ayarlar (tutarları gizle, kamera tanıtımı görüldü mü, bekleyen fiş);
+ *     settings         -> ayarlar (tutarları gizle, kamera tanıtımı görüldü mü, bekleyen fiş, tema seçimi);
  *                         null = ayar dosyası henüz okunmadı ("yükleniyor")
  *     addExpense       -> yeni harcamayı kaydeder, Room'un verdiği id'yi döndürür ("GERİ AL" için)
- *     updateExpense / deleteExpense / setCameraIntroSeen / setPendingReceipt -> ilgili depoya iletir
+ *     updateExpense / deleteExpense / setCameraIntroSeen / setPendingReceipt / setThemeMode
+ *                      -> ilgili depoya iletir (setThemeMode: tema seçimini kaydeder)
  *
  * Ne işe yarar:
  *   Eskiden MainActivity bu işler için HomeViewModel'i kullanıyordu. Artık ana sayfa kendi ekranının
@@ -39,6 +40,7 @@ import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.data.settings.AppSettings
 import com.eren.smartexpense.data.settings.SettingsRepository
+import com.eren.smartexpense.data.settings.ThemeMode
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -93,6 +95,11 @@ class MainViewModel(
 
     fun setPendingReceipt(uri: String?) {
         viewModelScope.launch { settingsRepository.setPendingReceipt(uri) }
+    }
+
+    // Tema penceresinde seçilen modu kaydeder; settings akışı yeni değeri yayınlayınca arayüz yenilenir.
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch { settingsRepository.setThemeMode(mode) }
     }
 
     companion object {

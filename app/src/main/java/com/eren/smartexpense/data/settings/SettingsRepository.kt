@@ -7,7 +7,8 @@
  *     amountsHidden        -> göz ikonu: tutarlar gizli mi
  *     cameraIntroSeen      -> kamera tanıtım ekranı bir kez gösterildi mi
  *     pendingReceiptUri    -> internet yokken "Sonra oku" denen fişin adresi (null = bekleyen fiş yok)
- *   settings: bu dört değerin canlı akışı (Flow<AppSettings>); set... fonksiyonları tek tek değiştirir.
+ *     themeMode            -> tema seçimi (ThemeMode: telefona uy / açık / koyu; varsayılan telefona uy)
+ *   settings: bu beş değerin canlı akışı (Flow<AppSettings>); set... fonksiyonları tek tek değiştirir.
  *
  * Ne işe yarar:
  *   Harcamalar Room'da (tablo) duruyor; ama "tek bir değer" olan ayarlar için tablo fazla. Bunun için
@@ -17,12 +18,14 @@
  *
  * Kullandığı dosyalar:
  *   - DataStore Preferences kütüphanesi (gradle/libs.versions.toml -> androidx-datastore-preferences)
+ *   - data/settings/ThemeMode.kt -> tema seçeneği; diskteki yazıyı themeModeFromStored ile okur
  *
  * Bu dosyayı kullananlar:
  *   - AppContainer.kt   -> uygulama için TEK bir SettingsRepository oluşturur (settingsRepository)
  *   - ui/home/HomeViewModel.kt -> settings akışını dinler (bütçe, tutar gizleme, bekleyen fiş kartı);
  *                                 setMonthlyBudget (bütçe penceresi) ve setAmountsHidden (göz ikonu) çağırır
- *   - MainViewModel.kt         -> settings akışını yayınlar; setCameraIntroSeen / setPendingReceipt çağırır
+ *   - MainViewModel.kt         -> settings akışını yayınlar; setCameraIntroSeen / setPendingReceipt /
+ *                                 setThemeMode çağırır
  *   - MainActivity.kt          -> MainViewModel.settings üzerinden okur: amountsHidden (LocalAmountsHidden),
  *                                 cameraIntroSeen (tanıtım gösterilsin mi), pendingReceiptUri (bekleyen fişi oku)
  */
@@ -42,12 +45,16 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
-/** Ayarların tek bir paketi. Varsayılanlar: bütçe yok, tutarlar görünür, tanıtım görülmedi, bekleyen fiş yok. */
+/**
+ * Ayarların tek bir paketi. Varsayılanlar: bütçe yok, tutarlar görünür, tanıtım görülmedi, bekleyen fiş yok,
+ * tema telefona uyar.
+ */
 data class AppSettings(
     val monthlyBudgetInKurus: Long? = null,
     val amountsHidden: Boolean = false,
     val cameraIntroSeen: Boolean = false,
     val pendingReceiptUri: String? = null,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
 )
 
 // preferencesDataStore(name = "settings"): telefonda "settings.preferences_pb" adlı dosyayı kullanan bir
@@ -68,6 +75,7 @@ class SettingsRepository(context: Context) {
         val AMOUNTS_HIDDEN = booleanPreferencesKey("amounts_hidden")
         val CAMERA_INTRO_SEEN = booleanPreferencesKey("camera_intro_seen")
         val PENDING_RECEIPT = stringPreferencesKey("pending_receipt_uri")
+        val THEME_MODE = stringPreferencesKey("theme_mode") // enum'un adı yazı olarak saklanır ("DARK" gibi)
     }
 
     // dataStore.data: dosyadaki bütün değerlerin canlı akışı. Bir değer değişince yeni Preferences gelir.
@@ -83,6 +91,8 @@ class SettingsRepository(context: Context) {
                 amountsHidden = prefs[Keys.AMOUNTS_HIDDEN] ?: false,
                 cameraIntroSeen = prefs[Keys.CAMERA_INTRO_SEEN] ?: false,
                 pendingReceiptUri = prefs[Keys.PENDING_RECEIPT],
+                // Kayıt yoksa (null) ya da bozuksa themeModeFromStored SYSTEM verir; çökme olmaz.
+                themeMode = themeModeFromStored(prefs[Keys.THEME_MODE]),
             )
         }
 
@@ -108,5 +118,10 @@ class SettingsRepository(context: Context) {
         dataStore.edit { prefs ->
             if (uri == null) prefs.remove(Keys.PENDING_RECEIPT) else prefs[Keys.PENDING_RECEIPT] = uri
         }
+    }
+
+    // mode.name: enum'un adı ("LIGHT"); diskte yazı olarak durur, okurken themeModeFromStored geri çevirir.
+    suspend fun setThemeMode(mode: ThemeMode) {
+        dataStore.edit { prefs -> prefs[Keys.THEME_MODE] = mode.name }
     }
 }
