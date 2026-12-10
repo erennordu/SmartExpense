@@ -13,7 +13,7 @@
  *   ("anahtar yok" başka, "internet yok" başka).
  *
  * Kullandığı dosyalar:
- *   - data/receipt/ScannedReceipt.kt -> scan'in döndürdüğü paket
+ *   - data/receipt/ScannedReceipt.kt -> scan'in döndürdüğü paket; UnreadableReason (Unreadable'ın taşıdığı neden)
  *
  * Bu dosyayı kullananlar:
  *   - data/receipt/ClaudeReceiptScanner.kt -> sözleşmeyi Claude API ile yerine getiren sınıf
@@ -48,5 +48,7 @@ sealed class ReceiptScanException(message: String) : Exception(message) {
     class NoApiKey : ReceiptScanException("Claude API anahtarı tanımlı değil")         // local.properties'te yok
     class InvalidKey : ReceiptScanException("Claude API anahtarı geçersiz")             // Anthropic reddetti (401/403)
     class Network : ReceiptScanException("İnternet bağlantısı kurulamadı")              // istek gidemedi
-    class Unreadable : ReceiptScanException("Fiş okunamadı")                            // cevap gelmedi ya da anlaşılmadı
+    // reason: Claude nedenini söylediyse (karanlık, bulanık...) o; bilinmiyorsa null. Varsayılan null olduğu için
+    // eski "Unreadable()" çağrıları aynen derlenir. val: dışarıdan e.reason diye okunabilsin.
+    class Unreadable(val reason: UnreadableReason? = null) : ReceiptScanException("Fiş okunamadı") // cevap gelmedi ya da anlaşılmadı
 }

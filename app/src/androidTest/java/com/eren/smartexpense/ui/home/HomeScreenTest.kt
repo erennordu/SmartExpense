@@ -121,6 +121,7 @@ class HomeScreenTest {
         uiState: HomeUiState,
         amountsHidden: Boolean = false,
         onEditExpense: (Long) -> Unit = {},
+        onHowItWorks: () -> Unit = {},
     ) {
         composeRule.setContent {
             // CompositionLocalProvider: MainActivity'nin yaptığı gibi "tutarlar gizli mi" bilgisini dağıtır.
@@ -135,6 +136,7 @@ class HomeScreenTest {
                         onScanReceipt = {},
                         onAddManually = {},
                         onReadPendingReceipt = {},
+                        onHowItWorks = onHowItWorks,
                         onToggleAmountsHidden = {},
                         onSaveBudget = {},
                     )
@@ -156,6 +158,14 @@ class HomeScreenTest {
         composeRule.onNodeWithText(text(R.string.home_empty_title)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.home_empty_scan)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.home_empty_manual)).assertIsDisplayed()
+    }
+
+    @Test
+    fun bos_durumda_nasil_calisir_baglantisi_gorunur_ve_dokununca_haber_verir() {
+        var clicks = 0
+        showHome(HomeUiState(isLoading = false, hasExpensesThisMonth = false), onHowItWorks = { clicks++ })
+        composeRule.onNodeWithText(text(R.string.home_empty_how_it_works)).assertIsDisplayed().performClick()
+        assertEquals(1, clicks)
     }
 
     @Test

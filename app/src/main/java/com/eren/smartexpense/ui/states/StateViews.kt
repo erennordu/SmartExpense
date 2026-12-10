@@ -12,19 +12,21 @@
  * Ne işe yarar:
  *   Boş bir liste kullanıcıya "bir şey bozuk mu?" diye düşündürür. Boş durum ekranı ne olduğunu anlatır ve
  *   bir sonraki adımı (butonu) ortada büyük bir düğmeyle gösterir.
- *   secondaryLabel ve onSecondary ikisi de verilirse ikinci buton çizilir; footer null değilse not yazılır.
+ *   secondaryLabel ve onSecondary ikisi de verilirse ikinci buton çizilir; footer null değilse not yazılır;
+ *   footerLinkLabel ve onFooterLink ikisi de verilirse notun altında ortalanmış, ana renkte bir bağlantı çizilir
+ *   (Ana sayfada "Nasıl çalışır?": kamera tanıtımını tekrar açar).
  *   Renkler sadece MaterialTheme.colorScheme ve extraColors'tan gelir (açık/koyu tema kendiliğinden uyar).
  *
  * Kullandığı dosyalar:
  *   - ui/theme/Theme.kt -> extraColors.text2 (soluk yazı rengi) ve colorScheme renkleri
  *   - ui/components/FabSpacing.kt -> FabContentBottomPadding (alttaki "Fiş tara" butonu için boşluk)
- *   - Material 3 kütüphanesi -> Button, OutlinedButton, Text, Surface
+ *   - Material 3 kütüphanesi -> Button, OutlinedButton, TextButton, Text, Surface
  *
  * Ayrıca bu pakette ortak yardımcı: EmojiLabel (emoji + yazı; emoji ekran okuyucudan gizlenir).
  *
  * Bu dosyayı kullananlar:
  *   - ui/expenses/ExpensesScreen.kt   -> EmptyStateView: hiç harcama yokken
- *   - ui/home/HomeScreen.kt           -> EmptyStateView: bu ay harcama yokken (metinleri kendisi verir)
+ *   - ui/home/HomeScreen.kt           -> EmptyStateView: bu ay harcama yokken (metinleri ve "Nasıl çalışır?" bağlantısını kendisi verir)
  *   - ui/states/CameraIntroScreen.kt  -> EmojiLabel: "Galeriden seç" / "Elle gir" butonları
  *   - ui/states/ScanErrorSheet.kt     -> EmojiLabel: "Tekrar çek" / "Elle gir" / "Sonra oku" butonları
  *   - androidTest/.../ui/states/StatesTest.kt -> buton callback'lerini sınar
@@ -40,6 +42,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -52,6 +55,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +78,9 @@ fun EmptyStateView(
     secondaryLabel: String? = null,
     onSecondary: (() -> Unit)? = null,
     footer: String? = null,
+    // Footer'ın altında ortalanmış küçük bağlantı (ör. "Nasıl çalışır?"). İkisi de verilirse çizilir.
+    footerLinkLabel: String? = null,
+    onFooterLink: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     // verticalScroll: küçük ekranda ya da büyük yazı boyutunda içerik sığmazsa kaydırılabilsin.
@@ -142,6 +149,13 @@ fun EmptyStateView(
                 color = MaterialTheme.extraColors.text2,
                 textAlign = TextAlign.Center,
             )
+        }
+        // Bağlantı: ana renkte (primary) düz yazı düğmesi. TextButton'un en az 48dp yüksekliği olması gerekir
+        // (dokunma hedefi); heightIn(min = 48.dp) bunu açıkça garanti eder. Column ortalı olduğu için yazı da ortalanır.
+        if (footerLinkLabel != null && onFooterLink != null) {
+            TextButton(onClick = onFooterLink, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(footerLinkLabel, style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }

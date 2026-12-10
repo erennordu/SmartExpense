@@ -14,6 +14,7 @@
  *
  * Kullandığı dosyalar:
  *   - ui/scan/ReceiptScanState.kt -> ScanErrorKind (hangi başlık/sebep, ipuçları var mı)
+ *   - data/receipt/ScannedReceipt.kt -> UnreadableReason (reason parametresinin tipi)
  *   - res/values/strings_states.xml -> scan_error_title_..., scan_error_reason_..., scan_error_tip_...
  *   - res/values/strings_app.xml, strings.xml -> scan_error_retake, scan_error_later, add_menu_manual
  *   - ui/theme/Theme.kt -> extraColors.warn, warnContainer, text2
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eren.smartexpense.R
+import com.eren.smartexpense.data.receipt.UnreadableReason
 import com.eren.smartexpense.ui.scan.ScanErrorKind
 import com.eren.smartexpense.ui.theme.extraColors
 
@@ -63,6 +65,9 @@ import com.eren.smartexpense.ui.theme.extraColors
 @Composable
 fun ScanErrorSheet(
     kind: ScanErrorKind,
+    // Fişin neden okunamadığı (karanlık, bulanık...); null = bilinmiyor. MainActivity error.reason'ı buraya verir;
+    // başlığın altındaki cümleyi ve ipuçlarını nedene göre seçmek bu sayfanın kendi görevinde, şimdilik kullanılmıyor.
+    reason: UnreadableReason? = null,
     onRetake: () -> Unit,
     onManual: () -> Unit,
     onLater: (() -> Unit)?,

@@ -130,7 +130,10 @@ class ReceiptScanViewModel(
                 // Yutarsak iptal sistemi bozulur; bu yüzden aynen yukarı fırlatıyoruz.
                 throw e
             } catch (e: Exception) {
-                _state.value = ReceiptScanState.Error(scanErrorMessage(e), scanErrorKind(e))
+                // reason: sadece Unreadable'da dolu olabilir ("as?": tip uymuyorsa null verir). Hata sayfası
+                // bu nedene göre "fotoğraf karanlık" gibi somut bir cümle gösterir.
+                val reason = (e as? ReceiptScanException.Unreadable)?.reason
+                _state.value = ReceiptScanState.Error(scanErrorMessage(e), scanErrorKind(e), reason)
             }
         }
     }

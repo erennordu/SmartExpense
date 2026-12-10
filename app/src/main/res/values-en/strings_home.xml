@@ -62,4 +62,5 @@
     <string name="home_empty_scan">📷 Scan your first receipt</string>
     <string name="home_empty_manual">✍️ Add manually</string>
     <string name="home_empty_footer">🔒 The receipt photo is sent only to be read.</string>
+    <string name="home_empty_how_it_works">How does it work?</string>
 </resources>
