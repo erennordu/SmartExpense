@@ -57,11 +57,15 @@ fun createReminderChannel(context: Context) {
     context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
 }
 
-// Android 13 (API 33) öncesinde bildirim için izin gerekmez; sonrasında POST_NOTIFICATIONS verilmiş olmalı.
-fun hasNotificationPermission(context: Context): Boolean =
-    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+// Android 13 (API 33) ve sonrasında POST_NOTIFICATIONS izni verilmiş olmalı. Her sürümde kullanıcı uygulamanın
+// bildirimlerini telefon ayarlarından tamamen kapatmış da olabilir: areNotificationsEnabled bunu da yakalar
+// (Android 12 ve öncesinde izin yok ama bu kapatma var).
+fun hasNotificationPermission(context: Context): Boolean {
+    val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
         PackageManager.PERMISSION_GRANTED
+    return granted && NotificationManagerCompat.from(context).areNotificationsEnabled()
+}
 
 // amountsHidden: göz ikonuyla tutarlar gizliyse bildirimde de tutar yazılmaz (kilit ekranında görünür).
 // daysLeft == 0 -> "bugün" bildirimi; diğer durum -> "N gün sonra" bildirimi (N = kullanıcının seçtiği gün sayısı).

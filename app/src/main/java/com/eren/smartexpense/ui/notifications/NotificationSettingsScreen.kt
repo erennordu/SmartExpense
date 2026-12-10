@@ -22,6 +22,7 @@
  */
 package com.eren.smartexpense.ui.notifications
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -113,7 +114,7 @@ fun NotificationSettingsScreen(
             )
             ValueRow(
                 title = stringResource(R.string.notif_time_title),
-                value = String.format(Locale.getDefault(), "%02d:%02d", settings.reminderHour, settings.reminderMinute),
+                value = String.format(Locale.ROOT, "%02d:%02d", settings.reminderHour, settings.reminderMinute),
                 enabled = rowsEnabled,
                 onClick = { showTimeDialog = true },
             )
@@ -161,7 +162,11 @@ private fun openAppNotificationSettings(context: Context) {
     val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
         .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    context.startActivity(intent)
+    // Bazı telefonlarda bu ekran olmayabilir: uygulama çökmesin, hiçbir şey yapmasın.
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+    }
 }
 
 @Composable

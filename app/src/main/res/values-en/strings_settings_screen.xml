@@ -28,4 +28,18 @@
     <string name="settings_delete_all_cancel">Cancel</string>
     <string name="settings_section_other">Other</string>
     <string name="settings_show_onboarding">Show intro again</string>
+    <string name="settings_export_failed">Couldn\'t export. Try again.</string>
+    <!-- CSV dosyasının dile bağlı parçaları (MainActivity okur, CsvExport.kt yazar). Ayraç ve ondalık işareti
+         Excel'in o dildeki beklentisi: Türkçe ";" ve ",", İngilizce "," ve ".". -->
+    <string-array name="csv_header">
+        <item>Date</item>
+        <item>Store</item>
+        <item>Category</item>
+        <item>Amount</item>
+        <item>Subscription</item>
+    </string-array>
+    <string name="csv_yes">yes</string>
+    <string name="csv_no">no</string>
+    <string name="csv_separator" translatable="true">,</string>
+    <string name="csv_decimal_mark">.</string>
 </resources>

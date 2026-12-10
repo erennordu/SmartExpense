@@ -30,6 +30,7 @@
  */
 package com.eren.smartexpense
 
+import com.eren.smartexpense.data.export.CsvLabels
 import android.content.ContentResolver
 import android.net.Uri
 import com.eren.smartexpense.data.export.writeExpensesCsv
@@ -155,12 +156,14 @@ class MainViewModel(
     // Harcamaları kullanıcının seçtiği dosyaya (uri) CSV olarak yazar. Dosya işi Dispatchers.IO'da yapılır
     // (ekranı dondurmasın). first(): akıştaki şu anki listeyi bir kez alır. Yazma hatası (dosya silindi,
     // depolama dolu) uygulamayı çökertmesin diye yakalanır.
-    fun exportCsv(resolver: ContentResolver, uri: Uri) {
-        viewModelScope.launch(Dispatchers.IO) {
+    // Sonuç: yazma başarılı mı. Ayarlar sayfası buna göre "Dışa aktarıldı" ya da "Dışa aktarılamadı" gösterir.
+    // viewModelScope.async { }.await(): iş ViewModel'in alanında çalışır (sayfa kapansa bile yarıda kalmaz),
+    // çağıran sonucu bekler (addExpense ile aynı kalıp).
+    suspend fun exportCsv(resolver: ContentResolver, uri: Uri, labels: CsvLabels): Boolean =
+        viewModelScope.async(Dispatchers.IO) {
             val expenses = expenseRepository.expenses.first()
-            runCatching { writeExpensesCsv(resolver, uri, expenses) }
-        }
-    }
+            runCatching { writeExpensesCsv(resolver, uri, expenses, labels) }.isSuccess
+        }.await()
 
     // Ayarlar > Tüm verileri sil (onaydan sonra): harcamalar ve abonelikler silinir, ayarlar kalır.
     fun deleteAllData() {

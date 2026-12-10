@@ -49,7 +49,7 @@ class SettingsScreenTest {
                     onPickLanguage = {},
                     onSaveBudget = {},
                     onSetAmountsHidden = {},
-                    onExportCsv = {},
+                    onExportCsv = { true },
                     onDeleteAllData = { deleteCalls++ },
                     onShowOnboarding = {},
                 )

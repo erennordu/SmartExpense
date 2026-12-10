@@ -19,6 +19,9 @@
  */
 package com.eren.smartexpense.ui.menu
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -68,13 +71,21 @@ fun AppMenuDrawer(
     onSelect: (AppMenuItem) -> Unit,
     content: @Composable () -> Unit,
 ) {
+    // Menü açıkken geri tuşu menüyü kapatsın (yoksa ana sayfada uygulamadan çıkardı).
+    // BackHandler sadece enabled = true iken geri tuşunu yakalar.
+    val scope = rememberCoroutineScope()
+    BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         ModalNavigationDrawer(
             drawerState = drawerState,
             gesturesEnabled = drawerState.isOpen,
             drawerContent = {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    ModalDrawerSheet(modifier = Modifier.testTag(APP_MENU_TAG)) {
+                    // drawerShape: menü sağdan geldiği için yuvarlak köşeler iç kenarda (solda) olmalı.
+                    ModalDrawerSheet(
+                        modifier = Modifier.testTag(APP_MENU_TAG),
+                        drawerShape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp),
+                    ) {
                         MenuHeader()
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                         AppMenuItem.entries.forEach { item ->

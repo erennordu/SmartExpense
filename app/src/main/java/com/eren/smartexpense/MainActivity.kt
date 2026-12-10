@@ -99,6 +99,7 @@ package com.eren.smartexpense
 // import: başka bir yerde yazılmış kodu bu dosyada kullanabilmek için çağırır.
 // android.* ve androidx.* ile başlayanlar Google'ın hazır kodları,
 // com.eren.smartexpense.* ile başlayanlar bizim kendi dosyalarımız.
+import com.eren.smartexpense.data.export.CsvLabels
 import com.eren.smartexpense.ui.settings.SettingsScreen
 import com.eren.smartexpense.ui.onboarding.OnboardingScreen
 import com.eren.smartexpense.ui.notifications.NotificationSettingsScreen
@@ -847,7 +848,17 @@ class MainActivity : AppCompatActivity() {
                                     },
                                     onSaveBudget = mainViewModel::setMonthlyBudget,
                                     onSetAmountsHidden = mainViewModel::setAmountsHidden,
-                                    onExportCsv = { uri -> mainViewModel.exportCsv(context.contentResolver, uri) },
+                                    onExportCsv = { uri ->
+                                        // CSV'nin dile bağlı parçaları uygulamanın o anki dilinden okunur.
+                                        val labels = CsvLabels(
+                                            header = resources.getStringArray(R.array.csv_header).toList(),
+                                            yes = resources.getString(R.string.csv_yes),
+                                            no = resources.getString(R.string.csv_no),
+                                            separator = resources.getString(R.string.csv_separator),
+                                            decimalMark = resources.getString(R.string.csv_decimal_mark).first(),
+                                        )
+                                        mainViewModel.exportCsv(context.contentResolver, uri, labels)
+                                    },
                                     onDeleteAllData = mainViewModel::deleteAllData,
                                     onShowOnboarding = { navController.navigate(Routes.ONBOARDING) { launchSingleTop = true } },
                                 )

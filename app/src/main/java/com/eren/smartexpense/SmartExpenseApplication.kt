@@ -52,8 +52,14 @@ class SmartExpenseApplication : Application() {
         // CoroutineScope(SupervisorJob() + Dispatchers.Default): Application'ın ömrü boyunca yaşayan arka plan alanı;
         // SupervisorJob: bir iş hata verse diğerleri etkilenmesin.
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
-            val settings = container.settingsRepository.settings.first()
-            scheduleDailyReminders(this@SmartExpenseApplication, settings.reminderHour, settings.reminderMinute, replaceExisting = false)
+            // runCatching: ayar okunamazsa uygulama açılışta çökmesin; varsayılan saatle (10:00) planla.
+            val settings = runCatching { container.settingsRepository.settings.first() }.getOrNull()
+            scheduleDailyReminders(
+                this@SmartExpenseApplication,
+                settings?.reminderHour ?: 10,
+                settings?.reminderMinute ?: 0,
+                replaceExisting = false,
+            )
         }
     }
 }

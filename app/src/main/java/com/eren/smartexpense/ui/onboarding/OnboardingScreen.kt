@@ -14,6 +14,9 @@
  */
 package com.eren.smartexpense.ui.onboarding
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import android.content.Intent
+import android.content.ActivityNotFoundException
 import android.Manifest
 import android.content.Context
 import android.os.Build
@@ -369,8 +372,12 @@ private fun NotificationPermissionButton() {
 
     // rememberLauncherForActivityResult: sistemin izin penceresini açar, sonucu callback'e verir.
     // Sonuç gelince durumu yeniden okuruz (kullanıcı reddetmiş de olabilir).
+    // denied: kullanıcı izin penceresinde reddetti. Android iki redden sonra pencereyi bir daha göstermez;
+    // o yüzden reddedildikten sonraki dokunuş telefonun bu uygulamaya ait bildirim ayarlarını açar.
+    var denied by rememberSaveable { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         granted = hasNotificationPermission(context)
+        denied = !granted
     }
 
     if (granted) {
@@ -379,8 +386,17 @@ private fun NotificationPermissionButton() {
         }
     } else {
         OutlinedButton(onClick = {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !denied) {
                 launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                // İzin penceresi gösterilemiyorsa (reddedildi ya da Android 12 ve öncesinde bildirimler kapalı)
+                // telefonun bildirim ayarını aç. ActivityNotFoundException: o ekran yoksa çökme.
+                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                try {
+                    context.startActivity(intent)
+                } catch (_: ActivityNotFoundException) {
+                }
             }
         }) {
             Text(stringResource(R.string.onboarding_allow_notifications))

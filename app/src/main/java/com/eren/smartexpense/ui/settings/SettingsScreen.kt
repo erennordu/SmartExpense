@@ -92,7 +92,7 @@ fun SettingsScreen(
     onPickLanguage: (LanguageOption) -> Unit,
     onSaveBudget: (Long?) -> Unit,
     onSetAmountsHidden: (Boolean) -> Unit,
-    onExportCsv: (Uri) -> Unit,
+    onExportCsv: suspend (Uri) -> Boolean, // true = dosya yazıldı
     onDeleteAllData: () -> Unit,
     onShowOnboarding: () -> Unit,
 ) {
@@ -108,6 +108,7 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     // stringResource sadece @Composable içinde çağrılabilir; launch { } içinde olmaz. O yüzden önceden okuyoruz.
     val exportedMessage = stringResource(R.string.settings_exported)
+    val exportFailedMessage = stringResource(R.string.settings_export_failed)
 
     // CreateDocument: Android'in "dosyayı kaydet" ekranını açar. Sonuç (seçilen adres) callback'e gelir;
     // kullanıcı vazgeçerse uri null olur.
@@ -115,8 +116,11 @@ fun SettingsScreen(
         ActivityResultContracts.CreateDocument("text/csv"),
     ) { uri ->
         if (uri != null) {
-            onExportCsv(uri)
-            scope.launch { snackbarHostState.showSnackbar(exportedMessage) }
+            // Önce yazmanın bitmesini bekle, sonra sonuca göre bildirim göster (başarısızsa yalan söylemesin).
+            scope.launch {
+                val ok = onExportCsv(uri)
+                snackbarHostState.showSnackbar(if (ok) exportedMessage else exportFailedMessage)
+            }
         }
     }
 
@@ -305,7 +309,8 @@ private fun SettingsRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(text = title, color = titleColor, style = MaterialTheme.typography.bodyLarge)
+        // weight(1f): başlık kalan genişliği alır; uzun değer başlığı sıkıştırıp bozamaz.
+        Text(text = title, color = titleColor, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         if (value != null) {
             Text(
                 text = value,
@@ -351,7 +356,7 @@ private fun AccentPicker(selected: AccentColor, onPick: (AccentColor) -> Unit) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(48.dp) // 48dp: parmakla rahat dokunulabilen en küçük boyut
                         // Seçiliyse dışa doğru halka (border), değilse görünmez halka: boyut sabit kalsın.
                         .border(
                             width = 2.dp,

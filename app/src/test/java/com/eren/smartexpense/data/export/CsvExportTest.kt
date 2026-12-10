@@ -47,4 +47,13 @@ class CsvExportTest {
         val lines = expensesToCsv(listOf(expense("A;\"B\""))).lines()
         assertEquals("2026-12-08;\"A;\"\"B\"\"\";GROCERY;125,50;hayır", lines[1])
     }
+
+    // İngilizce etiketlerle: ayraç ',', ondalık '.', başlık ve evet/hayır İngilizce.
+    @Test
+    fun csv_englishLabels() {
+        val labels = CsvLabels(listOf("Date", "Store", "Category", "Amount", "Subscription"), "yes", "no", ",", '.')
+        val expense = Expense(storeName = "Migros", amountInKurus = 12550, category = Category.GROCERY, date = java.time.LocalDate.of(2026, 12, 8))
+        val csv = expensesToCsv(listOf(expense), labels)
+        assertEquals("\uFEFFDate,Store,Category,Amount,Subscription\n2026-12-08,Migros,GROCERY,125.50,no\n", csv)
+    }
 }

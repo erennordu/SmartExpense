@@ -24,48 +24,61 @@ import android.content.ContentResolver
 import android.net.Uri
 import com.eren.smartexpense.data.model.Expense
 
-// const val: derleme zamanında bilinen sabit. "﻿" = BOM, dosyanın başındaki görünmez işaret:
+// const val: derleme zamanında bilinen sabit. "\uFEFF" = BOM, dosyanın başındaki görünmez işaret:
 // "bu dosya UTF-8 ile yazıldı". Excel bunu görünce ş, ğ, ı gibi harfleri bozmaz.
-private const val BOM = "﻿"
-private const val SEPARATOR = ";"
-private const val HEADER = "Tarih;Mağaza;Kategori;Tutar;Abonelik"
+private const val BOM = "\uFEFF"
 
-fun expensesToCsv(expenses: List<Expense>): String {
+// Dosyanın dile bağlı parçaları: sütun başlıkları, evet/hayır, ayraç ve ondalık işareti.
+// Türkçe Excel ';' ayraç ve "125,50" bekler; İngilizce Excel ',' ayraç ve "125.50" bekler.
+// Değerler strings.xml'den gelir (MainActivity okur); TURKISH varsayılanı testler ve yedek içindir.
+data class CsvLabels(
+    val header: List<String>,
+    val yes: String,
+    val no: String,
+    val separator: String,
+    val decimalMark: Char,
+) {
+    companion object {
+        val TURKISH = CsvLabels(listOf("Tarih", "Mağaza", "Kategori", "Tutar", "Abonelik"), "evet", "hayır", ";", ',')
+    }
+}
+
+fun expensesToCsv(expenses: List<Expense>, labels: CsvLabels = CsvLabels.TURKISH): String {
     // StringBuilder: yazıyı parça parça ekleyip büyütmek için (her seferinde yeni String üretmekten verimli).
     val builder = StringBuilder()
-    builder.append(BOM).append(HEADER).append('\n')
+    builder.append(BOM).append(labels.header.joinToString(labels.separator) { quoteIfNeeded(it, labels.separator) }).append('\n')
     for (expense in expenses) {
         val fields = listOf(
             expense.date.toString(), // LocalDate.toString() zaten yyyy-MM-dd verir
             expense.storeName,
             expense.category.name,   // enum adı ("GROCERY"): dilden bağımsız, makinece okunur
-            formatKurusForCsv(expense.amountInKurus),
-            if (expense.subscriptionId != null) "evet" else "hayır",
+            formatKurusForCsv(expense.amountInKurus, labels.decimalMark),
+            if (expense.subscriptionId != null) labels.yes else labels.no,
         )
-        builder.append(fields.joinToString(SEPARATOR) { quoteIfNeeded(it) }).append('\n')
+        builder.append(fields.joinToString(labels.separator) { quoteIfNeeded(it, labels.separator) }).append('\n')
     }
     return builder.toString()
 }
 
 // 12550 -> "125,50". Locale'e bakmadan elle yazıyoruz: dosya her telefonda aynı çıksın.
-private fun formatKurusForCsv(amountInKurus: Long): String {
+private fun formatKurusForCsv(amountInKurus: Long, decimalMark: Char): String {
     val sign = if (amountInKurus < 0) "-" else ""
     val absolute = kotlin.math.abs(amountInKurus)
     val lira = absolute / 100
     val kurus = absolute % 100
     // padStart(2, '0'): tek haneli kuruşu başa 0 koyarak iki haneye tamamlar (5 -> "05").
-    return "$sign$lira,${kurus.toString().padStart(2, '0')}"
+    return "$sign$lira$decimalMark${kurus.toString().padStart(2, '0')}"
 }
 
 // CSV kuralı: alan ayraç ';', tırnak '"' ya da satır sonu içeriyorsa alanı tırnak içine al ve içindeki
 // tırnakları ikiye katla. Yoksa dosya sütunları kayardı.
-private fun quoteIfNeeded(field: String): String {
-    val needsQuotes = field.contains(';') || field.contains('"') || field.contains('\n') || field.contains('\r')
+private fun quoteIfNeeded(field: String, separator: String): String {
+    val needsQuotes = field.contains(separator) || field.contains('"') || field.contains('\n') || field.contains('\r')
     return if (needsQuotes) "\"" + field.replace("\"", "\"\"") + "\"" else field
 }
 
-fun writeExpensesCsv(resolver: ContentResolver, uri: Uri, expenses: List<Expense>) {
-    val text = expensesToCsv(expenses)
+fun writeExpensesCsv(resolver: ContentResolver, uri: Uri, expenses: List<Expense>, labels: CsvLabels = CsvLabels.TURKISH) {
+    val text = expensesToCsv(expenses, labels)
     // openOutputStream null dönebilir (adres açılamadıysa); error(...) bu durumda anlaşılır bir hata fırlatır.
     // use { }: iş bitince (hata olsa bile) akışı kapatır.
     val stream = resolver.openOutputStream(uri) ?: error("Dosya açılamadı: $uri")
