@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Uyarlanabilir simge: telefon arka planı + ön planı üst üste koyup kendi maskesiyle (daire, kare...) keser.
+     minSdk 26 olduğu için her telefon bu dosyayı kullanır; eski .webp simgelere gerek kalmadı. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@drawable/ic_launcher_background" />
     <foreground android:drawable="@drawable/ic_launcher_foreground" />
-    <monochrome android:drawable="@drawable/ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
 </adaptive-icon>

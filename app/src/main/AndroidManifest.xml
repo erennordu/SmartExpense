@@ -15,8 +15,8 @@
       - SmartExpenseApplication.kt     -> uygulama başlarken ilk oluşturulan sınıf
       - MainActivity.kt                -> açılış ekranı (tek Activity; diğer ekranlar Compose içinde)
       - res/values/strings.xml         -> @string/app_name (uygulamanın adı)
-      - res/values/themes.xml          -> @style/Theme.SmartExpense (pencere teması)
-      - res/mipmap/...                 -> @mipmap/ic_launcher (uygulama simgesi)
+      - res/values/themes.xml          -> @style/Theme.SmartExpense (pencere teması) ve Theme.SmartExpense.Starting (açılış ekranı)
+      - res/mipmap-anydpi/ic_launcher*.xml -> uygulama simgesi (uyarlanabilir; drawable/ic_launcher_*.xml parçalarından)
       - res/xml/backup_rules.xml ve data_extraction_rules.xml -> yedekleme kuralları
       - res/xml/file_paths.xml         -> FileProvider'ın paylaşabileceği klasörler (kamera fotoğrafı)
       - res/xml/locales_config.xml     -> uygulamanın desteklediği diller (tr, en); telefon Ayarları'ndaki dil ekranı bunu okur
@@ -52,6 +52,8 @@
         android:theme="@style/Theme.SmartExpense">
         <!-- activity: uygulamadaki bir ekran. Baştaki nokta paket adının kısaltması
              (.MainActivity = com.eren.smartexpense.MainActivity).
+             theme: MainActivity açılış ekranı temasıyla (Theme.SmartExpense.Starting) başlar; logo gösterilir,
+             uygulama hazır olunca kütüphane normal temaya (Theme.SmartExpense) geçer.
              exported="true": telefonun ana ekranı (launcher) bu Activity'yi başlatabilsin diye gerekli.
              windowSoftInputMode="adjustResize": klavye açılınca içerik, klavyeye yer açacak şekilde
              yeniden yerleşir (ekran kaydırılmaz). MainActivity enableEdgeToEdge() kullandığı için
@@ -60,7 +62,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:theme="@style/Theme.SmartExpense"
+            android:theme="@style/Theme.SmartExpense.Starting"
             android:windowSoftInputMode="adjustResize">
             <!-- MAIN + LAUNCHER birlikte: "simgeye basılınca bu ekran açılsın" demek. -->
             <intent-filter>

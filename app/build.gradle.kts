@@ -125,6 +125,7 @@ dependencies {
     // BOM (Bill of Materials): Compose kütüphanelerinin birbiriyle uyumlu sürümlerini tek yerden belirler.
     // platform(...) BOM'u bağlar; bu yüzden aşağıdaki compose satırlarında ayrıca sürüm yok.
     implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.core.splashscreen)       // installSplashScreen(): açılış ekranı
     implementation(libs.androidx.activity.compose)        // setContent { } ve enableEdgeToEdge() buradan
     implementation(libs.androidx.compose.material3)       // Card, Text, Scaffold, MaterialTheme
     // Hazır ikonlar: Icons.Default.Add ("+" butonu), Icons.Default.Delete (çöp kutusu)

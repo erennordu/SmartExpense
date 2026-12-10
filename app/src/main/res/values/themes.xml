@@ -18,9 +18,21 @@
         - NoActionBar: eski üst başlık çubuğu olmasın, çünkü ekranın tamamını Compose çiziyor.
 
     Bu dosyayı kullanan:
-      - AndroidManifest.xml -> application ve MainActivity'de @style/Theme.SmartExpense
+      - AndroidManifest.xml -> application'da Theme.SmartExpense, MainActivity'de Theme.SmartExpense.Starting (açılış ekranı)
 -->
 <resources>
 
     <style name="Theme.SmartExpense" parent="Theme.AppCompat.DayNight.NoActionBar" />
+
+    <!-- Açılış ekranı (splash) teması: uygulama açılırken sistem bu temayı gösterir (ortada logo, arkada düz renk).
+         Parent Theme.SplashScreen: androidx.core:core-splashscreen kütüphanesinden, Android 6'dan itibaren aynı görünür.
+         windowSplashScreenBackground: zemin rengi (açık: values, koyu: values-night içindeki colors.xml).
+         windowSplashScreenAnimatedIcon: ortadaki logo.
+         postSplashScreenTheme: açılış bitince Activity normal temaya (Theme.SmartExpense) geçer;
+         bu geçişi MainActivity'deki installSplashScreen() yapar. -->
+    <style name="Theme.SmartExpense.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.SmartExpense</item>
+    </style>
 </resources>
