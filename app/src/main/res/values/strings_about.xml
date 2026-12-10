@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_about.xml: Hakkında sayfası (ui/about/AboutScreen.kt) ve Açık kaynak lisansları sayfası
+    (ui/about/LicensesScreen.kt) yazıları.
+-->
+<resources>
+    <!-- %1$s = sürüm adı, %2$d = sürüm kodu -->
+    <string name="about_version">Sürüm %1$s (%2$d)</string>
+    <string name="about_developer">Geliştirici: Eren Ordu</string>
+    <string name="about_privacy">Gizlilik politikası</string>
+    <string name="about_terms">Kullanım koşulları</string>
+    <string name="about_feedback">Geri bildirim gönder</string>
+    <string name="about_rate">Uygulamayı puanla</string>
+    <string name="about_licenses">Açık kaynak lisansları</string>
+    <!-- %1$s = sürüm adı -->
+    <string name="about_feedback_subject">SmartExpense geri bildirim (sürüm %1$s)</string>
+    <string name="about_no_app_found">Bunu açacak bir uygulama bulunamadı</string>
+    <string name="licenses_title">Açık kaynak lisansları</string>
+    <string name="licenses_intro">SmartExpense aşağıdaki açık kaynak kütüphaneleri kullanır. Hepsi Apache Lisansı 2.0 ile dağıtılır.</string>
+    <string name="license_apache2">Apache Lisansı 2.0</string>
+</resources>
