@@ -506,17 +506,24 @@ class MainActivity : AppCompatActivity() {
                 ) {
                     // Scaffold: ekranın iskeleti. Yuvaları (slot): bottomBar (alt çubuk), floatingActionButton
                     // (sağ alttaki yüzen buton), snackbarHost (bildirimin çizileceği yer) ve içerik.
-                    // Scaffold yuvaları birbirine göre yerleştirir: buton alt çubuğun, bildirim de butonun üstünde durur.
+                    // Tasarımda (ekran 4) bildirim alt çubuğun hemen üstünde, "Fiş tara" butonu da bildirimin ÜSTÜNDE durur
+                    // (bildirim görünürken buton yukarı kayar, üst üste binmez). Scaffold'un kendi snackbarHost yuvası
+                    // bildirimi butonun üstüne koyduğu için bildirimi alt çubuk yuvasına, gezinme çubuğunun üstüne koyuyoruz:
+                    // Scaffold butonu her zaman bottomBar'ın üstüne yerleştirir, böylece buton bildirimle birlikte yukarı kalkar.
                     // Tek bir Scaffold bütün adreslerin dışında: alt çubuk ekran değişirken titreşmeden yerinde kalır.
                     Scaffold(
                         containerColor = MaterialTheme.colorScheme.background,
                         bottomBar = {
-                            // Alt çubuk sadece 4 sekmede; formda ve kamera tanıtımında gizli (tam ekran iş).
-                            if (currentRoute in Routes.TABS) {
-                                AppNavigationBar(
-                                    currentRoute = currentRoute,
-                                    onSelect = { route -> navController.navigateToTab(route) },
-                                )
+                            Column {
+                                // Bildirim yeri (görünür bildirim yoksa yer kaplamaz).
+                                SnackbarHost(snackbarHostState)
+                                // Alt çubuk sadece 4 sekmede; formda ve kamera tanıtımında gizli (tam ekran iş).
+                                if (currentRoute in Routes.TABS) {
+                                    AppNavigationBar(
+                                        currentRoute = currentRoute,
+                                        onSelect = { route -> navController.navigateToTab(route) },
+                                    )
+                                }
                             }
                         },
                         floatingActionButton = {
@@ -524,7 +531,6 @@ class MainActivity : AppCompatActivity() {
                                 ScanReceiptButton(onClick = { showAddSheet = true })
                             }
                         },
-                        snackbarHost = { SnackbarHost(snackbarHostState) },
                     ) { innerPadding ->
                         // innerPadding: saat/pil çubuğunun ve alt çubuğun kapladığı alan; Scaffold hesaplayıp veriyor.
                         // consumeWindowInsets: "bu boşluğu ben bıraktım" der; içerdeki ekranların kendi üst çubukları

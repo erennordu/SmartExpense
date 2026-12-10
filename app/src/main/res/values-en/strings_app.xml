@@ -19,7 +19,7 @@
 
     <string name="scan_fab">Scan receipt</string>
 
-    <string name="snackbar_saved">%1$s expense saved</string>
+    <string name="snackbar_saved">✓ %1$s expense saved</string>
     <string name="snackbar_updated">%1$s updated</string>
     <string name="snackbar_deleted">%1$s deleted</string>
     <string name="snackbar_undo">UNDO</string>
