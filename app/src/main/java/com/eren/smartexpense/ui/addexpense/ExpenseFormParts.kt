@@ -3,7 +3,8 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Harcama formunun (AddExpenseScreen) küçük, tekrar kullanılan parçalarını çizer:
- *     - ScanBanner     : "✨ Yapay zekâ fişi okudu. Kaydetmeden önce sarı alanlara bak." kutusu
+ *     - ScanBanner     : "✨ Yapay zekâ fişi okudu. Kaydetmeden önce sarı alanlara bak." kutusu; solda fişin küçük resmi
+ *                        (decodeReceiptThumbnail ile arka planda açılır, açılamazsa resimsiz)
  *     - FieldCard      : başlıklı alan kartı (Tutar, Mağaza, Tarih, Not). Sağ üstte güven etiketi çıkabilir:
  *                        "✓ Emin" (yeşil) ya da "⚠ Kontrol et" (sarı kart + neden yazısı)
  *     - CategoryPicker : kategori çipleri. Önce önerilen, sonra son kullanılanlar, sonra "Diğer ▾" menüsü
@@ -17,6 +18,7 @@
  *   Bu dosya renkleri sadece MaterialTheme.colorScheme ve MaterialTheme.extraColors'tan alır (sabit renk yok).
  *
  * Kullandığı dosyalar:
+ *   - data/receipt/ImageLoader.kt        -> calculateInSampleSize (küçük resim için küçültme katsayısı)
  *   - data/model/Category.kt             -> kategori listesi ve adları (labelRes)
  *   - ui/components/CategoryVisuals.kt   -> Category.emoji(): çipteki emoji
  *   - ui/theme/Theme.kt                  -> MaterialTheme.extraColors (warn*, ai*, down, text2)
@@ -27,6 +29,19 @@
  */
 package com.eren.smartexpense.ui.addexpense
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import com.eren.smartexpense.data.receipt.calculateInSampleSize
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.BorderStroke
 
 import androidx.compose.foundation.layout.Arrangement
@@ -77,9 +92,39 @@ import com.eren.smartexpense.ui.theme.extraColors
 //   CHECK : "⚠ Kontrol et" (sarı kart)
 enum class FieldConfidence { NONE, SURE, CHECK }
 
-// Fiş okununca üstte çıkan mor (ai) kutu: küçük fiş resmi yerine 🧾 yer tutucusu + iki satır yazı.
+// Fotoğrafı arka planda (Dispatchers.IO) açıp küçük bir Bitmap'e çeviren varsayılan fonksiyon.
+// inJustDecodeBounds = true: resmi belleğe açmadan sadece boyunu öğrenir. Sonra calculateInSampleSize
+// (ImageLoader.kt) ile "kaç kat küçülterek açayım" hesaplanır ve uzun kenar yaklaşık 300 piksele iner.
+// Okunamazsa null döner; banner o zaman resimsiz çizilir.
+internal suspend fun decodeReceiptThumbnail(context: Context, uri: Uri): Bitmap? =
+    withContext(Dispatchers.IO) {
+        try {
+            val resolver = context.contentResolver
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, maxEdge = 300)
+            }
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+// Fiş okununca üstte çıkan mor (ai) kutu: solda fişin küçük resmi, yanında iki satır yazı.
+// imageUri null ya da resim açılamazsa resim kutusu hiç çizilmez.
+// loadBitmap: resmi açan fonksiyon; testte hazır bir Bitmap veren sürümle değiştirilebilir.
 @Composable
-internal fun ScanBanner(modifier: Modifier = Modifier) {
+internal fun ScanBanner(
+    modifier: Modifier = Modifier,
+    imageUri: Uri? = null,
+    loadBitmap: suspend (Uri) -> Bitmap? = { uri -> null },
+) {
+    // produceState: arka planda (suspend) iş yapıp sonucu State olarak verir; uri değişirse yeniden çalışır.
+    val bitmap by produceState<Bitmap?>(initialValue = null, imageUri) {
+        value = if (imageUri == null) null else loadBitmap(imageUri)
+    }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -90,16 +135,16 @@ internal fun ScanBanner(modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Fiş küçük resmi yer tutucusu. Süs olduğu için ekran okuyucudan gizli (clearAndSetSemantics).
-            Surface(
-                modifier = Modifier
-                    .size(width = 44.dp, height = 56.dp)
-                    .clearAndSetSemantics { },
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Box(contentAlignment = Alignment.Center) { Text("🧾", fontSize = 22.sp) }
+            bitmap?.let { receipt ->
+                Image(
+                    bitmap = receipt.asImageBitmap(),
+                    contentDescription = stringResource(R.string.form_receipt_photo),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(width = 56.dp, height = 72.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)),
+                )
             }
             Column {
                 Text(

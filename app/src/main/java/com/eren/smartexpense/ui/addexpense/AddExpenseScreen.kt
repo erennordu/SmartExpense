@@ -51,6 +51,7 @@
  */
 package com.eren.smartexpense.ui.addexpense
 
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -89,6 +90,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -158,8 +160,10 @@ fun AddExpenseScreen(
     // "Vazgeç" ve üstteki geri okuna basılınca çağrılır. Varsayılan: hiçbir şey yapma (testler/önizleme için).
     onCancel: () -> Unit = {},
     // Okunan fişin fotoğrafının adresi (yoksa null). MainActivity -> ExpenseFormRoute -> buraya kadar bağlandı;
-    // fişi kontrol et bannerındaki küçük resim bu adresten çizilecek (o iş bu ekranın kendi görevinde, şimdilik kullanılmıyor).
+    // fişi kontrol et bannerındaki küçük resim bu adresten çizilir.
     receiptImageUri: Uri? = null,
+    // Resmi açan fonksiyon. Varsayılan: gerçek açıcı (arka planda, küçültülmüş). Testte hazır Bitmap verilebilir.
+    loadReceiptBitmap: (suspend (Uri) -> Bitmap?)? = null,
 ) {
     // Ekranın kendi hafızası: kullanıcı her harf yazdığında bu değişkenler güncellenir.
     // mutableStateOf(...): değeri değişince Compose'a "yeniden çiz" diye haber veren bir kutu.
@@ -323,7 +327,13 @@ fun AddExpenseScreen(
                     CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
                     Text(stringResource(R.string.scan_loading)) // "Fiş okunuyor…"
                 }
-                is ReceiptScanState.Success -> ScanBanner()
+                is ReceiptScanState.Success -> {
+                    val appContext = LocalContext.current.applicationContext
+                    ScanBanner(
+                        imageUri = receiptImageUri,
+                        loadBitmap = loadReceiptBitmap ?: { uri -> decodeReceiptThumbnail(appContext, uri) },
+                    )
+                }
                 ReceiptScanState.Idle, is ReceiptScanState.Error -> Unit
             }
 
