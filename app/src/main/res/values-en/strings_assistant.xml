@@ -14,6 +14,7 @@
 <resources>
     <string name="assistant_title">Assistant</string>
     <string name="assistant_subtitle">I calculate the numbers from your records</string>
+    <string name="assistant_input_placeholder">Type your question…</string>
     <string name="assistant_next_question">Next question</string>
     <string name="assistant_ai_marker_description">AI answer</string>
     <string name="assistant_basis_title">Based on these expenses (%1$d)</string>

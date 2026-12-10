@@ -280,7 +280,7 @@ class AskScreenTest {
 
         assertEquals(listOf("Bu ay markete ne kadar harcadım?"), asked)
         // Yazı kutusu boşalınca ipucu yazısı (placeholder) yeniden görünür.
-        composeRule.onNodeWithText(context.getString(R.string.ask_input_placeholder)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.assistant_input_placeholder)).assertIsDisplayed()
     }
 
     @Test

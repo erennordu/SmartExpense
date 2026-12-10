@@ -3,20 +3,20 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Asistan (soru sorma) ekranını çizer:
- *     - üstte "Asistan ✨" başlığı ve altında "Rakamları kayıtlarından hesaplarım" satırı
+ *     - üstte "Asistan" başlığı ve altında "Rakamları kayıtlarından hesaplarım" satırı
  *       (geri oku yok: bu bir alt sekme, sistemin geri tuşu zaten çalışıyor)
- *     - ortada balonlar: kullanıcının soruları sağda (primaryContainer), asistanın cevapları, "Düşünüyorum…"
- *       ve hata mesajları solda (aiContainer, başında ✨ işareti; hata yazısı kırmızı)
+ *     - ortada balonlar: kullanıcının soruları sağda (dolu primary zemin, onPrimary yazı), asistanın cevapları,
+ *       "Düşünüyorum…" ve hata mesajları solda (surface zeminli, ince çerçeveli kart; hata yazısı kırmızı)
  *     - cevaptaki tutarlar kalın yazılır (AnswerText.kt); tutarlar göz ikonuyla gizlenebilir
  *     - henüz hiç mesaj yokken kısa bir ipucu ve TIKLANABİLİR örnek sorular (çip): çipe dokunmak
- *       o soruyu aynen gönderir
+ *       o soruyu aynen gönderir (çip: dolgulu, ince çerçeveli yuvarlak dikdörtgen, AskChip)
  *     - cevaptan sonra, yazı kutusunun üstünde "Sonraki soru" etiketiyle aynı örnek sorular yine çip olarak durur
  *       (cevap beklerken ve klavye açıkken gizli)
  *     - dayanağı olan her cevabın içinde "📄 Dayandığı harcamalar (N) ›" satırı: dokununca alt sayfa (ModalBottomSheet)
  *       cevabın hesaplandığı harcamaları listeler; bir satıra dokunmak onEditExpense(id) ile düzenlemeyi açar
  *     - son cevabın dayanağı varsa "Sonraki soru" çiplerinin ilki "Bu nasıl hesaplandı?": soru göndermez, aynı alt sayfayı açar
  *     - karşılaştırma cevabında cümlenin altında iki çubuk (bu dönem dolu, karşılaştırılan taralı; Analiz ile aynı BarRow)
- *     - altta yuvarlak köşeli yazı kutusu ve yuvarlak gönder butonu (yazı boşsa ya da cevap beklenirken
+ *     - altta tek yuvarlak hap: yazı alanı ve içinde sağ uçta yuvarlak gönder butonu (yazı boşsa ya da cevap beklenirken
  *       gönder kapalı; klavyedeki "Gönder" tuşu da aynı işi yapar)
  *
  * Ne işe yarar:
@@ -30,6 +30,7 @@
  *   - AssistantHeader   -> başlık + alt satır
  *   - EmptyHint         -> mesaj yokken gösterilen ipucu ve örnek soru çipleri
  *   - MessageBubble     -> tek bir balon (türe göre renk, hizalama ve içerik)
+ *   - AskChip           -> tasarımdaki öneri çipi (EmptyHint ve SuggestionStrip kullanır)
  *   - SuggestionStrip   -> cevaptan sonra "Sonraki soru" çipleri (sığmayan alt satıra geçer; klavye açıkken gizli)
  *   - CompareBars       -> karşılaştırma cevabının altındaki iki çubuk
  *   - BasisRowButton    -> cevabın içindeki "Dayandığı harcamalar (N)" satırı
@@ -39,7 +40,7 @@
  * Kullandığı dosyalar:
  *   - ui/ask/ChatMessage.kt -> AskUiState ve balon türleri
  *   - ui/ask/AnswerText.kt  -> answerText: cevap balonunun cümlesi (tutarlar maskedAmount'tan geçer)
- *   - ui/theme/Theme.kt     -> MaterialTheme.extraColors.ai / aiContainer / text2
+ *   - ui/theme/Theme.kt     -> MaterialTheme.extraColors.text2
  *   - ui/components/AmountText.kt -> LocalAmountsHidden (gizliyken ekran okuyucu açıklaması), AmountText (alt sayfadaki tutarlar)
  *   - ui/components/ComparisonBars.kt -> BarRow, barAmountDescription: karşılaştırma çubukları (Analiz ile ortak)
  *   - ui/components/CategoryVisuals.kt -> CategoryIcon, categoryColor
@@ -56,13 +57,16 @@ package com.eren.smartexpense.ui.ask
 
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -77,6 +81,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -86,11 +91,12 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -314,27 +320,18 @@ private fun BasisRow(expense: Expense, onClick: () -> Unit) {
     }
 }
 
-// Başlık: "Asistan ✨" ve altında asistanın ne yapabildiğini söyleyen satır (beklentiyi doğru kurar).
+// Başlık: "Asistan" ve altında asistanın ne yapabildiğini söyleyen satır (beklentiyi doğru kurar).
+// Tasarımda başlıkta süs yok; yapay zekâ işareti sadece ekran okuyucu açıklamasında (MessageBubble) durur.
 @Composable
 private fun AssistantHeader() {
     Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = stringResource(R.string.assistant_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                // heading(): ekran okuyucuya "bu bir başlık" der; kullanıcı başlıklar arasında atlayabilir.
-                modifier = Modifier.semantics { heading() },
-            )
-            // ✨ süs olduğu için ekran okuyucu "Asistan" başlığını okuyup bunu atlasın.
-            Text(
-                text = "✨",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.extraColors.ai,
-                // clearAndSetSemantics {}: bu düğümün anlamını siler; ekran okuyucu ✨ süsünü atlar.
-                modifier = Modifier.clearAndSetSemantics {},
-            )
-        }
+        Text(
+            text = stringResource(R.string.assistant_title),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            // heading(): ekran okuyucuya "bu bir başlık" der; kullanıcı başlıklar arasında atlayabilir.
+            modifier = Modifier.semantics { heading() },
+        )
         Text(
             text = stringResource(R.string.assistant_subtitle),
             style = MaterialTheme.typography.bodyMedium,
@@ -368,11 +365,7 @@ private fun EmptyHint(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             for (question in suggestions) {
-                SuggestionChip(
-                    onClick = { onSuggestion(question) },
-                    enabled = enabled,
-                    label = { Text(question) },
-                )
+                AskChip(text = question, onClick = { onSuggestion(question) }, enabled = enabled)
             }
         }
     }
@@ -389,33 +382,54 @@ private fun SuggestionStrip(
     onHowCalculated: (() -> Unit)? = null,
 ) {
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = stringResource(R.string.assistant_next_question),
             style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.extraColors.text2,
         )
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (onHowCalculated != null) {
-                SuggestionChip(
-                    onClick = onHowCalculated,
-                    label = { Text(stringResource(R.string.assistant_how_calculated)) },
-                )
+                AskChip(text = stringResource(R.string.assistant_how_calculated), onClick = onHowCalculated)
             }
             for (question in suggestions) {
-                SuggestionChip(onClick = { onSuggestion(question) }, label = { Text(question) })
+                AskChip(text = question, onClick = { onSuggestion(question) })
             }
         }
     }
 }
 
-// Tek balon. Soru sağda (primaryContainer), diğerleri solda (aiContainer + ✨) durur: satırın (Row)
-// yatay dizilişi End ya da Start seçilir.
+// Tasarımdaki öneri çipi: surfaceVariant dolgulu, ince outlineVariant çerçeveli, 12dp yuvarlak köşeli, yarı kalın yazı.
+// Material'ın SuggestionChip'i yalnız çerçeveli olduğu için kendimiz çiziyoruz. Surface(onClick = ...): dokunulabilir
+// yüzey; enabled = false iken dokunulmaz (ekran okuyucuya da "kapalı" denir), görünüş de soluklaşır.
+@Composable
+private fun AskChip(text: String, onClick: () -> Unit, enabled: Boolean = true) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.5f),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+    }
+}
+
+// Tek balon. Soru sağda: dolu ana renk (primary) zemin, onPrimary yazı, sağ alt köşe keskin (tasarımdaki gibi).
+// Diğerleri (cevap, "Düşünüyorum…", hata) solda: surface zeminli, ince outlineVariant çerçeveli 24dp'lik kart.
+// Satırın (Row) yatay dizilişi End ya da Start seçilir.
 @Composable
 private fun MessageBubble(message: ChatMessage, onShowBasis: () -> Unit) {
     val isQuestion = message is ChatMessage.Question
@@ -425,34 +439,28 @@ private fun MessageBubble(message: ChatMessage, onShowBasis: () -> Unit) {
         horizontalArrangement = if (isQuestion) Arrangement.End else Arrangement.Start,
     ) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = if (isQuestion) {
-                MaterialTheme.colorScheme.primaryContainer
+            shape = if (isQuestion) {
+                RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 4.dp)
             } else {
-                MaterialTheme.extraColors.aiContainer
+                RoundedCornerShape(24.dp)
             },
-            // widthIn(max): balon çok uzun yazıda bile ekranın karşı kenarına kadar uzamasın.
-            modifier = Modifier.widthIn(max = 300.dp),
+            color = if (isQuestion) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+            border = if (isQuestion) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            // widthIn(max): balon çok uzun yazıda bile ekranın karşı kenarına kadar uzamasın (tasarımdaki genişlik).
+            modifier = Modifier.widthIn(max = 266.dp),
         ) {
             if (message is ChatMessage.Question) {
                 Text(
                     text = message.text,
-                    modifier = Modifier.padding(12.dp),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
                 )
             } else {
-                // Asistan balonu: solda ✨ işareti, yanında içerik. Soru dışındaki her balon yapay zekânın sesi.
-                // semantics(mergeDescendants = true): ✨ ve içerik tek düğümde birleşir; ekran okuyucu balon başına
-                // tek duraktan "Yapay zekâ cevabı, ..." diye okur.
-                Row(
-                    modifier = Modifier.padding(12.dp).semantics(mergeDescendants = true) {},
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = "✨",
-                        color = MaterialTheme.extraColors.ai,
-                        modifier = Modifier.semantics { contentDescription = aiMarkerDescription },
-                    )
+                // Asistan kartı: içerik. Tasarımda ✨ görünmez; ama ekran okuyucu "Yapay zekâ cevabı" desin diye
+                // 0 boyutlu, görünmeyen bir düğüme açıklama koyuyoruz. semantics(mergeDescendants = true):
+                // o düğüm ve içerik tek duraktan okunur.
+                Box(modifier = Modifier.padding(14.dp).semantics(mergeDescendants = true) {}) {
+                    Spacer(Modifier.size(0.dp).semantics { contentDescription = aiMarkerDescription })
                     AssistantBubbleContent(message, onShowBasis)
                 }
             }
@@ -580,6 +588,7 @@ private fun BasisRowButton(count: Int, onClick: () -> Unit) {
             Text(
                 text = stringResource(R.string.assistant_basis_title, count),
                 style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
@@ -597,30 +606,44 @@ private fun ChatInput(
     canSend: Boolean,
     onSend: () -> Unit,
 ) {
-    Row(
+    // Tek yuvarlak hap: yazı alanı ve gönder butonu aynı çerçevenin içinde (trailingIcon = alanın sağ ucu).
+    OutlinedTextField(
+        value = text,
+        onValueChange = onTextChange,
+        placeholder = { Text(stringResource(R.string.assistant_input_placeholder)) },
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = onTextChange,
-            placeholder = { Text(stringResource(R.string.ask_input_placeholder)) },
-            modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(28.dp),
-            // KeyboardOptions: klavyenin görünümü. imeAction = Send: Enter tuşunun yerinde "Gönder" simgesi çıkar.
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-            // KeyboardActions: o tuşa basılınca ne olacağı. onSend: butonla aynı gönderme işlemi.
-            keyboardActions = KeyboardActions(onSend = { onSend() }),
-        )
-        // FilledIconButton: dolu (primary renkli) yuvarlak ikon butonu. enabled = false: buton soluk görünür ve dokunulmaz.
-        FilledIconButton(onClick = onSend, enabled = canSend, modifier = Modifier.size(48.dp)) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.Send,
-                contentDescription = stringResource(R.string.ask_send_description),
-            )
-        }
-    }
+        shape = CircleShape,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        // KeyboardOptions: klavyenin görünümü. imeAction = Send: Enter tuşunun yerinde "Gönder" simgesi çıkar.
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+        // KeyboardActions: o tuşa basılınca ne olacağı. onSend: butonla aynı gönderme işlemi.
+        keyboardActions = KeyboardActions(onSend = { onSend() }),
+        trailingIcon = {
+            // Tasarımda gönder butonu yazı boşken de ana renkli. Kapalıyken (enabled = false) dokunulmaz ama
+            // renkleri açıkla aynı verilir (disabledContainerColor / disabledContentColor).
+            FilledIconButton(
+                onClick = onSend,
+                enabled = canSend,
+                modifier = Modifier.padding(end = 4.dp).size(48.dp),
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    disabledContainerColor = MaterialTheme.colorScheme.primary,
+                    disabledContentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Send,
+                    contentDescription = stringResource(R.string.ask_send_description),
+                )
+            }
+        },
+    )
 }
