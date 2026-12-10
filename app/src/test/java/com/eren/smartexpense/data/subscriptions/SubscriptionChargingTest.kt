@@ -75,4 +75,10 @@ class SubscriptionChargingTest {
     fun dueWhenInstallmentsRemain() {
         assertTrue(isDue(sub(15).copy(remainingInstallments = 2), LocalDate.of(2026, 12, 15)))
     }
+
+    @Test
+    fun isDue_cardStatement_neverDue() {
+        val card = sub(15).copy(kind = com.eren.smartexpense.data.model.PaymentKind.CARD_STATEMENT)
+        assertFalse(isDue(card, LocalDate.of(2026, 12, 15)))
+    }
 }

@@ -20,6 +20,7 @@
  */
 package com.eren.smartexpense.data.subscriptions
 
+import com.eren.smartexpense.data.model.PaymentKind
 import com.eren.smartexpense.data.model.Subscription
 import java.time.LocalDate
 import java.time.YearMonth
@@ -34,6 +35,8 @@ fun chargeDateIn(month: YearMonth, dayOfMonth: Int): LocalDate =
 // Taksidi bitmiş abonelik (isFinished) hiçbir zaman "due" olmaz.
 fun isDue(sub: Subscription, today: LocalDate): Boolean {
     if (sub.isFinished) return false
+    // Kart ekstresi harcama olarak eklenmez (tutarı belli değil); sadece hatırlatma gösterilir.
+    if (sub.kind == PaymentKind.CARD_STATEMENT) return false
     val thisMonth = YearMonth.from(today)
     return !today.isBefore(chargeDateIn(thisMonth, sub.dayOfMonth)) &&
         sub.lastChargedMonth != thisMonth.toString()

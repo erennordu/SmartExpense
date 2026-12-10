@@ -31,6 +31,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.model.PaymentKind
 import com.eren.smartexpense.data.model.Subscription
 import com.eren.smartexpense.data.model.SubscriptionIcon
 import kotlinx.coroutines.flow.first
@@ -90,7 +91,7 @@ class MigrationTest {
         //    göç çalışmazsa test hata verir. Veritabanı artık sürüm 4: sürüm 1 dosyası 1->2->3->4 zinciriyle açılır
         //    (uygulama da AppContainer'da ikisini birlikte veriyor).
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .build()
         try {
             val rows = database.expenseDao().getAll().first()
@@ -133,7 +134,7 @@ class MigrationTest {
         v2.close()
 
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .build()
         try {
             // Eski satır aynen duruyor; yeni subscriptionId null.
@@ -196,7 +197,7 @@ class MigrationTest {
         v3.close()
 
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .build()
         try {
             val sub = database.subscriptionDao().getAllOnce().single()
@@ -208,6 +209,61 @@ class MigrationTest {
             // Yeni sütun yazılıp okunabiliyor.
             database.subscriptionDao().update(sub.copy(remainingInstallments = 5))
             assertEquals(5, database.subscriptionDao().getAllOnce().single().remainingInstallments)
+        } finally {
+            database.close()
+        }
+    }
+
+    // Sürüm 4 dosyası (remainingInstallments var; kind / totalInstallments / totalPriceInKurus YOK) -> MIGRATION_4_5.
+    // Eskiden "taksit" girilmiş satır (kalan 3, kategori BILLS) KREDİ olur, kategorisi aynen kalır;
+    // taksitsiz satır ABONELİK kalır.
+    @Test
+    fun migrate4to5_legacyInstallmentBecomesLoan() = runBlocking {
+        val file = context.getDatabasePath(dbName)
+        file.parentFile?.mkdirs()
+        val v4 = SQLiteDatabase.openOrCreateDatabase(file, null)
+        v4.execSQL(
+            "CREATE TABLE IF NOT EXISTS `expenses` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`storeName` TEXT NOT NULL, `amountInKurus` INTEGER NOT NULL, `date` TEXT NOT NULL, " +
+                "`category` TEXT NOT NULL, `note` TEXT, `fromReceipt` INTEGER NOT NULL DEFAULT 0, " +
+                "`subscriptionId` INTEGER)",
+        )
+        v4.execSQL(
+            "CREATE TABLE IF NOT EXISTS `subscriptions` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `amountInKurus` INTEGER NOT NULL, `category` TEXT NOT NULL, " +
+                "`dayOfMonth` INTEGER NOT NULL, `icon` TEXT NOT NULL, `lastChargedMonth` TEXT, " +
+                "`remainingInstallments` INTEGER)",
+        )
+        v4.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+        v4.execSQL(
+            "INSERT INTO subscriptions (id, name, amountInKurus, category, dayOfMonth, icon, lastChargedMonth, remainingInstallments) " +
+                "VALUES (1, 'Telefon taksidi', 250000, 'BILLS', 10, 'PHONE', '2026-12', 3)",
+        )
+        v4.execSQL(
+            "INSERT INTO subscriptions (id, name, amountInKurus, category, dayOfMonth, icon, lastChargedMonth, remainingInstallments) " +
+                "VALUES (2, 'Netflix', 14999, 'FOOD', 15, 'FILM', '2026-12', NULL)",
+        )
+        v4.version = 4
+        v4.close()
+
+        val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .build()
+        try {
+            val subs = database.subscriptionDao().getAllOnce().associateBy { it.id }
+            assertEquals(2, subs.size)
+
+            val loan = subs.getValue(1)
+            assertEquals(PaymentKind.LOAN, loan.kind)
+            assertEquals(Category.BILLS, loan.category)
+            assertEquals(SubscriptionIcon.PHONE, loan.icon)
+            assertEquals(3, loan.remainingInstallments)
+            assertNull(loan.totalInstallments)
+            assertNull(loan.totalPriceInKurus)
+
+            val netflix = subs.getValue(2)
+            assertEquals(PaymentKind.SUBSCRIPTION, netflix.kind)
+            assertEquals(Category.FOOD, netflix.category)
         } finally {
             database.close()
         }

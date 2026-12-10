@@ -76,16 +76,31 @@ val MIGRATION_3_4: Migration = object : Migration(3, 4) {
     }
 }
 
+// MIGRATION_4_5: sürüm 4'ten 5'e ("Borçlarım"). subscriptions tablosuna üç sütun:
+//   kind (tür; NOT NULL + DEFAULT 'SUBSCRIPTION': eski satırlar abonelik kalır), totalInstallments ve
+//   totalPriceInKurus (ikisi de null'a izin verir, sadece taksitli alışverişte dolu).
+// Sonra UPDATE: eskiden "taksit" olarak girilmiş satırlar (remainingInstallments dolu) artık KREDİ (LOAN) sayılır;
+// kategori ve simgeleri değişmez, her ay yine harcama olarak eklenmeye devam eder.
+val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE subscriptions ADD COLUMN kind TEXT NOT NULL DEFAULT 'SUBSCRIPTION'")
+        db.execSQL("ALTER TABLE subscriptions ADD COLUMN totalInstallments INTEGER")
+        db.execSQL("ALTER TABLE subscriptions ADD COLUMN totalPriceInKurus INTEGER")
+        db.execSQL("UPDATE subscriptions SET kind = 'LOAN' WHERE remainingInstallments IS NOT NULL")
+    }
+}
+
 // @Database:
 //   entities = [Expense::class, Subscription::class] -> bu veritabanındaki tablolar: Expense ("expenses")
 //                  ve Subscription ("subscriptions").
 //   version = 3 -> tablo yapısının sürümü. Sürüm 1'de fromReceipt sütunu yoktu; eklenince 2 oldu (MIGRATION_1_2).
-//                  Abonelikler gelince 3 oldu (MIGRATION_2_3), taksit sütunu gelince 4 (MIGRATION_3_4).
+//                  Abonelikler gelince 3 oldu (MIGRATION_2_3), taksit sütunu gelince 4 (MIGRATION_3_4),
+//                  Borçlarım gelince 5 (MIGRATION_4_5).
 //   exportSchema = false -> tablo yapısını ayrıca bir JSON dosyasına yazma. Yayından önce
 //                  migration'ları test etmek için true yapılabilir; şimdilik gerek yok.
 // @TypeConverters (sonu s'li): "bu veritabanında Converters sınıfındaki çeviricileri kullan".
 //   Böylece Room, Expense.date (LocalDate) alanını nasıl saklayacağını öğrenir.
-@Database(entities = [Expense::class, Subscription::class], version = 4, exportSchema = false)
+@Database(entities = [Expense::class, Subscription::class], version = 5, exportSchema = false)
 @TypeConverters(Converters::class)
 // abstract class: bazı fonksiyonlarının gövdesi yok (expenseDao); gövdeyi KSP yazıyor.
 // : RoomDatabase() -> Room'un hazır veritabanı sınıfından kalıtım (MainActivity : AppCompatActivity() gibi).
@@ -120,7 +135,7 @@ abstract class ExpenseDatabase : RoomDatabase() {
                     "smart_expense.db",           // telefondaki dosyanın adı
                 )
                     // addMigrations: eski sürümdeki dosyayı açarken kullanılacak göçler.
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { instance = it }       // also: oluşanı instance'a da koy, sonra döndür
             }

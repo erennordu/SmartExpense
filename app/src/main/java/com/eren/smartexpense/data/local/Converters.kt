@@ -28,6 +28,7 @@
 package com.eren.smartexpense.data.local
 
 import androidx.room.TypeConverter
+import com.eren.smartexpense.data.model.PaymentKind
 import com.eren.smartexpense.data.model.SubscriptionIcon
 import java.time.LocalDate
 
@@ -51,4 +52,11 @@ class Converters {
 
     @TypeConverter
     fun toIcon(text: String): SubscriptionIcon = SubscriptionIcon.fromStored(text)
+
+    // Ödeme türü: enum'un adını ("LOAN") yazı olarak saklar; tanınmayan değer SUBSCRIPTION olur.
+    @TypeConverter
+    fun fromKind(kind: PaymentKind): String = kind.name
+
+    @TypeConverter
+    fun toKind(text: String): PaymentKind = PaymentKind.fromStored(text)
 }

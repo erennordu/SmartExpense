@@ -12,6 +12,7 @@
  * Kullandığı dosyalar:
  *   - data/model/Category.kt          -> eklenecek harcamanın kategorisi
  *   - data/model/SubscriptionIcon.kt  -> listede görünen simge
+ *   - data/model/PaymentKind.kt       -> satırın türü (abonelik / taksitli alışveriş / kredi / kart ekstresi)
  *   - data/local/Converters.kt        -> Category / SubscriptionIcon gibi tipleri tabloya yazıya çevirerek saklar
  *
  * Bu dosyayı kullananlar:
@@ -39,6 +40,12 @@ data class Subscription(
     // Taksitse kaç taksit kaldığı (ör. 3); her otomatik harcamada 1 azalır. 0 = taksitler bitti ("Tamamlandı"):
     // artık harcama eklenmez, yaklaşanlarda ve aylık toplamda görünmez. null = süresiz (Netflix gibi).
     val remainingInstallments: Int? = null,
+    // Satırın türü: abonelik, taksitli alışveriş, kredi ya da kart ekstresi. Eski satırlar SUBSCRIPTION sayılır.
+    val kind: PaymentKind = PaymentKind.SUBSCRIPTION,
+    // Sadece taksitli alışverişte: toplam taksit sayısı ("4/12" göstermek için).
+    val totalInstallments: Int? = null,
+    // Sadece taksitli alışverişte: girilen toplam fiyat (kuruş); düzenlerken aynen geri doldurmak için.
+    val totalPriceInKurus: Long? = null,
 ) {
     // Taksitleri bitmiş mi? (Süresizler hiç bitmez.)
     val isFinished: Boolean get() = remainingInstallments != null && remainingInstallments <= 0
