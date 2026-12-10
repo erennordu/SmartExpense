@@ -27,6 +27,7 @@
  */
 package com.eren.smartexpense.ui.states
 
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -34,8 +35,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.eren.smartexpense.R
 import com.eren.smartexpense.data.receipt.UnreadableReason
 import com.eren.smartexpense.ui.scan.ScanErrorKind
@@ -187,8 +188,15 @@ class StatesTest {
             }
         }
         composeRule.onNodeWithText(str(R.string.scan_error_title_network)).assertIsDisplayed()
-        Espresso.pressBack()
+        // Neden Espresso.pressBack() değil: sayfa (bottom sheet) kendi ayrı penceresinde açılır. Espresso geri
+        // tuşuna basmadan önce "odaktaki pencere"yi arar; yavaş emülatörde sayfa henüz odağı almadan Activity'nin
+        // penceresini seçip 10 sn odak bekliyor ve test bazen düşüyordu (RootViewWithoutFocusException).
+        // waitForIdle: sayfanın açılış animasyonu bitsin. sendKeyDownUpSync: geri tuşunu doğrudan sisteme gönderir;
+        // tuş, o an odakta olan pencereye (sayfaya) gider. Pencere seçme/bekleme adımı yok, bu yüzden kararlı.
         composeRule.waitForIdle()
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        // waitUntil: kapanma isteği gelene kadar en fazla 5 sn bekler (sabit bir süre uyumaktan daha güvenli).
+        composeRule.waitUntil(timeoutMillis = 5_000) { dismissed > 0 }
         assertEquals(1, dismissed)
     }
 
