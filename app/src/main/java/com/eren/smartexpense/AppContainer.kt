@@ -38,6 +38,7 @@ package com.eren.smartexpense
 
 import android.content.Context
 import com.eren.smartexpense.data.ExpenseRepository
+import com.eren.smartexpense.data.RoomSubscriptionRepository
 import com.eren.smartexpense.data.SubscriptionRepository
 import com.eren.smartexpense.data.ask.ClaudeQuestionParser
 import com.eren.smartexpense.data.ask.QuestionParser
@@ -63,9 +64,10 @@ class AppContainer(context: Context) {
         ExpenseRepository(database.expenseDao())
     }
 
-    // Abonelikler deposu. TODO(veri ajanı): Room ile çalışan gerçek sınıf burada kurulacak.
+    // Abonelikler deposu. Tip arayüz (SubscriptionRepository); gerçek sınıf Room ile çalışır.
+    // Bütün veritabanını alır: harcama ekleme + abonelik güncelleme tek işlemde (transaction) yapılsın diye.
     val subscriptionRepository: SubscriptionRepository by lazy {
-        TODO("Room tabanlı SubscriptionRepository henüz yazılmadı")
+        RoomSubscriptionRepository(database)
     }
 
     // Dönüş tipi ReceiptScanner (sözleşme): kullanan taraf Claude'u bilmez, testte sahte okuyucu verilebilir.
