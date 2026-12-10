@@ -17,11 +17,13 @@
       - ui/ask/AskScreen.kt -> assistant_title, assistant_subtitle, assistant_next_question, assistant_ai_marker_description
 -->
 <resources>
-    <!-- Başlık. Yanına ✨ koda eklenir (emoji bir süs, çevrilecek yazı değil). -->
+    <!-- Başlık. Tasarımda başlıkta süs yok. -->
     <string name="assistant_title">Asistan</string>
     <!-- Beklentiyi doğru kurar: asistan rakamları kendisi uydurmaz, kayıtlardan hesaplar. -->
     <string name="assistant_subtitle">Rakamları kayıtlarından hesaplarım</string>
     <!-- Cevaptan sonra çıkan tıklanabilir örnek soruların etiketi -->
+    <!-- Yazı alanındaki ipucu (tasarım: kısa ve sade) -->
+    <string name="assistant_input_placeholder">Sorunu yaz…</string>
     <string name="assistant_next_question">Sonraki soru</string>
     <!-- Asistan balonlarındaki ✨ işareti için ekran okuyucu açıklaması -->
     <string name="assistant_ai_marker_description">Yapay zekâ cevabı</string>
