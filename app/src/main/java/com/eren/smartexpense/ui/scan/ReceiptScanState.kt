@@ -12,7 +12,7 @@
  *   ona göre çizer (dönen yuvarlak, formu doldurma, hata sayfası). Ekran hiçbir iş mantığı bilmez.
  *
  * Kullandığı dosyalar:
- *   - data/receipt/ScannedReceipt.kt -> Success'in taşıdığı okunmuş fiş bilgileri
+ *   - data/receipt/ScannedReceipt.kt -> Success'in taşıdığı okunmuş fiş bilgileri; UnreadableReason (Error'un nedeni)
  *
  * Bu dosyayı kullanan(lar):
  *   - ui/scan/ReceiptScanViewModel.kt -> durumu üretir ve state olarak yayınlar
@@ -27,6 +27,7 @@ package com.eren.smartexpense.ui.scan
 
 import androidx.annotation.StringRes
 import com.eren.smartexpense.data.receipt.ScannedReceipt
+import com.eren.smartexpense.data.receipt.UnreadableReason
 
 // Hatanın türü. Mesaj numarası (messageRes) sadece bir yazıyı seçer; tür ise EKRANIN DAVRANIŞINI seçer:
 // ör. sadece NETWORK'te "Sonra oku" butonu çıkar (internet gelince okunabilir), UNREADABLE'da ipuçları gösterilir.
@@ -50,5 +51,11 @@ sealed interface ReceiptScanState {
     // Metni değil numarayı tutuyoruz; böylece ViewModel Context'e ihtiyaç duymaz ve dil değişince
     // ekran doğru dilde yazıyı kendisi getirir.
     // kind: hatanın türü (yukarıdaki ScanErrorKind).
-    data class Error(@StringRes val messageRes: Int, val kind: ScanErrorKind) : ReceiptScanState
+    // reason: sadece UNREADABLE'da, Claude fişin neden okunamadığını söylediyse dolu (yoksa null).
+    // Hata sayfası (ScanErrorSheet) buna göre somut cümle ve ipuçları seçer.
+    data class Error(
+        @StringRes val messageRes: Int,
+        val kind: ScanErrorKind,
+        val reason: UnreadableReason? = null,
+    ) : ReceiptScanState
 }

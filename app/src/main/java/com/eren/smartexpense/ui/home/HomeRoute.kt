@@ -4,7 +4,7 @@
  * Ne yapar:
  *   "home" (Ana sayfa) sekmesinin giriş noktası (route composable). MainActivity sadece bunu çağırır ve
  *   ekrandan çıkan istekleri (callback) alır: Analiz'e git, Harcamalar'a git, ayarları aç, harcamayı düzenle,
- *   fiş tara, elle ekle, bekleyen fişi oku.
+ *   fiş tara, elle ekle, bekleyen fişi oku, "Nasıl çalışır?".
  *   HomeViewModel'i bulur, uiState'ini dinler ve HomeScreen'e verir; bütçe kaydetme ve göz düğmesi isteklerini
  *   ViewModel'e iletir; ekran öne gelince (ON_RESUME) bugünün tarihini yeniletir. Gezinme isteklerini ise olduğu gibi MainActivity'ye yollar.
  *
@@ -35,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 //   onOpenSettings      -> dişli (dil penceresi)  onEditExpense  -> son harcamaya dokunuldu (id'si ile)
 //   onScanReceipt       -> "İlk fişini tara" (boş durum)   onAddManually -> "Elle ekle"
 //   onReadPendingReceipt -> "Okunmayı bekleyen fiş · Şimdi oku"
+//   onHowItWorks        -> boş durumdaki "Nasıl çalışır?" bağlantısı (MainActivity kamera tanıtımını açar)
 @Composable
 fun HomeRoute(
     onOpenAnalysis: () -> Unit,
@@ -44,6 +45,7 @@ fun HomeRoute(
     onScanReceipt: () -> Unit,
     onAddManually: () -> Unit,
     onReadPendingReceipt: () -> Unit,
+    onHowItWorks: () -> Unit,
 ) {
     // viewModel(factory = ...): ViewModel yoksa Factory'nin tarifiyle kurar, varsa (yan çevirme) eskisini verir.
     val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
@@ -63,6 +65,7 @@ fun HomeRoute(
         onScanReceipt = onScanReceipt,
         onAddManually = onAddManually,
         onReadPendingReceipt = onReadPendingReceipt,
+        onHowItWorks = onHowItWorks,
         onToggleAmountsHidden = homeViewModel::toggleAmountsHidden,
         onSaveBudget = homeViewModel::setBudget,
     )

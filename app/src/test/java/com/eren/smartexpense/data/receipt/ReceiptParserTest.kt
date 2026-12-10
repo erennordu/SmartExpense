@@ -159,4 +159,25 @@ class ReceiptParserTest {
         assertNull(parseReceiptJson("""{"uncertaintyNote":"  "}""")?.uncertaintyNote)
         assertNull(parseReceiptJson("""{"storeName":"A"}""")?.uncertaintyNote)
     }
+
+    // --- Okunamama nedeni ---
+
+    @Test
+    fun `unreadableReason her değeri okur`() {
+        mapOf(
+            "DARK" to UnreadableReason.DARK,
+            "BLURRY" to UnreadableReason.BLURRY,
+            "CROPPED" to UnreadableReason.CROPPED,
+            "NOT_A_RECEIPT" to UnreadableReason.NOT_A_RECEIPT,
+        ).forEach { (name, reason) ->
+            assertEquals(reason, parseReceiptJson("""{"unreadableReason":"$name"}""")?.unreadableReason)
+        }
+    }
+
+    @Test
+    fun `unreadableReason bilinmeyen, null ya da yoksa null`() {
+        assertNull(parseReceiptJson("""{"unreadableReason":"WET"}""")?.unreadableReason)
+        assertNull(parseReceiptJson("""{"unreadableReason":null}""")?.unreadableReason)
+        assertNull(parseReceiptJson("""{"storeName":"A"}""")?.unreadableReason)
+    }
 }

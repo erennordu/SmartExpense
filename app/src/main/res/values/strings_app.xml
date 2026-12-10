@@ -39,7 +39,7 @@
     <string name="scan_fab">Fiş tara</string>
 
     <!-- Snackbar: %1$s = mağaza adı -->
-    <string name="snackbar_saved">%1$s harcaması kaydedildi</string>
+    <string name="snackbar_saved">✓ %1$s harcaması kaydedildi</string>
     <!-- Düzenleme kaydedilince; GERİ AL yok (eski değerler zaten formda görüldü, kullanıcı tekrar düzenleyebilir) -->
     <string name="snackbar_updated">%1$s güncellendi</string>
     <string name="snackbar_deleted">%1$s silindi</string>

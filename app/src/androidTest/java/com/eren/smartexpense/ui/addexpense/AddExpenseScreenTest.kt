@@ -48,6 +48,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -339,5 +340,43 @@ class AddExpenseScreenTest {
         composeRule.onNodeWithText(context.getString(R.string.form_category_more), substring = true).performClick()
         // Menüde çip olarak görünmeyen kategorilerden biri (Sağlık) çıkar.
         composeRule.onNodeWithText(context.getString(Category.HEALTH.labelRes), substring = true).assertIsDisplayed()
+    }
+
+    // --- Fiş küçük resmi (banner) ---
+
+    private fun showFormWithImage(uri: android.net.Uri?, loader: suspend (android.net.Uri) -> android.graphics.Bitmap?) {
+        composeRule.setContent {
+            SmartExpenseTheme {
+                AddExpenseScreen(
+                    onSave = {},
+                    scanState = ReceiptScanState.Success(receipt),
+                    receiptImageUri = uri,
+                    loadReceiptBitmap = loader,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun banner_shows_thumbnail_when_image_is_given() {
+        val fake = android.graphics.Bitmap.createBitmap(10, 20, android.graphics.Bitmap.Config.ARGB_8888)
+        showFormWithImage(android.net.Uri.parse("content://test/receipt")) { fake }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.form_receipt_photo)).assertIsDisplayed()
+    }
+
+    @Test
+    fun banner_shows_without_image_when_uri_is_null() {
+        showFormWithImage(null) { error("çağrılmamalı") }
+        composeRule.onNodeWithText(context.getString(R.string.form_banner_body)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.form_receipt_photo)).assertDoesNotExist()
+    }
+
+    @Test
+    fun banner_shows_without_image_when_decoding_fails() {
+        showFormWithImage(android.net.Uri.parse("content://broken")) { null }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(context.getString(R.string.form_banner_body)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.form_receipt_photo)).assertDoesNotExist()
     }
 }

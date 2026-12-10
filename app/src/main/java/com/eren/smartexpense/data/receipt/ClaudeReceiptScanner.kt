@@ -7,6 +7,8 @@
  *
  * Ne işe yarar:
  *   Uygulamanın "fiş fotoğrafından tutar, tarih, mağaza ve kategori oku" özelliğinin kalbi.
+ *   Fiş hiç okunamazsa Claude'dan ana neden (unreadableReason: karanlık, bulanık...) da istenir; mağaza ve tutar
+ *   boşsa bu neden Unreadable(reason) hatasıyla hata sayfasına gider.
  *   Cevapta ayrıca "emin olmadığım alanlar" (uncertainFields) ve kısa neden (uncertaintyNote) de istenir;
  *   form bunlarla sarı "⚠ Kontrol et" kartlarını çizer.
  *   Adımlar: anahtar var mı bak -> fotoğrafı + Türkçe talimatı gönder -> Claude'dan JSON şemasına
@@ -96,8 +98,7 @@ class ClaudeReceiptScanner(
                     .mapNotNull { block -> block.text().orElse(null)?.text() }
                     .joinToString("")
 
-                // parseReceiptJson JSON nesnesi değilse null döner -> okunamadı.
-                parseReceiptJson(text) ?: throw ReceiptScanException.Unreadable()
+                receiptFromReply(text)
             } catch (e: ReceiptScanException) {
                 // Kendi fırlattığımız hatalar aşağıdaki "diğer hata" yakalayıcılarına takılmasın.
                 throw e
@@ -111,6 +112,19 @@ class ClaudeReceiptScanner(
                 throw ReceiptScanException.Unreadable()
             }
         }
+    }
+
+    // Claude'un cevap yazısını fişe çevirir. Ayrı bir fonksiyon (internal): internete çıkmadan test edilebilsin.
+    // JSON nesnesi değilse parseReceiptJson null döner -> Unreadable (neden bilinmiyor).
+    // Mağaza ve tutar ikisi de null VE Claude bir neden bildirdiyse fiş gerçekten okunamamıştır:
+    // nedeni taşıyan Unreadable(reason) fırlatılır, hata sayfası "fotoğraf karanlık" gibi somut konuşur.
+    internal fun receiptFromReply(text: String): ScannedReceipt {
+        val receipt = parseReceiptJson(text) ?: throw ReceiptScanException.Unreadable()
+        val reason = receipt.unreadableReason
+        if (reason != null && receipt.storeName == null && receipt.amountInKurus == null) {
+            throw ReceiptScanException.Unreadable(reason)
+        }
+        return receipt
     }
 
     // İstek paketini kurar: model, talimat, fotoğraf, cevap şeması.
@@ -161,6 +175,9 @@ class ClaudeReceiptScanner(
             "Tarihi YYYY-MM-DD biçiminde yaz. " +
             "Bugünün tarihi: ${LocalDate.now()}. İki haneli yılları buna göre tamamla. " +
             "Okuyamadığın her alan için null ver. " +
+            "Fişi hiç okuyamıyorsan alanları null bırak ve unreadableReason alanına ana nedeni yaz: " +
+            "DARK (fotoğraf çok karanlık), BLURRY (bulanık), CROPPED (fişin bir kısmı görünmüyor) ya da " +
+            "NOT_A_RECEIPT (fotoğrafta fiş yok). Fiş okunduysa unreadableReason null olsun. " +
             "Bir alanı tahmin ettiysen ya da fişteki yazı net değilse, o alanın adını (storeName, total, date, category) " +
             "uncertainFields listesine yaz; emin olduğun alanları yazma. " +
             "uncertainFields boş değilse uncertaintyNote alanına nedeni tek kısa cümleyle yaz; cümlenin dili: $noteLanguage " +
@@ -198,12 +215,17 @@ class ClaudeReceiptScanner(
                         ),
                         // uncertaintyNote: tek cümlelik neden ya da null.
                         "uncertaintyNote" to stringOrNull,
+                        // unreadableReason: fiş hiç okunamadıysa ana neden (UnreadableReason sabitlerinin adları), yoksa null.
+                        "unreadableReason" to mapOf(
+                            "type" to listOf("string", "null"),
+                            "enum" to UnreadableReason.entries.map { it.name } + listOf(null),
+                        ),
                     )
                 )
             )
             .putAdditionalProperty(
                 "required",
-                JsonValue.from(listOf("storeName", "total", "date", "category", "uncertainFields", "uncertaintyNote")),
+                JsonValue.from(listOf("storeName", "total", "date", "category", "uncertainFields", "uncertaintyNote", "unreadableReason")),
             )
             .putAdditionalProperty("additionalProperties", JsonValue.from(false))
             .build()

@@ -122,6 +122,7 @@ import java.time.YearMonth
  * Callback'ler (hepsi "olunca haber ver"; ekran sonrasını bilmez):
  *   onOpenAnalysis "Analiz ›", onOpenExpenses "Tümü ›", onOpenSettings dişli, onEditExpense son harcamaya dokunma
  *   (id ile), onScanReceipt / onAddManually boş durumdaki iki buton, onReadPendingReceipt "Şimdi oku",
+ *   onHowItWorks boş durumdaki "Nasıl çalışır?" bağlantısı,
  *   onToggleAmountsHidden göz düğmesi, onSaveBudget bütçe penceresinde Kaydet (null = bütçeyi kaldır).
  */
 @Composable
@@ -134,6 +135,7 @@ fun HomeScreen(
     onScanReceipt: () -> Unit,
     onAddManually: () -> Unit,
     onReadPendingReceipt: () -> Unit,
+    onHowItWorks: () -> Unit,
     onToggleAmountsHidden: () -> Unit,
     onSaveBudget: (Long?) -> Unit,
     modifier: Modifier = Modifier,
@@ -170,6 +172,9 @@ fun HomeScreen(
                 secondaryLabel = stringResource(R.string.home_empty_manual),
                 onSecondary = onAddManually,
                 footer = stringResource(R.string.home_empty_footer),
+                // "Nasıl çalışır?": footer'ın altındaki bağlantı; kamera tanıtım ekranını yeniden açar (HomeRoute -> MainActivity).
+                footerLinkLabel = stringResource(R.string.home_empty_how_it_works),
+                onFooterLink = onHowItWorks,
                 modifier = Modifier.weight(1f),
             )
             return@Column
@@ -633,7 +638,7 @@ private fun HomeScreenPreview() {
                 budgetInKurus = 18_000_00,
             ),
             onOpenAnalysis = {}, onOpenExpenses = {}, onOpenSettings = {}, onEditExpense = {},
-            onScanReceipt = {}, onAddManually = {}, onReadPendingReceipt = {},
+            onScanReceipt = {}, onAddManually = {}, onReadPendingReceipt = {}, onHowItWorks = {},
             onToggleAmountsHidden = {}, onSaveBudget = {},
         )
     }
@@ -647,7 +652,7 @@ private fun HomeScreenEmptyPreview() {
         HomeScreen(
             uiState = HomeUiState(isLoading = false),
             onOpenAnalysis = {}, onOpenExpenses = {}, onOpenSettings = {}, onEditExpense = {},
-            onScanReceipt = {}, onAddManually = {}, onReadPendingReceipt = {},
+            onScanReceipt = {}, onAddManually = {}, onReadPendingReceipt = {}, onHowItWorks = {},
             onToggleAmountsHidden = {}, onSaveBudget = {},
         )
     }

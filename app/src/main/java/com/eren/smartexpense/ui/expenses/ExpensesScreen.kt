@@ -6,7 +6,7 @@
  *     - üstte "Harcamalar" başlığı ve arama ikonu (ikona basınca başlığın yerine arama kutusu açılır)
  *     - kategori çipleri: "Tümü" + her kategori için emojili çip, yatay kaydırılır
  *     - güne göre gruplu liste: "BUGÜN · 25 KASIM", "DÜN · 24 KASIM", "23 KASIM" (yıl, bu yıl değilse eklenir)
- *     - her satır: kategori ikonu, mağaza, "Kategori" ya da "Kategori · ✨ fişten", sağda tutar ve ⋮ menüsü
+ *     - her satır: (yeni kaydedildiyse açık renk yuvarlak zeminle vurgulu) kategori ikonu, mağaza, "Kategori" ya da "Kategori · ✨ fişten", sağda tutar ve ⋮ menüsü
  *       (Düzenle / Sil)
  *     - hiç harcama yoksa boş ekran (EmptyStateView); süzme/arama sonuçsuzsa sade "Sonuç yok"
  *   Ekran durum bilmez ve veritabanına dokunmaz; ne yapılacağını geri çağırmalarla (callback) dışarıya bildirir.
@@ -29,7 +29,7 @@
  *     butonları Ana sayfayla aynı: strings_home.xml'deki home_empty_scan / home_empty_manual)
  *
  * Bu dosyayı kullananlar:
- *   - ui/expenses/ExpensesRoute.kt -> listeyi ve geri çağırmaları verir
+ *   - ui/expenses/ExpensesRoute.kt -> listeyi, geri çağırmaları ve vurgulanacak satırın id'sini verir
  *   - androidTest/.../ui/expenses/ExpensesScreenTest.kt -> ekran testleri
  */
 package com.eren.smartexpense.ui.expenses
@@ -57,6 +57,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -107,6 +113,9 @@ fun ExpensesScreen(
     onAddManually: () -> Unit,
     modifier: Modifier = Modifier,
     today: LocalDate = LocalDate.now(),
+    // Vurgulanacak (yeni kaydedilen) harcamanın id'si; null = hiçbiri. ExpensesRoute'tan gelir.
+    // O satır açık renkli (primaryContainer) yuvarlak bir zeminle işaretlenir; satır görünmüyorsa liste ona kayar.
+    highlightedExpenseId: Long? = null,
 ) {
     // rememberSaveable: ekran döndürülünce ya da süreç kapatılıp açılınca değer korunur (remember korumaz).
     // Kategoriyi enum yerine adıyla (String?) saklıyoruz: Bundle'a doğrudan yazılabilen basit bir tür.
@@ -170,7 +179,31 @@ fun ExpensesScreen(
             }
         } else {
             // contentPadding alt boşluğu: "Fiş tara" butonu (FAB) son satırı kapatmasın (ortak sabit, FabSpacing.kt).
+            // LazyListState: listenin kaydırma durumu; kodla belirli bir satıra kaydırmak için gerekir.
+            val listState = rememberLazyListState()
+            // LaunchedEffect(anahtar): anahtar değişince bir kez çalışır. Vurgulu satır ekranda değilse
+            // (ör. liste uzun, satır aşağıda) o satıra kayar; satır zaten görünüyorsa dokunmaz.
+            // found dışarıda, her çizimde güncel listeden hesaplanır: yeni satır Room'dan bir kare geç gelirse
+            // found -1'den gerçek sıraya değişir ve efekt (anahtarı found olduğu için) yeniden çalışır.
+            var found = -1
+            if (highlightedExpenseId != null) {
+                var index = 0
+                for (group in groups) {
+                    index++ // gün başlığı da listede bir öğedir
+                    val position = group.items.indexOfFirst { it.id == highlightedExpenseId }
+                    if (position >= 0) {
+                        found = index + position
+                        break
+                    }
+                    index += group.items.size
+                }
+            }
+            LaunchedEffect(highlightedExpenseId, found) {
+                val isVisible = listState.layoutInfo.visibleItemsInfo.any { it.index == found }
+                if (found >= 0 && !isVisible) listState.animateScrollToItem(found)
+            }
             LazyColumn(
+                state = listState,
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(bottom = FabContentBottomPadding),
             ) {
@@ -183,6 +216,7 @@ fun ExpensesScreen(
                     items(group.items, key = { it.id }) { expense ->
                         ExpenseRow(
                             expense = expense,
+                            highlighted = expense.id == highlightedExpenseId,
                             onEdit = { onEditExpense(expense.id) },
                             onDelete = { onDeleteExpense(expense) },
                         )
@@ -303,17 +337,28 @@ private fun DayHeader(group: DayGroup, today: LocalDate) {
 }
 
 @Composable
-private fun ExpenseRow(expense: Expense, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun ExpenseRow(expense: Expense, highlighted: Boolean, onEdit: () -> Unit, onDelete: () -> Unit) {
     // Menünün açık olup olmadığı bu satıra özel küçük durum.
     var menuOpen by remember { mutableStateOf(false) }
     val categoryName = stringResource(expense.category.labelRes)
+    // animateColorAsState: renk bir anda değişmez, yumuşakça açılıp kapanır (vurgu belirir ve söner).
+    val highlightColor by animateColorAsState(
+        targetValue = if (highlighted) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        label = "expenseHighlight",
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            // Yatay 8 dp iç boşluk: vurgu zemini ekran kenarlarına yapışmasın (taslaktaki gibi).
+            .padding(horizontal = 8.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(highlightColor)
+            // testTag: cihaz testi vurgulu satırı bu etiketten ayırt eder.
+            .testTag(if (highlighted) "expense_row_highlighted" else "expense_row")
             .heightIn(min = 64.dp)
             // onClickLabel: ekran okuyucu "iki kez dokun: Düzenle" diye söyler.
             .clickable(onClickLabel = stringResource(R.string.expenses_menu_edit), onClick = onEdit)
-            .padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

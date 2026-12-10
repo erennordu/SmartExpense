@@ -18,6 +18,7 @@
  *   - Android'in BitmapFactory ve ContentResolver sınıfları -> fotoğrafı açmak için
  *
  * Bu dosyayı kullananlar:
+ *   - ui/addexpense/ExpenseFormParts.kt -> calculateInSampleSize: banner küçük resmini küçülterek açar
  *   - AppContainer.kt -> tek bir ImageLoader oluşturup saklar
  *   - ui/scan/ReceiptScanViewModel.kt -> loadJpeg ile fotoğrafı ClaudeReceiptScanner.scan'e vermeden önce hazırlar
  *   - test/.../data/receipt/ImageLoaderTest.kt -> calculateInSampleSize'ı dener

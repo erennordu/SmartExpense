@@ -34,4 +34,5 @@
     <string name="form_cancel">Cancel</string>
     <string name="form_save">✓ Save</string>
     <string name="form_ai_disclaimer">AI can make mistakes. Tap any field to correct it.</string>
+    <string name="form_receipt_photo">Receipt photo</string>
 </resources>

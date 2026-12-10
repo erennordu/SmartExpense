@@ -25,4 +25,12 @@
     <string name="assistant_next_question">Sonraki soru</string>
     <!-- Asistan balonlarındaki ✨ işareti için ekran okuyucu açıklaması -->
     <string name="assistant_ai_marker_description">Yapay zekâ cevabı</string>
+    <!-- Cevap balonundaki satır ve açılan alt sayfanın başlığı. %1$d = cevabın dayandığı harcama sayısı. -->
+    <string name="assistant_basis_title">Dayandığı harcamalar (%1$d)</string>
+    <!-- "Sonraki soru" çiplerinin ilki: yeni soru göndermez, aynı alt sayfayı açar. -->
+    <string name="assistant_how_calculated">Bu nasıl hesaplandı?</string>
+    <!-- Alt sayfadaki satırın ikinci satırı: %1$s = kategori adı, %2$s = tarih. -->
+    <string name="assistant_basis_row_subtitle">%1$s · %2$s</string>
+    <!-- Karşılaştırma çubuğunun ekran okuyucu cümlesi: %1$s = dönem adı, %2$s = tutar. -->
+    <string name="assistant_bar_description">%1$s: %2$s</string>
 </resources>

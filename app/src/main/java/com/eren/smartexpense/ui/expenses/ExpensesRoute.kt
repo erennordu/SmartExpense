@@ -16,7 +16,7 @@
  *   - res/values/strings_app.xml -> snackbar_deleted ("%1$s silindi"), snackbar_undo ("GERİ AL")
  *
  * Bu dosyayı kullananlar:
- *   - MainActivity.kt -> NavHost'taki "expenses" adresinde çizer (imza değişmez)
+ *   - MainActivity.kt -> NavHost'taki "expenses" adresinde çizer; yeni eklenen harcamanın id'sini highlightedExpenseId olarak verir
  */
 package com.eren.smartexpense.ui.expenses
 
@@ -35,7 +35,13 @@ import com.eren.smartexpense.ui.components.LocalAppSnackbar
 import java.time.LocalDate
 
 @Composable
-fun ExpensesRoute(onEditExpense: (Long) -> Unit, onScanReceipt: () -> Unit, onAddManually: () -> Unit) {
+fun ExpensesRoute(
+    onEditExpense: (Long) -> Unit,
+    onScanReceipt: () -> Unit,
+    onAddManually: () -> Unit,
+    // Yeni kaydedilen harcamanın id'si (yoksa null). MainActivity "kaydedildi · GERİ AL" bildirimi açıkken verir.
+    highlightedExpenseId: Long? = null,
+) {
     // viewModel(factory = ...): ViewModel'i Factory'deki tarifle kurar; ekran döndürülünce aynısını verir.
     val viewModel: ExpensesViewModel = viewModel(factory = ExpensesViewModel.Factory)
     // null: liste henüz gelmedi. Gelmeden boş ekranı göstermeyelim.
@@ -65,5 +71,7 @@ fun ExpensesRoute(onEditExpense: (Long) -> Unit, onScanReceipt: () -> Unit, onAd
         onScanReceipt = onScanReceipt,
         onAddManually = onAddManually,
         today = today,
+        // Vurgulanacak satırın id'si ExpensesScreen'e iletilir; boyama ve kaydırma orada yapılır.
+        highlightedExpenseId = highlightedExpenseId,
     )
 }

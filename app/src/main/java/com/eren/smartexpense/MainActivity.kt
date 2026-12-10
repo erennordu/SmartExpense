@@ -23,14 +23,15 @@
  *   - ui/theme/Theme.kt                 -> SmartExpenseTheme (HCI renkleri, yazı tipleri)
  *   - MainViewModel.kt                  -> viewModel(factory = MainViewModel.Factory): harcama listesi (düzenleme için),
  *                                          son kategoriler, ayarlar; ekle / güncelle / sil, kamera tanıtımı ve bekleyen fiş ayarı
- *   - ui/home/HomeRoute.kt              -> "home" adresindeki ekran (ana sayfa)
- *   - ui/expenses/ExpensesRoute.kt      -> "expenses" adresindeki ekran (harcama listesi)
+ *   - ui/home/HomeRoute.kt              -> "home" adresindeki ekran (ana sayfa); boş durumdaki "Nasıl çalışır?" -> camera_intro
+ *   - ui/expenses/ExpensesRoute.kt      -> "expenses" adresindeki ekran (harcama listesi); highlightedExpenseId ile yeni satırı vurgulatır
  *   - ui/summary/AnalysisRoute.kt       -> "analysis" adresindeki ekran (aylık analiz)
- *   - ui/ask/AskRoute.kt                -> "ask" adresindeki ekran (asistan, soru sorma)
+ *   - ui/ask/AskRoute.kt                -> "ask" adresindeki ekran (asistan, soru sorma); onEditExpense = düzenleme formu
  *   - ui/addexpense/ExpenseFormRoute.kt -> "add_expense" (boş ya da fişten dolan form) ve
- *                                          "edit_expense/{expenseId}" (dolu form) adreslerindeki ekran
+ *                                          "edit_expense/{expenseId}" (dolu form) adreslerindeki ekran;
+ *                                          ekleme formuna fişin fotoğrafını (receiptImageUri = scanViewModel.lastUri) verir
  *   - ui/states/CameraIntroScreen.kt    -> "camera_intro" adresindeki ekran
- *   - ui/states/ScanErrorSheet.kt       -> tarama Error olunca formun üstünde açılan alt sayfa
+ *   - ui/states/ScanErrorSheet.kt       -> tarama Error olunca formun üstünde açılan alt sayfa (error.reason'ı da alır)
  *   - ui/scan/ReceiptScanViewModel.kt   -> viewModel(factory = ReceiptScanViewModel.Factory) ile istenir;
  *                                          scan(uri) seçilen fotoğrafı okutur, reset() eski sonucu siler,
  *                                          state formu doldurur, lastUri "Sonra oku"da saklanır
@@ -70,9 +71,12 @@
  *            "Sonra oku" (sadece internet yokken) -> fişin adresi ayarlara yazılır, form kapanır; ana sayfadaki
  *            "Bekleyen fişi şimdi oku" aynı fotoğrafı tekrar okutur. Bekleyen fiş ayardan ancak o fişten okunan
  *            harcama KAYDEDİLİNCE silinir (shouldClearPendingReceipt); vazgeç / geri / hata durumunda kart geri gelir.
+ * Nasıl çalışır?: Ana sayfa boşken "Nasıl çalışır?" -> navigate("camera_intro") (tanıtım görülmüş olsa bile);
+ *            "Şimdi değil" / ✕ sadece geri döner, "Kamerayı aç" her zamanki gibi kamerayı açar.
  * Kaydetme:  form "Kaydet" -> onSave(expense) -> mainViewModel.addExpense (yeni id döner) -> scanViewModel.reset()
  *            -> popBackStack() (sekmeye dön) -> snackbar "Migros harcaması kaydedildi · GERİ AL"
  *            -> GERİ AL'a basılırsa aynı id'li harcama silinir.
+ *            Bildirim açık kaldığı sürece highlightedExpenseId = yeni id (Harcamalar'da satır vurgulanır); bitince null.
  * Düzenleme: harcamaya dokun -> navigate("edit_expense/5") -> NavHost id'yi (5) adresten okur -> mainViewModel.expenses
  *            listesinden o harcamayı bulur -> ExpenseFormRoute(existing = harcama) dolu açılır
  *            -> "Kaydet" -> mainViewModel.updateExpense() -> popBackStack() -> snackbar "Migros güncellendi" (GERİ AL yok)
@@ -345,6 +349,11 @@ class MainActivity : AppCompatActivity() {
             var cameraUriString by rememberSaveable { mutableStateOf<String?>(null) }
             val context = LocalContext.current
 
+            // Yeni kaydedilen harcamanın id'si (yoksa null): Harcamalar listesi bu satırı vurgular.
+            // Kaydedince set edilir, "GERİ AL" bildirimi kapanınca (geri al ya da süre dolması) null olur.
+            // Düzenleme (güncelleme) buraya hiç dokunmaz: sadece yeni eklemede vurgu var.
+            var highlightedExpenseId by remember { mutableStateOf<Long?>(null) }
+
             // Dil penceresi açık mı? rememberSaveable: ekran döndürülünce kaybolmasın.
             var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -425,6 +434,12 @@ class MainActivity : AppCompatActivity() {
                 if (navController.isOnTab()) navController.navigate(Routes.editExpense(id))
             }
 
+            // Ana sayfadaki boş durumdaki "Nasıl çalışır?": kamera tanıtımını, daha önce görülmüş olsa bile yeniden açar.
+            // Tanıtımda "Şimdi değil" / ✕ sadece geri döner; "Kamerayı aç" her zamanki gibi çalışır.
+            val openHowItWorks: () -> Unit = {
+                if (navController.isOnTab()) navController.navigate(Routes.CAMERA_INTRO)
+            }
+
             // Ana sayfadaki "Bekleyen fişi şimdi oku": saklanan adresi tekrar okutur ama ayardan HENÜZ SİLMEZ.
             // Neden? Okuma yine başarısız olabilir (internet hâlâ yok) ya da kullanıcı formdan vazgeçip geri
             // dönebilir. Burada silseydik fiş kaybolurdu: ana sayfadaki kart bir daha çıkmaz, fotoğraf da unutulurdu.
@@ -444,12 +459,16 @@ class MainActivity : AppCompatActivity() {
                 scope.launch {
                     // Yeni id'yi bekle: GERİ AL denirse silinecek satırı bilmek için.
                     val newId = mainViewModel.addExpense(expense)
+                    highlightedExpenseId = newId // bildirim açık kaldığı sürece satır vurgulu
                     val undone = snackbarHostState.showUndo(
                         message = resources.getString(R.string.snackbar_saved, expense.storeName),
                         undoLabel = resources.getString(R.string.snackbar_undo),
                     )
                     // Room satırı id'ye bakarak siler; bu yüzden kaydedilen harcamanın id'siyle siliyoruz.
                     if (undone) mainViewModel.deleteExpense(expense.copy(id = newId))
+                    // Bildirim bitti: vurguyu kaldır. Ama bu arada başka bir harcama kaydedilip vurgu ona geçtiyse
+                    // (ikinci kayıt ilk bildirimi kapatır) onunkini silme; sadece hâlâ BİZİM satırımızsa temizle.
+                    if (highlightedExpenseId == newId) highlightedExpenseId = null
                 }
             }
 
@@ -487,17 +506,24 @@ class MainActivity : AppCompatActivity() {
                 ) {
                     // Scaffold: ekranın iskeleti. Yuvaları (slot): bottomBar (alt çubuk), floatingActionButton
                     // (sağ alttaki yüzen buton), snackbarHost (bildirimin çizileceği yer) ve içerik.
-                    // Scaffold yuvaları birbirine göre yerleştirir: buton alt çubuğun, bildirim de butonun üstünde durur.
+                    // Tasarımda (ekran 4) bildirim alt çubuğun hemen üstünde, "Fiş tara" butonu da bildirimin ÜSTÜNDE durur
+                    // (bildirim görünürken buton yukarı kayar, üst üste binmez). Scaffold'un kendi snackbarHost yuvası
+                    // bildirimi butonun üstüne koyduğu için bildirimi alt çubuk yuvasına, gezinme çubuğunun üstüne koyuyoruz:
+                    // Scaffold butonu her zaman bottomBar'ın üstüne yerleştirir, böylece buton bildirimle birlikte yukarı kalkar.
                     // Tek bir Scaffold bütün adreslerin dışında: alt çubuk ekran değişirken titreşmeden yerinde kalır.
                     Scaffold(
                         containerColor = MaterialTheme.colorScheme.background,
                         bottomBar = {
-                            // Alt çubuk sadece 4 sekmede; formda ve kamera tanıtımında gizli (tam ekran iş).
-                            if (currentRoute in Routes.TABS) {
-                                AppNavigationBar(
-                                    currentRoute = currentRoute,
-                                    onSelect = { route -> navController.navigateToTab(route) },
-                                )
+                            Column {
+                                // Bildirim yeri (görünür bildirim yoksa yer kaplamaz).
+                                SnackbarHost(snackbarHostState)
+                                // Alt çubuk sadece 4 sekmede; formda ve kamera tanıtımında gizli (tam ekran iş).
+                                if (currentRoute in Routes.TABS) {
+                                    AppNavigationBar(
+                                        currentRoute = currentRoute,
+                                        onSelect = { route -> navController.navigateToTab(route) },
+                                    )
+                                }
                             }
                         },
                         floatingActionButton = {
@@ -505,7 +531,6 @@ class MainActivity : AppCompatActivity() {
                                 ScanReceiptButton(onClick = { showAddSheet = true })
                             }
                         },
-                        snackbarHost = { SnackbarHost(snackbarHostState) },
                     ) { innerPadding ->
                         // innerPadding: saat/pil çubuğunun ve alt çubuğun kapladığı alan; Scaffold hesaplayıp veriyor.
                         // consumeWindowInsets: "bu boşluğu ben bıraktım" der; içerdeki ekranların kendi üst çubukları
@@ -529,6 +554,7 @@ class MainActivity : AppCompatActivity() {
                                     onScanReceipt = takePhoto,
                                     onAddManually = openManualForm,
                                     onReadPendingReceipt = readPendingReceipt,
+                                    onHowItWorks = openHowItWorks,
                                 )
                             }
 
@@ -538,6 +564,7 @@ class MainActivity : AppCompatActivity() {
                                     onEditExpense = openEdit,
                                     onScanReceipt = takePhoto,
                                     onAddManually = openManualForm,
+                                    highlightedExpenseId = highlightedExpenseId,
                                 )
                             }
 
@@ -545,7 +572,7 @@ class MainActivity : AppCompatActivity() {
                             composable(Routes.ANALYSIS) { AnalysisRoute() }
 
                             // ---------- Sekme 4: asistan ----------
-                            composable(Routes.ASK) { AskRoute() }
+                            composable(Routes.ASK) { AskRoute(onEditExpense = openEdit) }
 
                             // ---------- Kamera tanıtımı (bir kez) ----------
                             composable(Routes.CAMERA_INTRO) {
@@ -612,6 +639,8 @@ class MainActivity : AppCompatActivity() {
                                         }
                                     },
                                     onCancel = closeForm,
+                                    // Fiş fotoğrafı (banner küçük resmi): tarama sürerken, bitince ve hata verince; Idle'da (elle ekleme) yok.
+                                    receiptImageUri = if (scanState !is ReceiptScanState.Idle) scanViewModel.lastUri else null,
                                 )
 
                                 // Fiş okunamadıysa formun üstünde hata sayfası. "as?": tip uymuyorsa null verir.
@@ -619,6 +648,7 @@ class MainActivity : AppCompatActivity() {
                                 if (error != null) {
                                     ScanErrorSheet(
                                         kind = error.kind,
+                                        reason = error.reason, // neden (karanlık, bulanık...) ya da null
                                         // Kamera yeniden açılır; çekim gelince scan() -> Loading -> sayfa kendiliğinden kalkar.
                                         // Tanıtım ekranına gitmek yerine "görüldü" işaretliyoruz: kullanıcı "Tekrar çek"e basarak
                                         // kamerayı zaten bilerek seçti, tanıtıma gitmek de açık formu yarıda bırakırdı.

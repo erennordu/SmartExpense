@@ -17,6 +17,8 @@
  *     recentCategories  -> son harcamaların kategorileri; çiplerde önerilenden sonra gösterilir
  *     onSave            -> hazır harcamayla çağrılır (MainActivity kaydeder, "GERİ AL" bildirimini gösterir ve sekmeye döner)
  *     onCancel          -> "Vazgeç" ve üstteki geri oku (MainActivity formu kapatır)
+ *     receiptImageUri   -> okunan fişin fotoğrafı (yoksa null); AddExpenseScreen'e olduğu gibi iletilir.
+ *                          MainActivity, tarama sürerken / bitince ve harcama düzenlenmiyorsa verir; yoksa null
  *   Fiş okuma hatasında (Error) bu form bir mesaj çizmez; MainActivity ScanErrorSheet'i formun üstüne açar.
  *
  * Kullandığı dosyalar:
@@ -29,6 +31,7 @@
  */
 package com.eren.smartexpense.ui.addexpense
 
+import android.net.Uri
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -43,6 +46,7 @@ fun ExpenseFormRoute(
     recentCategories: List<Category>,
     onSave: (Expense) -> Unit,
     onCancel: () -> Unit,
+    receiptImageUri: Uri? = null,
 ) {
     AddExpenseScreen(
         onSave = onSave,
@@ -52,6 +56,8 @@ fun ExpenseFormRoute(
         scanState = if (existing != null) ReceiptScanState.Idle else scanState,
         recentCategories = recentCategories,
         onCancel = onCancel,
+        // Fişin fotoğrafı: banner küçük resmi için forma iletilir (null = resim yok).
+        receiptImageUri = receiptImageUri,
         modifier = Modifier.fillMaxSize(),
     )
 }

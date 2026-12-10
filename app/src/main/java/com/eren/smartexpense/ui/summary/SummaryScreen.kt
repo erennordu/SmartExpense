@@ -23,13 +23,14 @@
  *   - SummaryCard       -> paragraf kartı; summaryParagraph metni (kalın tutar, renkli fark) kurar
  *   - Legend            -> ■ / ▨ göstergesi
  *   - CategoryCompareCard / CategoryCompareBlock -> kategori satırları
- *   - BarRow / CompareBar -> etiket + çubuk + tutar; çubuk Canvas ile çizilir (taralı çubuk dahil)
+ *   - (BarRow / CompareBar artık ui/components/ComparisonBars.kt içinde; Asistan ekranıyla ortak)
  *   - EmptyMonthMessage -> boş ay iletisi
  *
  * Kullandığı dosyalar:
  *   - ui/summary/SummaryViewModel.kt -> SummaryUiState (ekrana gelen paket)
  *   - ui/summary/MonthlySummary.kt   -> CategoryTotal / MonthlySummary, topChanges, changePercent
  *   - ui/summary/AnalysisText.kt     -> analysisSummaryParts, analysisMonthName, biggestIncreaseTextRes
+ *   - ui/components/ComparisonBars.kt -> BarRow, CompareBar: dolu/taralı çubuk satırı (Asistan ekranıyla ortak)
  *   - ui/components/ChangeChip.kt    -> ▲/▼ çipi
  *   - ui/components/AmountText.kt    -> maskedAmount / LocalAmountsHidden: göz düğmesi cümle ve çubuk tutarlarını da gizler;
  *                                       hiddenAmountDescription + spokenAs: gizliyken özet paragrafını ekran okuyucu
@@ -48,9 +49,7 @@
 package com.eren.smartexpense.ui.summary
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -61,7 +60,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -82,14 +80,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -106,7 +96,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eren.smartexpense.R
 import com.eren.smartexpense.ui.components.LocalAmountsHidden
+import com.eren.smartexpense.ui.components.BarRow
 import com.eren.smartexpense.ui.components.CategoryIcon
+import com.eren.smartexpense.ui.components.CompareBar
+import com.eren.smartexpense.ui.components.barAmountDescription
 import com.eren.smartexpense.ui.components.ChangeChip
 import com.eren.smartexpense.ui.components.categoryColor
 import com.eren.smartexpense.ui.components.hiddenAmountDescription
@@ -118,7 +111,6 @@ import com.eren.smartexpense.ui.util.appLocale
 import java.time.YearMonth
 import kotlin.math.absoluteValue
 import kotlin.math.max
-import kotlin.math.min
 
 // Ekranda en çok değişen kaç kategori gösterilecek (HCI tasarımı: 4).
 private const val TOP_CHANGES_COUNT = 4
@@ -467,109 +459,6 @@ private fun CategoryCompareBlock(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             hatched = true,
         )
-    }
-}
-
-// Ekran okuyucunun okuyacağı tutar: gizliyken "Tutar gizli" (nokta işaretlerini harf harf okumasın),
-// değilse biçimli tutar.
-@Composable
-private fun barAmountDescription(amountInKurus: Long): String =
-    if (LocalAmountsHidden.current) stringResource(R.string.amount_hidden_description) else maskedAmount(amountInKurus)
-
-// Bir çubuk satırı: [ay kısaltması] [çubuk .......] [tutar].
-// clearAndSetSemantics: içindeki parçaların (kısa ad, tutar yazısı) kendi anlamlarını siler ve yerine tek bir
-// açıklama koyar: ekran okuyucu "Kasım (geçen ay): ₺4.120,00" der (tam ay adı, hangi ay olduğu belli).
-// Çubuk Canvas'ı zaten yazı içermiyor; tek cümleyle hem etiket hem değer okunur.
-// widthIn(min = ...): yazı boyutu büyütülünce sütunlar genişleyebilir (sabit genişlik olsaydı yazı kesilirdi).
-@Composable
-private fun BarRow(
-    label: String,
-    description: String,
-    value: Long,
-    maxValue: Long,
-    color: Color,
-    hatched: Boolean,
-) {
-    Row(
-        modifier = Modifier.clearAndSetSemantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.widthIn(min = 36.dp),
-        )
-        CompareBar(
-            value = value, maxValue = maxValue, color = color, hatched = hatched,
-            modifier = Modifier
-                .weight(1f)
-                .height(12.dp),
-        )
-        Box(modifier = Modifier.widthIn(min = 88.dp), contentAlignment = Alignment.CenterEnd) {
-            // maxLines = 1 + softWrap = false: tutar asla iki satıra bölünmez.
-            Text(
-                text = maskedAmount(value),
-                style = MaterialTheme.typography.bodySmall.merge(AmountTextStyle),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                softWrap = false,
-            )
-        }
-    }
-}
-
-// Tek yatay çubuk. Canvas: üzerine serbestçe çizim yaptığımız boş tuval; içindeki kod DrawScope içinde çalışır
-// (size = tuvalin boyutu). Çubuğun uzunluğu = tuval genişliği * değer / en büyük değer; eksen 0'dan başlar.
-// Dolu çubuk: yuvarlak köşeli dikdörtgen. Taralı çubuk: aynı dikdörtgenin İÇİNE eğik çizgiler çizilir;
-// çizgiler dikdörtgenin dışına taşmasın diye clipPath ile (kırpma yolu) dikdörtgen biçimine kırpılır,
-// ardından ince bir çerçeve çizilir. Taramanın amacı: renk körü kullanıcı da iki ayı desenden ayırabilsin.
-@Composable
-private fun CompareBar(
-    value: Long,
-    maxValue: Long,
-    color: Color,
-    hatched: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Canvas(modifier = modifier) {
-        if (value <= 0L) return@Canvas
-        // Çok küçük değer görünmez olmasın: en az 2dp. min: tuvalden uzun olmasın.
-        val barWidth = min(max(size.width * value / maxValue, 2.dp.toPx()), size.width)
-        val corner = CornerRadius(4.dp.toPx())
-        if (!hatched) {
-            drawRoundRect(color = color, size = Size(barWidth, size.height), cornerRadius = corner)
-        } else {
-            val shape = Path().apply {
-                addRoundRect(RoundRect(0f, 0f, barWidth, size.height, corner))
-            }
-            clipPath(shape) {
-                // Her çizgi sol altta başlayıp yukarı sağa çıkar (yükseklik kadar yatay yol: 45 derece).
-                var x = -size.height
-                while (x < barWidth) {
-                    drawLine(
-                        // alpha 0,75: çizgiler çerçeveden biraz hafif olsun (mockup'taki gibi).
-                        color = color.copy(alpha = 0.75f),
-                        start = Offset(x, size.height),
-                        end = Offset(x + size.height, 0f),
-                        strokeWidth = 1.5.dp.toPx(),
-                    )
-                    x += 4.dp.toPx()
-                }
-            }
-            // Stroke: içini boyamadan sadece kenar çizgisi. Çizgi yolun ORTASINA çizilir, yarısı dışa taşar.
-            // Bu yüzden dikdörtgeni yarım kalınlık içeri çekiyoruz (topLeft + küçük size + küçük köşe yarıçapı)
-            // ki çerçeve çubuğun sınırları içinde kalsın.
-            val strokeWidth = 1.dp.toPx()
-            val half = strokeWidth / 2
-            drawRoundRect(
-                color = color,
-                topLeft = Offset(half, half),
-                size = Size(max(barWidth - strokeWidth, 0f), size.height - strokeWidth),
-                cornerRadius = CornerRadius(max(corner.x - half, 0f)),
-                style = Stroke(width = strokeWidth),
-            )
-        }
     }
 }
 
