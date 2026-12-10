@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_notification_settings.xml (English)
+    What it does: Texts of Menu > Notifications and the day-count-aware reminder notification title.
+    Turkish version: values/strings_notification_settings.xml.
+    Used by: ui/notifications/NotificationSettingsScreen.kt, notifications/ReminderNotifications.kt
+-->
+<resources>
+    <string name="notif_permission_title">Notifications are off</string>
+    <string name="notif_permission_body">Allow app notifications to see reminders. Tap to open settings.</string>
+
+    <string name="notif_reminders_title">Subscription reminders</string>
+    <string name="notif_reminders_subtitle">Daily notification for upcoming payments</string>
+
+    <string name="notif_time_title">Reminder time</string>
+    <string name="notif_time_dialog_title">Reminder time</string>
+
+    <string name="notif_days_title">How many days before</string>
+    <string name="notif_days_dialog_title">Remind how many days before?</string>
+    <plurals name="notif_days_value">
+        <item quantity="one">%d day before</item>
+        <item quantity="other">%d days before</item>
+    </plurals>
+
+    <string name="notif_due_day_title">Remind on the due day too</string>
+    <string name="notif_due_day_subtitle">One more notification on the day the payment is charged</string>
+
+    <string name="notif_dialog_ok">OK</string>
+    <string name="notif_dialog_cancel">Cancel</string>
+
+    <!-- Notification title: %1$s = subscription name, %2$d = days left -->
+    <plurals name="reminder_soon_title_days">
+        <item quantity="one">%1$s payment in %2$d day</item>
+        <item quantity="other">%1$s payment in %2$d days</item>
+    </plurals>
+</resources>

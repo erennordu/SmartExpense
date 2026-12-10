@@ -24,6 +24,11 @@
 package com.eren.smartexpense
 
 import android.app.Application
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import com.eren.smartexpense.notifications.createReminderChannel
 import com.eren.smartexpense.notifications.scheduleDailyReminders
 
@@ -40,8 +45,15 @@ class SmartExpenseApplication : Application() {
         super.onCreate()
         // this: bu Application nesnesinin kendisi. Application da bir Context olduğu için verebiliyoruz.
         container = AppContainer(this)
-        // Bildirim kanalını oluştur ve günlük hatırlatma işini planla (zaten planlıysa dokunmaz: KEEP).
+        // Bildirim kanalını oluştur ve günlük hatırlatma işini kullanıcının kayıtlı saatiyle planla
+        // (zaten planlıysa dokunmaz: replaceExisting = false -> KEEP).
         createReminderChannel(this)
-        scheduleDailyReminders(this)
+        // Ayarlar DataStore'dan (disk) okunur; disk okuması ana iş parçacığını bekletmesin diye coroutine içinde.
+        // CoroutineScope(SupervisorJob() + Dispatchers.Default): Application'ın ömrü boyunca yaşayan arka plan alanı;
+        // SupervisorJob: bir iş hata verse diğerleri etkilenmesin.
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            val settings = container.settingsRepository.settings.first()
+            scheduleDailyReminders(this@SmartExpenseApplication, settings.reminderHour, settings.reminderMinute, replaceExisting = false)
+        }
     }
 }
