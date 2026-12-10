@@ -4,8 +4,8 @@
  * Ne yapar:
  *   EmptyStateView: "henüz veri yok" durumunun ortak ekranı (HCI ekran 7). Yukarıdan aşağı:
  *   emojiyi içeren büyük, açık mavi tonlu bir daire; kalın ortalanmış başlık; ikinci renkte (text2) açıklama;
- *   tam genişlikte 56dp yüksekliğinde dolu ana buton (ör. "📷 İlk fişini tara"); çerçeveli ikinci buton
- *   (ör. "✍️ Elle ekle") ve en altta isteğe bağlı küçük not (footer).
+ *   tam genişlikte 52dp yüksekliğinde dolu ana buton (ör. "📷 İlk fişini tara"); çerçeveli, içi yüzey (surface)
+ *   renginde ikinci buton (ör. "✍️ Elle ekle") ve en altta isteğe bağlı küçük not (footer).
  *   Metinlerin hepsini çağıran ekran verir; bu bileşen hiçbir yazı bilmez, o yüzden Ana sayfa da
  *   Harcamalar da aynı bileşeni kendi metinleriyle kullanır.
  *
@@ -15,6 +15,7 @@
  *   secondaryLabel ve onSecondary ikisi de verilirse ikinci buton çizilir; footer null değilse not yazılır;
  *   footerLinkLabel ve onFooterLink ikisi de verilirse notun altında ortalanmış, ana renkte bir bağlantı çizilir
  *   (Ana sayfada "Nasıl çalışır?": kamera tanıtımını tekrar açar).
+ *   topAligned = true ise içerik ortalanmaz, üstten 50dp boşlukla başlar (Ana sayfa: tasarım 7); false ise ortalanır.
  *   Renkler sadece MaterialTheme.colorScheme ve extraColors'tan gelir (açık/koyu tema kendiliğinden uyar).
  *
  * Kullandığı dosyalar:
@@ -52,6 +53,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -82,6 +84,9 @@ fun EmptyStateView(
     // Footer'ın altında ortalanmış küçük bağlantı (ör. "Nasıl çalışır?"). İkisi de verilirse çizilir.
     footerLinkLabel: String? = null,
     onFooterLink: (() -> Unit)? = null,
+    // true: içerik dikeyde ortalanmaz, üstten (50dp boşlukla) başlar. Tasarım 7'de (Ana sayfa) daire ay çipinin
+    // hemen altından başlıyor; false (varsayılan) eski davranış: içerik kalan alanın ortasında (Harcamalar).
+    topAligned: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     // verticalScroll: küçük ekranda ya da büyük yazı boyutunda içerik sığmazsa kaydırılabilsin.
@@ -91,9 +96,9 @@ fun EmptyStateView(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = FabContentBottomPadding),
+            .padding(start = 26.dp, end = 26.dp, top = if (topAligned) 50.dp else 24.dp, bottom = FabContentBottomPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = if (topAligned) Arrangement.Top else Arrangement.Center,
     ) {
         // Büyük daire: Surface'e CircleShape verince içi primaryContainer renginde yuvarlak olur.
         Surface(
@@ -121,32 +126,35 @@ fun EmptyStateView(
             color = MaterialTheme.extraColors.text2,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(24.dp))
-        // height(56.dp): ana buton her ekranda aynı, rahat dokunulur büyüklükte.
+        Spacer(Modifier.height(28.dp))
+        // height(52.dp): tasarımdaki buton yüksekliği; 48dp'lik dokunma hedefinden büyük, rahat basılır.
         Button(
             onClick = onPrimary,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(16.dp),
         ) {
             Text(primaryLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
         // İki değer de varsa: if içinde "!= null" kontrolünden sonra Kotlin onları null olmayan tip sayar.
         if (secondaryLabel != null && onSecondary != null) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             OutlinedButton(
                 onClick = onSecondary,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp),
+                // containerColor = surface: tasarımda çerçeveli butonun içi boş değil, kart rengiyle dolu
+                // (açık temada beyaz, koyu temada bir ton açık gri).
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             ) {
                 Text(secondaryLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
         }
         if (footer != null) {
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(24.dp))
             Text(
                 text = footer,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.extraColors.text2,
                 textAlign = TextAlign.Center,
             )
@@ -160,7 +168,8 @@ fun EmptyStateView(
                 modifier = Modifier.heightIn(min = 48.dp),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
             ) {
-                Text(footerLinkLabel, style = MaterialTheme.typography.bodySmall)
+                // Tasarımda bağlantı kalın ve ana renkte (TextButton'un varsayılan yazı rengi primary).
+                Text(footerLinkLabel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
             }
         }
     }

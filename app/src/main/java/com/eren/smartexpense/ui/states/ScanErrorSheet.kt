@@ -3,7 +3,7 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Fiş okunamayınca formun üstünde alttan açılan hata sayfası (ModalBottomSheet, HCI ekran 8). İçinde:
- *   sarı (warnContainer) kare içinde ⚠ + hata türüne göre başlık ve sebep (teknik dil yok);
+ *   sarı (warnContainer) 40dp kare içinde renkli ⚠️ emojisi + hata türüne göre başlık ve sebep (teknik dil yok);
  *   sadece UNREADABLE'da 3 satırlık 💡 ipucu kartı; "📷 Tekrar çek" ana butonu; altında yan yana çerçeveli
  *   "✍️ Elle gir" ve (sadece onLater doluysa, yani internet yokken) "🕘 Sonra oku".
  *
@@ -17,7 +17,7 @@
  *   - data/receipt/ScannedReceipt.kt -> UnreadableReason (reason parametresinin tipi)
  *   - res/values/strings_states.xml -> scan_error_title_..., scan_error_reason_..., scan_error_tip_...
  *   - res/values/strings_app.xml, strings.xml -> scan_error_retake, scan_error_later, add_menu_manual
- *   - ui/theme/Theme.kt -> extraColors.warn, warnContainer, text2
+ *   - ui/theme/Theme.kt -> extraColors.warnContainer, text2
  *
  * Bu dosyayı kullananlar:
  *   - MainActivity.kt -> "add_expense" adresinde, tarama Error olunca formun üstünde gösterir
@@ -40,6 +40,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -103,19 +104,20 @@ fun ScanErrorSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+                .padding(start = 18.dp, end = 18.dp, bottom = 24.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
-                    modifier = Modifier.size(52.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.size(40.dp), // tasarımda uyarı kutusu 40dp
+                    shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.extraColors.warnContainer,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(text = "⚠", fontSize = 26.sp, color = MaterialTheme.extraColors.warn, modifier = Modifier.clearAndSetSemantics {})
+                        // "⚠️" (sonunda emoji işareti var): renkli emoji üçgen; tasarımda üçgen renkli emoji, düz yazı rengi değil.
+                        Text(text = "⚠️", fontSize = 22.sp, modifier = Modifier.clearAndSetSemantics {})
                     }
                 }
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(titleRes),
@@ -131,7 +133,7 @@ fun ScanErrorSheet(
             }
             // İpuçları sadece "fiş okunamadı" için anlamlı; öbür hatalarda (internet, anahtar) fotoğrafla ilgisi yok.
             if (kind == ScanErrorKind.UNREADABLE) {
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(20.dp))
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
@@ -139,8 +141,8 @@ fun ScanErrorSheet(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         tipsFor(reason).forEach { TipRow(stringResource(it)) }
                     }
@@ -149,7 +151,7 @@ fun ScanErrorSheet(
             Spacer(Modifier.height(16.dp))
             Button(
                 onClick = onRetake,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp),
             ) {
                 EmojiLabel("📷", stringResource(R.string.scan_error_retake), MaterialTheme.typography.titleMedium)
@@ -158,10 +160,13 @@ fun ScanErrorSheet(
             // İki çerçeveli buton yan yana, weight(1f) ile eşit genişlikte. "Sonra oku" yoksa "Elle gir" tek başına
             // tüm satırı kaplar.
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                // İçi surface ile dolu çerçeveli butonlar (tasarım: açık temada beyaz kutu).
+                val outlinedColors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surface)
                 OutlinedButton(
                     onClick = onManual,
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    modifier = Modifier.weight(1f).height(52.dp),
                     shape = RoundedCornerShape(16.dp),
+                    colors = outlinedColors,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 ) {
                     EmojiLabel("✍️", stringResource(R.string.add_menu_manual), MaterialTheme.typography.titleMedium)
@@ -169,8 +174,9 @@ fun ScanErrorSheet(
                 if (onLater != null) {
                     OutlinedButton(
                         onClick = onLater,
-                        modifier = Modifier.weight(1f).height(56.dp),
+                        modifier = Modifier.weight(1f).height(52.dp),
                         shape = RoundedCornerShape(16.dp),
+                        colors = outlinedColors,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     ) {
                         EmojiLabel("🕘", stringResource(R.string.scan_error_later), MaterialTheme.typography.titleMedium)
