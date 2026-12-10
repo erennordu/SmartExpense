@@ -31,6 +31,9 @@
          çıkması gerekiyor. Bu "normal" bir izin: kullanıcıya sorulmaz, yüklerken kendiliğinden verilir. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- POST_NOTIFICATIONS: Android 13+ bildirim göstermek için izin ister (ödeme hatırlatmaları). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- application: uygulamanın geneline ait ayarlar.
          name: uygulama başlarken Android'in oluşturacağı sınıf (SmartExpenseApplication.kt).
            Veritabanını ve Repository'yi tutan AppContainer orada kuruluyor.

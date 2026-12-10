@@ -31,7 +31,9 @@ fun chargeDateIn(month: YearMonth, dayOfMonth: Int): LocalDate =
 
 // İki şart birden: (1) bu ayın ödeme günü geldi ya da geçti, (2) bu ay için henüz harcama eklenmedi.
 // YearMonth.toString() "2026-12" verir; lastChargedMonth da bu biçimde saklanıyor.
+// Taksidi bitmiş abonelik (isFinished) hiçbir zaman "due" olmaz.
 fun isDue(sub: Subscription, today: LocalDate): Boolean {
+    if (sub.isFinished) return false
     val thisMonth = YearMonth.from(today)
     return !today.isBefore(chargeDateIn(thisMonth, sub.dayOfMonth)) &&
         sub.lastChargedMonth != thisMonth.toString()

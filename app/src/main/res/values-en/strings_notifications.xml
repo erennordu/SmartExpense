@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_notifications.xml (English)
+    What it does: Texts of the payment reminder notifications. Used by notifications/ReminderNotifications.kt
+-->
+<resources>
+    <string name="reminder_channel_name">Payment reminders</string>
+    <string name="reminder_channel_description">Reminds you of upcoming subscription and installment payments.</string>
+
+    <string name="reminder_soon_title">%1$s payment in 3 days</string>
+    <string name="reminder_soon_text">%2$s will be charged on %1$s.</string>
+    <string name="reminder_soon_text_hidden">A payment will be charged on %1$s.</string>
+
+    <string name="reminder_today_title">%1$s payment today</string>
+    <string name="reminder_today_text">%1$s was added to your expenses.</string>
+    <string name="reminder_today_text_hidden">Added to your expenses.</string>
+</resources>

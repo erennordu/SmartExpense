@@ -87,10 +87,10 @@ class MigrationTest {
         v1.close()
 
         // 2) Aynı dosyayı Room ile, göçü vererek aç. Yıkıcı (her şeyi silen) seçenek YOK:
-        //    göç çalışmazsa test hata verir. Veritabanı artık sürüm 3: sürüm 1 dosyası 1->2->3 zinciriyle açılır
+        //    göç çalışmazsa test hata verir. Veritabanı artık sürüm 4: sürüm 1 dosyası 1->2->3->4 zinciriyle açılır
         //    (uygulama da AppContainer'da ikisini birlikte veriyor).
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
         try {
             val rows = database.expenseDao().getAll().first()
@@ -133,7 +133,7 @@ class MigrationTest {
         v2.close()
 
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
         try {
             // Eski satır aynen duruyor; yeni subscriptionId null.
@@ -164,6 +164,50 @@ class MigrationTest {
             val subs = dao.getAllOnce()
             assertEquals(1, subs.size)
             assertEquals(SubscriptionIcon.FILM, subs.single().icon)
+        } finally {
+            database.close()
+        }
+    }
+
+    // Sürüm 3 dosyası (subscriptions var, remainingInstallments YOK) -> MIGRATION_3_4 ile açılır.
+    // Eski abonelik satırı aynen durur; yeni sütun null (= süresiz) gelir.
+    @Test
+    fun migrate3to4_addsRemainingInstallments() = runBlocking {
+        val file = context.getDatabasePath(dbName)
+        file.parentFile?.mkdirs()
+        val v3 = SQLiteDatabase.openOrCreateDatabase(file, null)
+        v3.execSQL(
+            "CREATE TABLE IF NOT EXISTS `expenses` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`storeName` TEXT NOT NULL, `amountInKurus` INTEGER NOT NULL, `date` TEXT NOT NULL, " +
+                "`category` TEXT NOT NULL, `note` TEXT, `fromReceipt` INTEGER NOT NULL DEFAULT 0, " +
+                "`subscriptionId` INTEGER)",
+        )
+        v3.execSQL(
+            "CREATE TABLE IF NOT EXISTS `subscriptions` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `amountInKurus` INTEGER NOT NULL, `category` TEXT NOT NULL, " +
+                "`dayOfMonth` INTEGER NOT NULL, `icon` TEXT NOT NULL, `lastChargedMonth` TEXT)",
+        )
+        v3.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+        v3.execSQL(
+            "INSERT INTO subscriptions (id, name, amountInKurus, category, dayOfMonth, icon, lastChargedMonth) " +
+                "VALUES (3, 'Netflix', 14999, 'FOOD', 15, 'FILM', '2026-12')",
+        )
+        v3.version = 3
+        v3.close()
+
+        val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .build()
+        try {
+            val sub = database.subscriptionDao().getAllOnce().single()
+            assertEquals("Netflix", sub.name)
+            assertEquals(14999L, sub.amountInKurus)
+            assertEquals("2026-12", sub.lastChargedMonth)
+            assertNull(sub.remainingInstallments)
+
+            // Yeni sütun yazılıp okunabiliyor.
+            database.subscriptionDao().update(sub.copy(remainingInstallments = 5))
+            assertEquals(5, database.subscriptionDao().getAllOnce().single().remainingInstallments)
         } finally {
             database.close()
         }
