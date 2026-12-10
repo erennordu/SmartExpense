@@ -85,9 +85,11 @@ fun SubscriptionEditorDialog(
     val amountInKurus = parseAmountToKurus(amountText)
     val day = dayText.toIntOrNull()
     // Kaydet yalnızca üç koşul birden doğruyken açık.
-    // Taksit alanı boşsa süresiz (null); doluysa 1..999 olmalı.
+    // Taksit alanı boşsa süresiz (null); doluysa 1..999 olmalı. Tek istisna: taksitleri bitmiş (0) bir aboneliği
+    // düzenlerken 0 olduğu gibi kalabilir; yoksa kullanıcı adını bile değiştiremezdi.
     val installments = installmentsText.toIntOrNull()
-    val installmentsValid = installmentsText.isEmpty() || installments in 1..999
+    val keepsFinished = installments == 0 && initial?.remainingInstallments == 0
+    val installmentsValid = installmentsText.isEmpty() || installments in 1..999 || keepsFinished
     val canSave = name.isNotBlank() && amountInKurus != null && day != null && day in 1..31 && installmentsValid
 
     if (confirmingDelete && initial != null) {
