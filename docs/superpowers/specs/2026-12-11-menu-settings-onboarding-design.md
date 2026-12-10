@@ -23,7 +23,7 @@ Ayrıca kullanıcı bildirimlerin ne zaman geleceğini kendisi seçebilmeli.
 ### 2. Ayarlar sayfası (başlıklara ayrılmış)
 - **Görünüm**
   - Tema: Telefonun ayarı, Açık ya da Koyu. Bugünkü `ThemeDialog` kullanılır.
-  - Vurgu rengi: 5 yuvarlak seçenek (mor, mavi, yeşil, turuncu, pembe). Varsayılan mor, yani bugünkü renk.
+  - Vurgu rengi: 5 yuvarlak seçenek (mor, mavi, yeşil, turuncu, pembe). Varsayılan mavi, yani bugünkü renk (#2457D6).
   - Seçilen renk düğmeleri, seçili sekmeyi, "Fiş tara" düğmesini ve ilerleme çubuklarını değiştirir.
   - Kategori renkleri (`CategoryVisuals`) **değişmez**.
 - **Dil**
@@ -111,7 +111,7 @@ Ayrıca kullanıcı bildirimlerin ne zaman geleceğini kendisi seçebilmeli.
 ## Patronun verdiği kararlar
 - Menü ☰ simgesiyle ve sağdan açılan çekmece olarak yapılacak.
 - Ayarlar başlıklara ayrılacak.
-- Vurgu rengi için 5 seçenek olacak.
+- Vurgu rengi için 5 seçenek olacak (varsayılan mavi, bugünkü renk).
 - Bildirimlerde tek bir "kaç gün önce" değeri olacak ve saat seçilebilecek.
 - Bildirim izni tanıtımın içinde istenecek.
 - Hakkında sayfasında sürüm ve "Eren Ordu" yazacak; gizlilik ve koşullar internette yayınlanacak.
