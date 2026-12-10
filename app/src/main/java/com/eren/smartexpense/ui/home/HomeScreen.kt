@@ -41,6 +41,12 @@
  *   - ui/theme/Theme.kt              -> MaterialTheme.extraColors (artış kırmızısı), SmartExpenseTheme (önizleme)
  *   - res/values/strings_home.xml    -> ekrandaki metinler (R.string.home_...)
  *
+ * Animasyonlar (küçük, "canlı" hissi verir):
+ *   - TotalCard: ay toplamı ilk açılışta 0'dan gerçek değere ~600 ms'de "sayarak" çıkar; toplam değişince
+ *     eski değerden yenisine kayar (Animatable + LaunchedEffect). Tutarlar gizliyken animasyon YOK.
+ *   - BudgetBar: dolu kısım ilk açılışta 0'dan ~700 ms'de dolar, oran değişince kayar.
+ *   Kullanıcı sistem ayarlarından "animasyonları kaldır" derse Compose bu süreleri otomatik sıfırlar; ek kod gerekmez.
+ *
  * Bu dosyayı kullanan:
  *   - ui/home/HomeRoute.kt -> HomeScreen'i çizer, callback'leri MainActivity'ye ve HomeViewModel'e bağlar
  *   - androidTest/.../ui/home/HomeScreenTest.kt -> sahte HomeUiState ile ekranı dener
@@ -48,6 +54,9 @@
 package com.eren.smartexpense.ui.home
 
 // Compose'un hazır parçaları: yerleşim (Column, Row, Box), Material bileşenleri ve ölçüler.
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -74,6 +83,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -85,6 +96,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -97,6 +109,7 @@ import com.eren.smartexpense.R
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.ui.components.AmountText
+import com.eren.smartexpense.ui.components.LocalAmountsHidden
 import com.eren.smartexpense.ui.components.CategoryIcon
 import com.eren.smartexpense.ui.components.ChangeChip
 import com.eren.smartexpense.ui.components.FabContentBottomPadding
@@ -108,6 +121,7 @@ import com.eren.smartexpense.ui.summary.CategoryTotal
 import com.eren.smartexpense.ui.summary.changePercent
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
 import com.eren.smartexpense.ui.theme.extraColors
+import com.eren.smartexpense.ui.util.formatAmount
 import com.eren.smartexpense.ui.util.formatAmountForInput
 import com.eren.smartexpense.ui.util.formatDayMonth
 import com.eren.smartexpense.ui.util.formatMonthYear
@@ -115,6 +129,7 @@ import com.eren.smartexpense.ui.util.isAmountIncomplete
 import com.eren.smartexpense.ui.util.parseAmountToKurus
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.math.roundToLong
 
 /**
  * Ana sayfa. @Composable: ekrana bir parça çizen fonksiyon; veri değişince Compose onu yeniden çalıştırır.
@@ -319,11 +334,32 @@ private fun TotalCard(uiState: HomeUiState, onSaveBudget: (Long?) -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.extraColors.text2,
             )
+            // Sayma animasyonu: Animatable, değeri zamanla değiştirebilen bir "kutu"dur (burada kuruş, Float).
+            // remember: yeniden çizimlerde kutu korunsun. 0f ile başlar -> ilk açılışta 0'dan sayar.
+            // LaunchedEffect(anahtar): anahtar (hedef toplam) değişince içindeki kod coroutine olarak yeniden
+            // başlar; animateTo mevcut değerden yeni hedefe 600 ms'de kayar. Eskisi yarıda kalırsa iptal edilir.
+            val hidden = LocalAmountsHidden.current
+            val target = uiState.totalInKurus.toFloat()
+            val animatedTotal = remember { Animatable(0f) }
+            LaunchedEffect(target) {
+                animatedTotal.animateTo(target, tween(durationMillis = 600, easing = FastOutSlowInEasing))
+            }
+            // Gizliyken ya da animasyon bitince tam gerçek değer (Float büyük sayılarda kuruşu bozabilir);
+            // arada yuvarlanmış ara değer gösterilir.
+            val shownTotal = if (hidden || animatedTotal.value == target) {
+                uiState.totalInKurus
+            } else {
+                animatedTotal.value.roundToLong()
+            }
+            // Ekran okuyucu ara değeri değil gerçek toplamı okusun (gizliyken AmountText kendi açıklamasını ekler).
+            val realTotalText = formatAmount(uiState.totalInKurus)
             AmountText(
-                amountInKurus = uiState.totalInKurus,
+                amountInKurus = shownTotal,
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
+                modifier = Modifier
+                    .padding(top = 2.dp, bottom = 6.dp)
+                    .then(if (hidden) Modifier else Modifier.semantics { contentDescription = realTotalText }),
             )
             // "Geçen ay" adı: bir ay geri gidip numarasını (1..12) dizide arıyoruz. stringArrayResource:
             // strings_home.xml'deki 12 maddelik listeyi verir; Türkçede ek ay adına göre değiştiği için
@@ -380,6 +416,12 @@ private fun BudgetBar(progress: BudgetProgress, budgetInKurus: Long, onClick: ()
     val up = MaterialTheme.extraColors.up
     // Aşıldıysa çubuk tam dolu ve kırmızı (extraColors.up); değilse temanın ana rengi.
     val barColor = if (progress.isOver) up else MaterialTheme.colorScheme.primary
+    // Çubuk doluluğu animasyonu: 0'dan başlar, LaunchedEffect hedef oran değişince animateTo ile 700 ms'de
+    // oraya kayar (ilk açılışta 0 -> değer). Sistem "animasyonları kaldır" ayarını Compose kendisi uygular.
+    val animatedFraction = remember { Animatable(0f) }
+    LaunchedEffect(progress.fraction) {
+        animatedFraction.animateTo(progress.fraction, tween(durationMillis = 700, easing = FastOutSlowInEasing))
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -399,7 +441,7 @@ private fun BudgetBar(progress: BudgetProgress, budgetInKurus: Long, onClick: ()
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(progress.fraction)
+                    .fillMaxWidth(animatedFraction.value)
                     .fillMaxHeight()
                     .background(barColor),
             )
