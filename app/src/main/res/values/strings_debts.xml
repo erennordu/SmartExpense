@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_debts.xml: Borçlarım sayfasının, tür seçiminin ve üç formun (taksitli alışveriş, kredi, kart ekstresi)
+    yazıları. Kullanan dosyalar: ui/debts/DebtsScreen.kt, DebtKindChooser.kt, DebtEditorDialog.kt.
+    İngilizcesi: res/values-en/strings_debts.xml
+-->
+<resources>
+    <!-- Sayfa -->
+    <string name="debts_title">Borçlarım</string>
+    <string name="debts_add">Borç ekle</string>
+    <string name="debts_empty_title">Henüz borç yok</string>
+    <string name="debts_empty_message">Taksitli alışveriş, kredi ve kart ekstreni ekle; ne kadar borcun kaldığını tek bakışta gör, ödeme günlerini kaçırma.</string>
+    <string name="debts_total_remaining_label">Toplam kalan borç</string>
+    <!-- %1$s = aylık toplam tutar -->
+    <string name="debts_monthly_line">Ayda %1$s</string>
+
+    <!-- Liste satırları. %1$s = tutar, %2$d / %3$d = ödenen / toplam taksit, %4$d = ödeme günü -->
+    <string name="debts_row_purchase">%1$s/ay · %2$d/%3$d taksit · her ayın %4$d. günü</string>
+    <!-- %2$s = "9 taksit kaldı" -->
+    <string name="debts_row_loan">%1$s/ay · %2$s · her ayın %3$d. günü</string>
+    <string name="debts_row_card">Son ödeme: her ayın %1$d. günü</string>
+    <string name="debts_row_finished">Tamamlandı</string>
+    <plurals name="debts_installments_left">
+        <item quantity="one">%d taksit kaldı</item>
+        <item quantity="other">%d taksit kaldı</item>
+    </plurals>
+
+    <!-- Tür seçimi -->
+    <string name="debts_chooser_title">Ne eklemek istiyorsun?</string>
+    <string name="debts_kind_purchase">Taksitli alışveriş</string>
+    <string name="debts_kind_purchase_description">Telefon, beyaz eşya gibi taksitle aldığın şeyler</string>
+    <string name="debts_kind_loan">Kredi</string>
+    <string name="debts_kind_loan_description">Bankadan çektiğin, her ay taksitle ödediğin kredi</string>
+    <string name="debts_kind_card">Kart ekstresi</string>
+    <string name="debts_kind_card_description">Kredi kartının son ödeme gününde hatırlatma</string>
+
+    <!-- Form başlıkları -->
+    <string name="debts_form_title_purchase_add">Taksitli alışveriş ekle</string>
+    <string name="debts_form_title_purchase_edit">Taksitli alışverişi düzenle</string>
+    <string name="debts_form_title_loan_add">Kredi ekle</string>
+    <string name="debts_form_title_loan_edit">Krediyi düzenle</string>
+    <string name="debts_form_title_card_add">Kart ekstresi ekle</string>
+    <string name="debts_form_title_card_edit">Kart ekstresini düzenle</string>
+
+    <!-- Alanlar -->
+    <string name="debts_field_purchase_name">Ne aldın?</string>
+    <string name="debts_field_total">Toplam fiyat</string>
+    <string name="debts_field_count">Kaç taksit?</string>
+    <string name="debts_field_paid">Kaç taksitini ödedin?</string>
+    <string name="debts_field_paid_helper">Ödeme günü bu ay geçtiyse bu ayki taksiti de say; yeni aldıysan 0 yaz.</string>
+    <string name="debts_field_payment_day">Ödeme günü (1-31)</string>
+    <string name="debts_field_loan_name">Kredinin adı</string>
+    <string name="debts_field_monthly">Aylık taksit</string>
+    <string name="debts_field_remaining">Kaç taksit kaldı?</string>
+    <string name="debts_field_remaining_helper">Ödeme günü bu ay geçtiyse bu ayki taksiti sayma.</string>
+    <string name="debts_field_card_name">Kartın adı</string>
+    <string name="debts_field_due_day">Son ödeme günü (1-31)</string>
+
+    <!-- Alan hataları -->
+    <string name="debts_error_name">Bir ad yaz</string>
+    <string name="debts_error_amount">Tutar 0\'dan büyük olmalı</string>
+    <string name="debts_error_count">Taksit sayısı 1-999 arası olmalı</string>
+    <string name="debts_error_remaining">Kalan taksit 1-999 arası olmalı</string>
+    <string name="debts_error_paid">Ödediğin taksit, toplam taksitten az olmalı</string>
+    <string name="debts_error_day">Gün 1-31 arası olmalı</string>
+
+    <!-- Canlı özet (yeşil kutu). %1$s / %2$s = tutarlar, %3$s = "Eylül 2027" -->
+    <string name="debts_summary_purchase">Ayda %1$s ödeyeceksin. %2$s, son taksit %3$s.</string>
+    <string name="debts_summary_loan">Ayda %1$s, toplam kalan borç %2$s. Son taksit %3$s.</string>
+    <string name="debts_summary_card">Her ayın %1$d. gününden önce sana hatırlatacağız.</string>
+
+    <!-- Notlar (sarı kutu) -->
+    <string name="debts_note_purchase">Toplamı ayrıca harcama olarak girme. Her taksit, ödeme gününde harcamalarına kendiliğinden eklenir.</string>
+    <string name="debts_note_card">Ekstre tutarı girilmez ve harcama olarak eklenmez; harcamalarını zaten tek tek giriyorsun. Sadece son ödeme gününü hatırlatırız.</string>
+
+    <!-- Düğmeler ve silme onayı -->
+    <string name="debts_save">Kaydet</string>
+    <string name="debts_cancel">Vazgeç</string>
+    <string name="debts_delete">Sil</string>
+    <string name="debts_delete_confirm_title">Borç silinsin mi?</string>
+    <string name="debts_delete_confirm_message">Geçmişte eklenen harcamalar silinmez, sadece bu borç kalkar.</string>
+</resources>

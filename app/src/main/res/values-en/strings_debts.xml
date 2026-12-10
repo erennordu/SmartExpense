@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="debts_title">My debts</string>
+    <string name="debts_add">Add debt</string>
+    <string name="debts_empty_title">No debts yet</string>
+    <string name="debts_empty_message">Add installment purchases, loans and card statements; see what you still owe at a glance and never miss a due date.</string>
+    <string name="debts_total_remaining_label">Total remaining debt</string>
+    <string name="debts_monthly_line">%1$s per month</string>
+
+    <string name="debts_row_purchase">%1$s/mo · %2$d/%3$d installments · day %4$d of each month</string>
+    <string name="debts_row_loan">%1$s/mo · %2$s · day %3$d of each month</string>
+    <string name="debts_row_card">Due day %1$d of each month</string>
+    <string name="debts_row_finished">Completed</string>
+    <plurals name="debts_installments_left">
+        <item quantity="one">%d installment left</item>
+        <item quantity="other">%d installments left</item>
+    </plurals>
+
+    <string name="debts_chooser_title">What do you want to add?</string>
+    <string name="debts_kind_purchase">Installment purchase</string>
+    <string name="debts_kind_purchase_description">Things you bought in installments, like a phone or an appliance</string>
+    <string name="debts_kind_loan">Loan</string>
+    <string name="debts_kind_loan_description">A bank loan you pay back in monthly installments</string>
+    <string name="debts_kind_card">Card statement</string>
+    <string name="debts_kind_card_description">A reminder on your credit card\'s due day</string>
+
+    <string name="debts_form_title_purchase_add">Add installment purchase</string>
+    <string name="debts_form_title_purchase_edit">Edit installment purchase</string>
+    <string name="debts_form_title_loan_add">Add loan</string>
+    <string name="debts_form_title_loan_edit">Edit loan</string>
+    <string name="debts_form_title_card_add">Add card statement</string>
+    <string name="debts_form_title_card_edit">Edit card statement</string>
+
+    <string name="debts_field_purchase_name">What did you buy?</string>
+    <string name="debts_field_total">Total price</string>
+    <string name="debts_field_count">How many installments?</string>
+    <string name="debts_field_paid">How many have you paid?</string>
+    <string name="debts_field_paid_helper">If this month\'s payment day has passed, count this month\'s installment too; if it\'s new, enter 0.</string>
+    <string name="debts_field_payment_day">Payment day (1-31)</string>
+    <string name="debts_field_loan_name">Loan name</string>
+    <string name="debts_field_monthly">Monthly installment</string>
+    <string name="debts_field_remaining">How many installments are left?</string>
+    <string name="debts_field_remaining_helper">If this month\'s payment day has passed, don\'t count this month\'s installment.</string>
+    <string name="debts_field_card_name">Card name</string>
+    <string name="debts_field_due_day">Due day (1-31)</string>
+
+    <string name="debts_error_name">Enter a name</string>
+    <string name="debts_error_amount">Amount must be greater than 0</string>
+    <string name="debts_error_count">Installments must be between 1 and 999</string>
+    <string name="debts_error_remaining">Remaining installments must be between 1 and 999</string>
+    <string name="debts_error_paid">Paid installments must be fewer than the total</string>
+    <string name="debts_error_day">Day must be between 1 and 31</string>
+
+    <string name="debts_summary_purchase">You will pay %1$s per month. %2$s, last installment %3$s.</string>
+    <string name="debts_summary_loan">%1$s per month, total remaining debt %2$s. Last installment %3$s.</string>
+    <string name="debts_summary_card">We will remind you before day %1$d of each month.</string>
+
+    <string name="debts_note_purchase">Don\'t enter the total as a separate expense. Each installment is added to your expenses automatically on its payment day.</string>
+    <string name="debts_note_card">The statement amount is not entered and is not added as an expense; you already enter your purchases one by one. We only remind you of the due day.</string>
+
+    <string name="debts_save">Save</string>
+    <string name="debts_cancel">Cancel</string>
+    <string name="debts_delete">Delete</string>
+    <string name="debts_delete_confirm_title">Delete this debt?</string>
+    <string name="debts_delete_confirm_message">Expenses added in the past are not deleted; only this debt is removed.</string>
+</resources>

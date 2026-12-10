@@ -3,7 +3,7 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Ana sayfadaki ☰ simgesinin açtığı, ekranın SAĞINDAN kayarak gelen menü (çekmece / drawer).
- *   Üstte logo, "SmartExpense" ve sürüm; altında dört satır: Ayarlar, Bildirimler, Hakkında, Tanıtımı tekrar göster.
+ *   Üstte logo, "SmartExpense" ve sürüm; altında beş satır: Borçlarım, Ayarlar, Bildirimler, Hakkında, Tanıtımı tekrar göster.
  *
  * Neden sağdan: Material 3'ün hazır çekmecesi (ModalNavigationDrawer) yazının yönüne göre açılır: soldan sağa
  *   dillerde soldan. Simge sağ üstte olduğu için menünün sağdan gelmesi daha doğal. Hile: çekmeceyi
@@ -57,6 +57,7 @@ import com.eren.smartexpense.R
 
 // Menünün satırları, yukarıdan aşağı sırasıyla. emoji: uygulamanın her yerindeki gibi simge yerine emoji.
 enum class AppMenuItem(val emoji: String, @param:StringRes val labelRes: Int) {
+    DEBTS("💳", R.string.menu_debts),
     SETTINGS("⚙️", R.string.menu_settings),
     NOTIFICATIONS("🔔", R.string.menu_notifications),
     ABOUT("ℹ️", R.string.menu_about),
