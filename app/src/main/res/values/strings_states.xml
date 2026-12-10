@@ -28,6 +28,10 @@
     <!-- Hata sayfası: hata türüne göre başlık ve sebep (teknik dil yok) -->
     <string name="scan_error_title_unreadable">Fiş okunamadı</string>
     <string name="scan_error_reason_unreadable">Fotoğraf net değil ya da fiş tam görünmüyor.</string>
+    <string name="scan_error_reason_dark">Fotoğraf çok karanlık görünüyor.</string>
+    <string name="scan_error_reason_blurry">Fotoğraf bulanık görünüyor.</string>
+    <string name="scan_error_reason_cropped">Fişin bir kısmı fotoğrafta görünmüyor.</string>
+    <string name="scan_error_reason_not_receipt">Bu fotoğrafta bir fiş görünmüyor.</string>
     <string name="scan_error_title_network">Bağlantı yok</string>
     <string name="scan_error_reason_network">İnternete bağlanınca okuyabiliriz.</string>
     <string name="scan_error_title_no_key">Fiş okuma henüz hazır değil</string>
@@ -39,4 +43,10 @@
     <string name="scan_error_tip_light">Işığı artır ya da flaşı aç</string>
     <string name="scan_error_tip_flat">Fişi düz bir zemine koy</string>
     <string name="scan_error_tip_frame">Fişin tamamı çerçevede olsun</string>
+    <string name="scan_error_tip_steady">Telefonu sabit tut, netlemesini bekle</string>
+    <string name="scan_error_tip_closer">Fişe biraz yaklaş</string>
+    <string name="scan_error_tip_edges">Fişin dört köşesi görünsün</string>
+    <string name="scan_error_tip_all_lines">Fişin üstünden altına kadar her satır çerçevede olsun</string>
+    <string name="scan_error_tip_point_receipt">Kamerayı fişe doğrult</string>
+    <string name="scan_error_tip_manual">Fiş yoksa harcamayı elle girebilirsin</string>
 </resources>

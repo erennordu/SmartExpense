@@ -6,6 +6,7 @@
  *     {"storeName":"Migros","total":"245.90","date":"2026-12-03","category":"GROCERY"}
  *       -> ScannedReceipt("Migros", 24590, 2026-12-03, Category.GROCERY)
  *   Güven alanlarını da okur: "uncertainFields":["date"] -> {ReceiptField.DATE}, "uncertaintyNote" -> kısa neden.
+ *   Fiş okunamadıysa "unreadableReason":"DARK" gibi ana nedeni de okur; bilinmeyen değer null olur.
  *   Bilinmeyen bir alan adı ya da alanın hiç olmaması çökertmez: küme boş kalır.
  *
  * Ne işe yarar:
@@ -94,8 +95,14 @@ fun parseReceiptJson(json: String, today: LocalDate = LocalDate.now()): ScannedR
         .toSet()
     val uncertaintyNote = tree.textField("uncertaintyNote")
 
+    // Okunamama nedeni: JSON'daki yazıyı UnreadableReason'a çevir. find: adı eşleşen ilk sabit; bilinmeyen
+    // bir ad (ör. "WET") ya da null/yok ise null kalır, çökmez.
+    val unreadableReason = tree.textField("unreadableReason")?.let { name ->
+        UnreadableReason.entries.find { it.name == name }
+    }
+
     // 4) Hepsini pakete koy.
-    return ScannedReceipt(storeName, amountInKurus, date, category, uncertainFields, uncertaintyNote)
+    return ScannedReceipt(storeName, amountInKurus, date, category, uncertainFields, uncertaintyNote, unreadableReason)
 }
 
 // Uzantı fonksiyonu (extension function): JsonNode sınıfına dışarıdan yeni bir fonksiyon ekler.

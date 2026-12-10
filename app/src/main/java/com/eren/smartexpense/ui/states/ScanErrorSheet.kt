@@ -66,7 +66,7 @@ import com.eren.smartexpense.ui.theme.extraColors
 fun ScanErrorSheet(
     kind: ScanErrorKind,
     // Fişin neden okunamadığı (karanlık, bulanık...); null = bilinmiyor. MainActivity error.reason'ı buraya verir;
-    // başlığın altındaki cümleyi ve ipuçlarını nedene göre seçmek bu sayfanın kendi görevinde, şimdilik kullanılmıyor.
+    // başlığın altındaki cümle ve 3 ipucu nedene göre seçilir (null: genel cümle + tasarımdaki üç ipucu).
     reason: UnreadableReason? = null,
     onRetake: () -> Unit,
     onManual: () -> Unit,
@@ -82,7 +82,14 @@ fun ScanErrorSheet(
         ScanErrorKind.INVALID_KEY -> R.string.scan_error_title_invalid_key
     }
     val reasonRes = when (kind) {
-        ScanErrorKind.UNREADABLE -> R.string.scan_error_reason_unreadable
+        // UNREADABLE: Claude'un bildirdiği neden varsa somut cümle, yoksa eski genel cümle.
+        ScanErrorKind.UNREADABLE -> when (reason) {
+            UnreadableReason.DARK -> R.string.scan_error_reason_dark
+            UnreadableReason.BLURRY -> R.string.scan_error_reason_blurry
+            UnreadableReason.CROPPED -> R.string.scan_error_reason_cropped
+            UnreadableReason.NOT_A_RECEIPT -> R.string.scan_error_reason_not_receipt
+            null -> R.string.scan_error_reason_unreadable
+        }
         ScanErrorKind.NETWORK -> R.string.scan_error_reason_network
         ScanErrorKind.NO_API_KEY -> R.string.scan_error_reason_no_key
         ScanErrorKind.INVALID_KEY -> R.string.scan_error_reason_invalid_key
@@ -135,9 +142,7 @@ fun ScanErrorSheet(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        TipRow(stringResource(R.string.scan_error_tip_light))
-                        TipRow(stringResource(R.string.scan_error_tip_flat))
-                        TipRow(stringResource(R.string.scan_error_tip_frame))
+                        tipsFor(reason).forEach { TipRow(stringResource(it)) }
                     }
                 }
             }
@@ -174,6 +179,22 @@ fun ScanErrorSheet(
             }
         }
     }
+}
+
+// Nedene göre 3 ipucunun kaynak numaraları. null (neden bilinmiyor) ve DARK: tasarımdaki üç ipucu.
+private fun tipsFor(reason: UnreadableReason?): List<Int> = when (reason) {
+    null, UnreadableReason.DARK -> listOf(
+        R.string.scan_error_tip_light, R.string.scan_error_tip_flat, R.string.scan_error_tip_frame,
+    )
+    UnreadableReason.BLURRY -> listOf(
+        R.string.scan_error_tip_steady, R.string.scan_error_tip_closer, R.string.scan_error_tip_light,
+    )
+    UnreadableReason.CROPPED -> listOf(
+        R.string.scan_error_tip_frame, R.string.scan_error_tip_edges, R.string.scan_error_tip_all_lines,
+    )
+    UnreadableReason.NOT_A_RECEIPT -> listOf(
+        R.string.scan_error_tip_point_receipt, R.string.scan_error_tip_flat, R.string.scan_error_tip_manual,
+    )
 }
 
 // Tek ipucu satırı: solda 💡, sağda yazı. İkisi ayrı Text; böylece testte yazı tam eşleşmeyle bulunur.
