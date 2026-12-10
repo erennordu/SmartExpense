@@ -23,6 +23,8 @@
  *   - data/receipt/ReceiptParser.kt -> JSON'dan bu paketi üretir
  *   - data/receipt/ClaudeReceiptScanner.kt -> scan'in sonucu olarak döndürür
  *   - ui/scan/ReceiptScanState.kt -> Success durumunda taşır (ViewModel yayınlar)
+ *   - UnreadableReason (okunamama nedeni) şunlarda kullanılır: ReceiptScanner.kt, ui/scan/ReceiptScanState.kt,
+ *     ui/scan/ReceiptScanViewModel.kt, ui/states/ScanErrorSheet.kt, ClaudeReceiptScanner.kt, ReceiptParser.kt
  *   - ui/addexpense/AddExpenseScreen.kt -> Success gelince formu bu bilgilerle doldurur, sarı/Emin etiketlerini çizer
  */
 package com.eren.smartexpense.data.receipt

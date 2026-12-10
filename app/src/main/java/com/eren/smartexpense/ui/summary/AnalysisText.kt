@@ -22,6 +22,7 @@
  *
  * Bu dosyayı kullananlar:
  *   - ui/summary/SummaryScreen.kt -> özet kartını ve ay adlarını çizerken
+ *   - ui/ask/AnswerText.kt        -> analysisMonthName: karşılaştırma çubuğu etiketinde ay adı
  *   - test/.../ui/summary/AnalysisTextTest.kt -> birim testleri
  */
 package com.eren.smartexpense.ui.summary

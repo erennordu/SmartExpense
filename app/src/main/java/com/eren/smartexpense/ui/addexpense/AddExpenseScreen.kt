@@ -35,7 +35,6 @@
  *   - data/model/Category.kt -> kategori tipi
  *   - ui/util/Formatters.kt  -> parseAmountToKurus ("50,25" -> 5025), formatAmountForInput (4590 -> "45,90"),
  *                               formatFullDate (tarih kartındaki yazı)
- *   - receiptImageUri (Uri?) -> fişin fotoğrafı; banner küçük resmi bunu kullanır (ExpenseFormRoute iletir)
  *   - ui/scan/ReceiptScanState.kt -> fiş okuma durumu (Idle/Loading/Success/Error); scanState parametresi
  *   - data/receipt/ScannedReceipt.kt -> Success içindeki değerler ve güven bilgisi (uncertainFields, uncertaintyNote)
  *   - ui/theme/Type.kt, Theme.kt -> AmountTextStyle (eşit genişlikli rakamlar), SmartExpenseTheme

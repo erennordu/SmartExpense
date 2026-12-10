@@ -37,6 +37,8 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.runtime.CompositionLocalProvider
@@ -45,6 +47,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.eren.smartexpense.R
 import com.eren.smartexpense.data.ask.QueryType
@@ -505,5 +508,25 @@ class AskScreenTest {
         composeRule.onNodeWithContentDescription(
             context.getString(R.string.assistant_bar_description, november, formatAmount(30000)),
         ).assertIsDisplayed()
+    }
+
+    @Test
+    fun compareBarsHaveTracksOfEqualWidthEvenWithDifferentLabels() {
+        // "Aralık" (6 harf) ile kısa/uzun etiketli bir dönem: etiket genişliği sabit olduğu için çubuk izleri eşit olmalı.
+        val query = SpendingQuery(
+            type = QueryType.COMPARE,
+            from = LocalDate.of(2026, 12, 1),
+            to = LocalDate.of(2026, 12, 31),
+            compareFrom = LocalDate.of(2026, 10, 5),
+            compareTo = LocalDate.of(2026, 10, 20),
+        )
+        showAnswer(SpendingAnswer.Compare(query, 50000, 3, 30000, 2, basis = listOf(migros)))
+
+        val tracks = composeRule.onAllNodesWithTag("bar_track", useUnmergedTree = true)
+        tracks.assertCountEquals(2)
+        val first = tracks[0].getUnclippedBoundsInRoot()
+        val second = tracks[1].getUnclippedBoundsInRoot()
+        assertEquals(first.width, second.width)
+        assertEquals(first.left, second.left)
     }
 }

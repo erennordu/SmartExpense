@@ -27,6 +27,7 @@ package com.eren.smartexpense.ui.expenses
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -180,5 +181,32 @@ class ExpensesScreenTest {
         // Boş durumun ana butonu Ana sayfadakiyle aynı yazıyı taşır ("📷 İlk fişini tara").
         composeRule.onNodeWithText(str(R.string.home_empty_scan)).performClick()
         assertEquals(true, scanned)
+    }
+
+    @Test
+    fun vurgulananSatirSonradanGelirse_liste_ona_kayar() {
+        // 40 harcama, her biri ayrı günde: hedef satır (id 1000) listenin çok altında.
+        val many = (1..40).map { Expense(it.toLong(), "Dukkan$it", 1000L, today.minusDays(it.toLong()), Category.FOOD) }
+        val target = Expense(1000, "HedefDukkan", 5000L, today.minusDays(41), Category.FOOD)
+        val shown = mutableStateOf(many)
+        val highlighted = mutableStateOf<Long?>(1000L)
+        composeRule.setContent {
+            SmartExpenseTheme {
+                ExpensesScreen(
+                    expenses = shown.value,
+                    onEditExpense = {},
+                    onDeleteExpense = {},
+                    onScanReceipt = {},
+                    onAddManually = {},
+                    today = today,
+                    highlightedExpenseId = highlighted.value,
+                )
+            }
+        }
+        // Yeni satır Room'dan bir kare geç gelir: önce listede yok, sonra gelir.
+        composeRule.onNodeWithText("HedefDukkan").assertDoesNotExist()
+        shown.value = many + target
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("HedefDukkan").assertIsDisplayed()
     }
 }
