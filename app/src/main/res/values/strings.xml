@@ -25,6 +25,8 @@
       - ui/summary/SummaryScreen.kt       -> summary_previous_month_description / summary_next_month_description (ay okları)
       - ui/ask/AskScreen.kt, AskViewModel.kt, AnswerText.kt -> ask_... (asistan ekranı, hata mesajı, cevap cümleleri)
       - ui/language/LanguageDialog.kt     -> language_dialog_title, language_option_... (dil adları), language_dialog_cancel
+      - ui/settings/SettingsDialog.kt     -> settings_dialog_title, settings_dialog_close (Ayarlar penceresi)
+      - ui/settings/ThemeDialog.kt        -> theme_dialog_title, theme_option_... (Görünüm penceresi)
       - HCI ekranlarının kendi metinleri ayrı dosyalarda: strings_app.xml, strings_home.xml, strings_expenses.xml,
         strings_analysis.xml, strings_assistant.xml, strings_form.xml, strings_states.xml
 
@@ -121,4 +123,11 @@
     <string name="language_option_turkish" translatable="false">Türkçe</string>
     <string name="language_option_english" translatable="false">English</string>
     <string name="language_dialog_cancel">İptal</string>
+    <!-- Ayarlar penceresi (dişli açar) ve Görünüm (tema) penceresi -->
+    <string name="settings_dialog_title">Ayarlar</string>
+    <string name="settings_dialog_close">Kapat</string>
+    <string name="theme_dialog_title">Görünüm</string>
+    <string name="theme_option_system">Telefonun ayarı</string>
+    <string name="theme_option_light">Açık</string>
+    <string name="theme_option_dark">Koyu</string>
 </resources>

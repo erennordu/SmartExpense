@@ -47,8 +47,9 @@ import com.eren.smartexpense.R
 
 // Seçeneğin ekranda görünen adının string kaynağı. Dil adları (Türkçe, English) çevrilmez, her zaman
 // kendi dillerinde yazılır; "Telefonun dili" ise arayüz diline göre çevrilir.
+// internal: aynı modüldeki SettingsDialog'un Dil satırı da bu fonksiyonu kullanır.
 @StringRes
-private fun LanguageOption.labelRes(): Int = when (this) {
+internal fun LanguageOption.labelRes(): Int = when (this) {
     LanguageOption.SYSTEM -> R.string.language_option_system
     LanguageOption.TURKISH -> R.string.language_option_turkish
     LanguageOption.ENGLISH -> R.string.language_option_english
