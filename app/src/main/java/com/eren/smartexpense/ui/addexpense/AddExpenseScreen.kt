@@ -302,7 +302,8 @@ fun AddExpenseScreen(
                         else -> R.string.form_title_add                   // "Harcama ekle"
                     },
                 ),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold, // tasarımdaki başlık kalın
             )
         }
 
@@ -419,8 +420,9 @@ fun AddExpenseScreen(
                         markEdited(ReceiptField.STORE)
                     },
                     singleLine = true, // tek satır: Enter alt satıra geçirmez
+                    // SemiBold: tasarımda mağaza adı ve tarih kalın yazılır (etiketten ayrışsın).
                     textStyle = MaterialTheme.typography.titleLarge.merge(
-                        TextStyle(color = MaterialTheme.colorScheme.onSurface),
+                        TextStyle(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold),
                     ),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     modifier = Modifier
@@ -444,6 +446,7 @@ fun AddExpenseScreen(
                 Text(
                     text = formatFullDate(LocalDate.ofEpochDay(dateEpochDay)),
                     style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }

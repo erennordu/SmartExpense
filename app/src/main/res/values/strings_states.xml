@@ -14,7 +14,7 @@
       gerçekten kalın yazıya çevirir. İngilizcesi values-en/strings_states.xml içinde (aynı name'lerle).
 
     Bu dosyayı kullananlar:
-      - ui/states/CameraIntroScreen.kt -> camera_intro_benefit_..., camera_intro_alternatives
+      - ui/states/CameraIntroScreen.kt -> camera_intro_benefit_..., camera_intro_open (strings_app.xml), camera_intro_alternatives
       - ui/states/ScanErrorSheet.kt    -> scan_error_title_..., scan_error_reason_..., scan_error_tip_...
 -->
 <resources>

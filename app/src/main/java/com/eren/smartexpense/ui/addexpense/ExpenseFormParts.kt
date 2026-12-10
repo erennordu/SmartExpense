@@ -61,10 +61,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -299,6 +302,26 @@ internal fun categoryChipOrder(
     return result
 }
 
+// Tasarımdaki çip görünümü: seçili çip primaryContainer zemin + primary yazı (çerçevesiz); seçili olmayan çip
+// surfaceVariant zemin + ince outlineVariant çerçeve + onSurface yazı. Köşe 12dp, yükseklik 36dp.
+private val FormChipShape = RoundedCornerShape(12.dp)
+
+@Composable
+private fun formChipColors() = FilterChipDefaults.filterChipColors(
+    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+    labelColor = MaterialTheme.colorScheme.onSurface,
+    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+    selectedLabelColor = MaterialTheme.colorScheme.primary,
+)
+
+@Composable
+private fun formChipBorder(selected: Boolean) = FilterChipDefaults.filterChipBorder(
+    enabled = true,
+    selected = selected,
+    borderColor = MaterialTheme.colorScheme.outlineVariant,
+    selectedBorderColor = Color.Transparent,
+)
+
 // "Kategori" başlığı + çipler. Seçili çipte ✓ görünür (✓ süstür, ekran okuyucudan gizlenir).
 // Başlığın yanında: fiş bir kategori önerdiyse "✨ önerilen"; kategori şüpheliyse sağda "⚠ Kontrol et".
 // categoryNote: şüpheli kategorinin nedeni (yoksa null).
@@ -357,14 +380,18 @@ internal fun CategoryPicker(
                 FilterChip(
                     selected = isSelected,
                     onClick = { onSelect(category) },
+                    modifier = Modifier.height(36.dp),
+                    shape = FormChipShape,
+                    colors = formChipColors(),
+                    border = formChipBorder(isSelected),
                     leadingIcon = { Text(category.emoji()) },
                     // Row içinde iki Text: ad ve (seçiliyse) ✓. Ekran okuyucu seçili durumunu FilterChip'ten zaten
                     // söylüyor; ✓ sadece süs olduğu için clearAndSetSemantics ile okuyucudan gizli ("seçili, tik" denmesin).
                     label = {
                         Row {
-                            Text(stringResource(category.labelRes))
+                            Text(stringResource(category.labelRes), style = MaterialTheme.typography.bodyLarge)
                             if (isSelected) {
-                                Text(stringResource(R.string.form_check_mark), modifier = Modifier.clearAndSetSemantics { })
+                                Text(stringResource(R.string.form_check_mark), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clearAndSetSemantics { })
                             }
                         }
                     },
@@ -380,7 +407,10 @@ internal fun CategoryPicker(
                     FilterChip(
                         selected = otherIsSelected,
                         onClick = { menuOpen = true },
-                        modifier = Modifier.semantics { contentDescription = moreDescription },
+                        modifier = Modifier.height(36.dp).semantics { contentDescription = moreDescription },
+                        shape = FormChipShape,
+                        colors = formChipColors(),
+                        border = formChipBorder(otherIsSelected),
                         label = {
                             Row {
                                 if (otherIsSelected) {
@@ -389,7 +419,7 @@ internal fun CategoryPicker(
                                         modifier = Modifier.clearAndSetSemantics { },
                                     )
                                 }
-                                Text(stringResource(R.string.form_category_more))
+                                Text(stringResource(R.string.form_category_more), style = MaterialTheme.typography.bodyLarge)
                             }
                         },
                     )
@@ -437,18 +467,36 @@ internal fun FormBottomBar(
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Vazgeç: tasarımda surface zeminli, ince çerçeveli, onSurface renkli kalın yazı (ikincil, sönük).
                     OutlinedButton(
                         onClick = onCancel,
                         // weight: kalan genişliği oranla paylaşır. 1 : 1,6 -> Kaydet daha geniş.
                         modifier = Modifier.weight(1f).height(52.dp),
                         shape = RoundedCornerShape(16.dp),
-                    ) { Text(stringResource(R.string.form_cancel)) }
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Text(
+                            stringResource(R.string.form_cancel),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                     Button(
                         onClick = onSave,
                         enabled = saveEnabled,
                         modifier = Modifier.weight(1.6f).height(52.dp),
                         shape = RoundedCornerShape(16.dp),
-                    ) { Text(stringResource(R.string.form_save), fontWeight = FontWeight.Bold) }
+                    ) {
+                        Text(
+                            stringResource(R.string.form_save),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
             }
         }

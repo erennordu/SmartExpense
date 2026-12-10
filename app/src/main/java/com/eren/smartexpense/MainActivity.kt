@@ -337,6 +337,8 @@ class MainActivity : AppCompatActivity() {
             // aynı nesne kalsın. rememberCoroutineScope: snackbar'ı göstermek suspend bir iş; butonlardan
             // coroutine başlatmak için bu ekrana bağlı bir alan.
             val snackbarHostState = remember { SnackbarHostState() }
+            // Ana sayfa şu an boş durumu mu gösteriyor? HomeRoute haber verir; yüzen "Fiş tara" butonu buna göre gizlenir.
+            var homeShowsEmptyState by remember { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
             // LocalResources: o anki dilin metinleri. Coroutine içinde metin okumak için (stringResource orada çalışmaz).
             val resources = LocalResources.current
@@ -527,7 +529,8 @@ class MainActivity : AppCompatActivity() {
                             }
                         },
                         floatingActionButton = {
-                            if (currentRoute == Routes.HOME || currentRoute == Routes.EXPENSES) {
+                            // Ana sayfa boş durumdayken (ekran 7) buton gizli: ortadaki "İlk fişini tara" aynı işi yapar.
+                            if ((currentRoute == Routes.HOME && !homeShowsEmptyState) || currentRoute == Routes.EXPENSES) {
                                 ScanReceiptButton(onClick = { showAddSheet = true })
                             }
                         },
@@ -555,6 +558,7 @@ class MainActivity : AppCompatActivity() {
                                     onAddManually = openManualForm,
                                     onReadPendingReceipt = readPendingReceipt,
                                     onHowItWorks = openHowItWorks,
+                                    onEmptyStateChange = { homeShowsEmptyState = it },
                                 )
                             }
 

@@ -60,7 +60,6 @@
     <string name="summary_next_month_description">Next month</string>
 
     <!-- Assistant screen -->
-    <string name="ask_input_placeholder">E.g. How much did I spend on groceries this month?</string>
     <string name="ask_send_description">Send</string>
     <string name="ask_thinking">Thinking…</string>
     <string name="ask_empty_hint">You can ask about your spending amounts. For example:</string>
