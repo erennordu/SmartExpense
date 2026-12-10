@@ -4,11 +4,11 @@
  * Ne yapar:
  *   Kamera ilk kez açılmadan önce bir kez gösterilen tanıtım ekranı (HCI ekran 2). Yukarıdan aşağı:
  *   sol üstte kapat simgesi (Icons.Default.Close, = "Şimdi değil"); 📷 emojili büyük daire; başlık; üç fayda satırı (✅ kendiliğinden dolar,
- *   🔒 fotoğraf yalnızca fişi okumak için yapay zekâya gönderilir, ↩️ istediğin zaman bırakabilirsin; önemli kelimeler kalın);
- *   "Kamerayı aç" ana butonu; aynı boyutta "Şimdi değil" butonu; en altta "Kamerasız da devam edebilirsin"
+ *   🔒 fotoğraf yalnızca fişi okumak için kullanılır, ↩️ izni istediğin zaman Ayarlar'dan kaldırabilirsin; önemli kelimeler kalın);
+ *   "Kameraya izin ver" ana butonu (içi ana renk); aynı boyutta "Şimdi değil" butonu (içi surface, çerçeveli); en altta "Kamerasız da devam edebilirsin"
  *   notu ve iki yazı butonu ("Galeriden seç", "Elle gir").
- *   Not: uygulama kamerayı sistemin kamera uygulamasıyla açar ve çalışma anı izni İSTEMEZ. Bu yüzden buton
- *   "izin ver" demez, üçüncü satır da "izni geri al" demez; "istediğin zaman bırakabilirsin" der.
+ *   Not: metinler HCI tasarımındaki gibidir ("Kameraya izin ver", "İzni ... Ayarlar'dan kaldırabilirsin").
+ *   Uygulama şu an kamerayı sistemin kamera uygulamasıyla açar ve çalışma anı izni istemez; yine de tasarım böyle istendi.
  *
  * Ne işe yarar:
  *   Kullanıcı kameranın neden açıldığını ve fotoğrafın ne için kullanıldığını önceden bilsin (güven).
@@ -16,8 +16,8 @@
  *   Butonlar sadece haber verir (callback); asıl iş (kamerayı açmak, ayarı kaydetmek, gezinmek) MainActivity'de.
  *
  * Kullandığı dosyalar:
- *   - res/values/strings_states.xml -> camera_intro_benefit_..., camera_intro_alternatives, camera_intro_close_description
- *   - res/values/strings_app.xml    -> camera_intro_title, camera_intro_open, camera_intro_not_now
+ *   - res/values/strings_states.xml -> camera_intro_benefit_..., camera_intro_allow, camera_intro_alternatives, camera_intro_close_description
+ *   - res/values/strings_app.xml    -> camera_intro_title, camera_intro_not_now
  *   - res/values/strings.xml        -> add_menu_gallery, add_menu_manual
  *   - ui/theme/Theme.kt             -> extraColors.text2 ve colorScheme renkleri
  *
@@ -47,6 +47,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -82,7 +83,7 @@ fun CameraIntroScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 12.dp),
+            .padding(horizontal = 22.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Satırın en soluna ✕: Row içinde tek eleman olduğu için soldan başlar. Dokunma alanı IconButton'dan
@@ -98,12 +99,12 @@ fun CameraIntroScreen(
         }
         Spacer(Modifier.height(24.dp))
         Surface(
-            modifier = Modifier.size(120.dp),
+            modifier = Modifier.size(96.dp), // tasarımda daire 96dp
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primaryContainer,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text(text = "📷", fontSize = 56.sp, modifier = Modifier.clearAndSetSemantics {})
+                Text(text = "📷", fontSize = 44.sp, modifier = Modifier.clearAndSetSemantics {})
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -113,30 +114,32 @@ fun CameraIntroScreen(
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(20.dp))
-        BenefitRow(emoji = "✅", text = stringResource(R.string.camera_intro_benefit_auto))
-        Spacer(Modifier.height(12.dp))
-        BenefitRow(emoji = "🔒", text = stringResource(R.string.camera_intro_benefit_private))
-        Spacer(Modifier.height(12.dp))
-        BenefitRow(emoji = "↩️", text = stringResource(R.string.camera_intro_benefit_control))
         Spacer(Modifier.height(24.dp))
+        BenefitRow(emoji = "✅", text = stringResource(R.string.camera_intro_benefit_auto))
+        Spacer(Modifier.height(14.dp))
+        BenefitRow(emoji = "🔒", text = stringResource(R.string.camera_intro_benefit_private))
+        Spacer(Modifier.height(14.dp))
+        BenefitRow(emoji = "↩️", text = stringResource(R.string.camera_intro_benefit_control))
+        Spacer(Modifier.height(22.dp))
         // İki buton aynı yükseklikte ve genişlikte: "Şimdi değil" küçük ya da gizli bir seçenek gibi durmasın.
         Button(
             onClick = onOpenCamera,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(16.dp),
         ) {
             Text(
-                stringResource(R.string.camera_intro_open),
+                stringResource(R.string.camera_intro_allow),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
         OutlinedButton(
             onClick = onNotNow,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(16.dp),
+            // İçi surface rengiyle dolu (tasarım: açık temada beyaz, koyu temada bir ton açık gri).
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surface),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         ) {
             Text(
@@ -145,7 +148,7 @@ fun CameraIntroScreen(
                 fontWeight = FontWeight.Bold,
             )
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(22.dp))
         Text(
             text = stringResource(R.string.camera_intro_alternatives),
             style = MaterialTheme.typography.bodyMedium,

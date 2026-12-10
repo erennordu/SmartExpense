@@ -175,6 +175,7 @@ fun HomeScreen(
                 // "Nasıl çalışır?": footer'ın altındaki bağlantı; kamera tanıtım ekranını yeniden açar (HomeRoute -> MainActivity).
                 footerLinkLabel = stringResource(R.string.home_empty_how_it_works),
                 onFooterLink = onHowItWorks,
+                topAligned = true, // tasarım 7: içerik ay çipinin altından başlar, ortalanmaz
                 modifier = Modifier.weight(1f),
             )
             return@Column
