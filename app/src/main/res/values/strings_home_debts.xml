@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  strings_home_debts.xml (Türkçe): Ana sayfadaki "Borçlarım" kartı.
+  Kullanan: ui/home/HomeDebtsCard.kt
+-->
+<resources>
+    <string name="home_debts_title">Borçlarım</string>
+    <string name="home_debts_see_all">Tümü ›</string>
+    <string name="home_debts_summary">Kalan borç %1$s · ayda %2$s</string>
+    <string name="home_debts_upcoming">Yaklaşan ödemeler</string>
+    <string name="home_debts_empty_message">Taksitli alışveriş, kredi ve kart ekstrelerini ekle; yaklaşan ödemelerini ve kalan borcunu burada göreceksin.</string>
+    <string name="home_debts_add">Borç ekle</string>
+    <string name="home_debts_card_due">Ekstre son ödeme</string>
+    <string name="home_debts_installment_progress">%1$d/%2$d taksit</string>
+    <plurals name="home_debts_installments_left">
+        <item quantity="one">%1$d taksit kaldı</item>
+        <item quantity="other">%1$d taksit kaldı</item>
+    </plurals>
+    <string name="home_debts_tag_today">Bugün</string>
+    <string name="home_debts_tag_tomorrow">Yarın</string>
+    <string name="home_debts_tag_days">%1$d gün sonra</string>
+</resources>

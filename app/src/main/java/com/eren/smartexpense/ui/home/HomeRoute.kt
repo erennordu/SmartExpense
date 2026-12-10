@@ -53,6 +53,8 @@ fun HomeRoute(
     onEmptyStateChange: (Boolean) -> Unit = {},
     // "Abonelikler > Tümü ›": Harcamalar sekmesini Abonelikler görünümüyle açar.
     onOpenSubscriptions: () -> Unit = {},
+    // "Borçlarım > Tümü ›" ve "Borç ekle": Borçlarım sayfasını açar.
+    onOpenDebts: () -> Unit = {},
 ) {
     // viewModel(factory = ...): ViewModel yoksa Factory'nin tarifiyle kurar, varsa (yan çevirme) eskisini verir.
     val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
@@ -84,6 +86,7 @@ fun HomeRoute(
         onToggleAmountsHidden = homeViewModel::toggleAmountsHidden,
         onSaveBudget = homeViewModel::setBudget,
         onOpenSubscriptions = onOpenSubscriptions,
+        onOpenDebts = onOpenDebts,
         onSaveSubscription = { subscription ->
             val wasEmpty = uiState.subscriptions.isEmpty()
             homeViewModel.addSubscription(subscription)

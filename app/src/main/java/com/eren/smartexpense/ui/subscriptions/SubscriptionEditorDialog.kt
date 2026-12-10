@@ -3,7 +3,7 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Abonelik ekleme / düzenleme penceresi: simge tablosu (12 emoji), ad, aylık tutar, kategori çipleri ve
- *   ödeme günü (1-31). "Kaydet" ad boş değilse, tutar > 0 ise ve gün 1..31 ise açılır. Düzenlerken "Sil" de çıkar;
+ *   ödeme günü (1-31). Taksit alanı yoktur; taksitli ödemeler Borçlarım sayfasındadır. "Kaydet" ad boş değilse, tutar > 0 ise ve gün 1..31 ise açılır. Düzenlerken "Sil" de çıkar;
  *   silmeden önce kısa bir onay sorulur ("geçmiş harcamalar silinmez").
  *
  * Ne işe yarar:
@@ -76,21 +76,14 @@ fun SubscriptionEditorDialog(
     var amountText by rememberSaveable { mutableStateOf(initial?.let { formatAmountForInput(it.amountInKurus) } ?: "") }
     var categoryName by rememberSaveable { mutableStateOf((initial?.category ?: Category.BILLS).name) }
     var dayText by rememberSaveable { mutableStateOf(initial?.dayOfMonth?.toString() ?: "") }
-    // Kalan taksit: boş = süresiz. Düzenlemede mevcut değerle dolar (0 = bitmiş, boş kalır gibi gösterilmez).
-    var installmentsText by rememberSaveable { mutableStateOf(initial?.remainingInstallments?.toString() ?: "") }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
 
     val icon = SubscriptionIcon.fromStored(iconName)
     val category = runCatching { Category.valueOf(categoryName) }.getOrDefault(Category.OTHER)
     val amountInKurus = parseAmountToKurus(amountText)
     val day = dayText.toIntOrNull()
-    // Kaydet yalnızca üç koşul birden doğruyken açık.
-    // Taksit alanı boşsa süresiz (null); doluysa 1..999 olmalı. Tek istisna: taksitleri bitmiş (0) bir aboneliği
-    // düzenlerken 0 olduğu gibi kalabilir; yoksa kullanıcı adını bile değiştiremezdi.
-    val installments = installmentsText.toIntOrNull()
-    val keepsFinished = installments == 0 && initial?.remainingInstallments == 0
-    val installmentsValid = installmentsText.isEmpty() || installments in 1..999 || keepsFinished
-    val canSave = name.isNotBlank() && amountInKurus != null && day != null && day in 1..31 && installmentsValid
+    // Kaydet yalnızca üç koşul birden doğruyken açık. (Taksit alanı yok: taksitler artık Borçlarım sayfasında.)
+    val canSave = name.isNotBlank() && amountInKurus != null && day != null && day in 1..31
 
     if (confirmingDelete && initial != null) {
         AlertDialog(
@@ -182,15 +175,6 @@ fun SubscriptionEditorDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth().testTag("subscription_day"),
                 )
-                OutlinedTextField(
-                    value = installmentsText,
-                    onValueChange = { text -> installmentsText = text.filter { it.isDigit() }.take(3) },
-                    label = { Text(stringResource(R.string.subs_field_installments)) },
-                    singleLine = true,
-                    isError = !installmentsValid,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth().testTag("subscription_installments"),
-                )
             }
         },
         confirmButton = {
@@ -204,7 +188,8 @@ fun SubscriptionEditorDialog(
                                 category = category,
                                 dayOfMonth = day ?: return@TextButton,
                                 icon = icon,
-                                remainingInstallments = installments,
+                                // remainingInstallments'a dokunmuyoruz: copy() eski değeri korur
+                                // (düzenlemede initial'ınki, yeni abonelikte null).
                             ),
                     )
                 },

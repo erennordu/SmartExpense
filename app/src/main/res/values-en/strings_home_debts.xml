@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  strings_home_debts.xml (English): Home "My debts" card.
+  Used by: ui/home/HomeDebtsCard.kt
+-->
+<resources>
+    <string name="home_debts_title">My debts</string>
+    <string name="home_debts_see_all">See all ›</string>
+    <string name="home_debts_summary">Debt left %1$s · %2$s a month</string>
+    <string name="home_debts_upcoming">Upcoming payments</string>
+    <string name="home_debts_empty_message">Add your installment purchases, loans and card statements; you will see what is due soon and what you still owe right here.</string>
+    <string name="home_debts_add">Add debt</string>
+    <string name="home_debts_card_due">Statement due</string>
+    <string name="home_debts_installment_progress">Installment %1$d/%2$d</string>
+    <plurals name="home_debts_installments_left">
+        <item quantity="one">%1$d installment left</item>
+        <item quantity="other">%1$d installments left</item>
+    </plurals>
+    <string name="home_debts_tag_today">Today</string>
+    <string name="home_debts_tag_tomorrow">Tomorrow</string>
+    <string name="home_debts_tag_days">In %1$d days</string>
+</resources>
