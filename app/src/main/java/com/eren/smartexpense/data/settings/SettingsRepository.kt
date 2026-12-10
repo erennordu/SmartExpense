@@ -8,7 +8,11 @@
  *     cameraIntroSeen      -> kamera tanıtım ekranı bir kez gösterildi mi
  *     pendingReceiptUri    -> internet yokken "Sonra oku" denen fişin adresi (null = bekleyen fiş yok)
  *     themeMode            -> tema seçimi (ThemeMode: telefona uy / açık / koyu; varsayılan telefona uy)
- *   settings: bu beş değerin canlı akışı (Flow<AppSettings>); set... fonksiyonları tek tek değiştirir.
+ *     accentColor          -> vurgu rengi (AccentColor; varsayılan BLUE, bugünkü renk)
+ *     remindersEnabled, reminderHour, reminderMinute, remindDaysBefore, remindOnDueDay
+ *                          -> abonelik hatırlatmalarının ayarları (Bildirimler sayfası; hatırlatma işi okur)
+ *     onboardingSeen       -> ilk açılış tanıtımı görüldü mü
+ *   settings: bu değerlerin canlı akışı (Flow<AppSettings>); set... fonksiyonları tek tek değiştirir.
  *
  * Ne işe yarar:
  *   Harcamalar Room'da (tablo) duruyor; ama "tek bir değer" olan ayarlar için tablo fazla. Bunun için
@@ -36,6 +40,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -56,6 +61,13 @@ data class AppSettings(
     val cameraIntroSeen: Boolean = false,
     val pendingReceiptUri: String? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val accentColor: AccentColor = AccentColor.BLUE, // vurgu rengi (AccentColor.kt)
+    val remindersEnabled: Boolean = true,            // abonelik hatırlatmaları açık mı
+    val reminderHour: Int = 10,                      // hatırlatma saati (0-23)
+    val reminderMinute: Int = 0,                     // hatırlatma dakikası (0-59)
+    val remindDaysBefore: Int = 3,                   // ödemeden kaç gün önce (1, 2, 3, 5, 7)
+    val remindOnDueDay: Boolean = true,              // ödeme günü de hatırlatılsın mı
+    val onboardingSeen: Boolean = false,             // ilk açılış tanıtımı görüldü mü
 )
 
 // preferencesDataStore(name = "settings"): telefonda "settings.preferences_pb" adlı dosyayı kullanan bir
@@ -77,6 +89,13 @@ class SettingsRepository(context: Context) {
         val CAMERA_INTRO_SEEN = booleanPreferencesKey("camera_intro_seen")
         val PENDING_RECEIPT = stringPreferencesKey("pending_receipt_uri")
         val THEME_MODE = stringPreferencesKey("theme_mode") // enum'un adı yazı olarak saklanır ("DARK" gibi)
+        val ACCENT_COLOR = stringPreferencesKey("accent_color")
+        val REMINDERS_ENABLED = booleanPreferencesKey("reminders_enabled")
+        val REMINDER_HOUR = intPreferencesKey("reminder_hour")
+        val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
+        val REMIND_DAYS_BEFORE = intPreferencesKey("remind_days_before")
+        val REMIND_ON_DUE_DAY = booleanPreferencesKey("remind_on_due_day")
+        val ONBOARDING_SEEN = booleanPreferencesKey("onboarding_seen")
     }
 
     // dataStore.data: dosyadaki bütün değerlerin canlı akışı. Bir değer değişince yeni Preferences gelir.
@@ -94,6 +113,13 @@ class SettingsRepository(context: Context) {
                 pendingReceiptUri = prefs[Keys.PENDING_RECEIPT],
                 // Kayıt yoksa (null) ya da bozuksa themeModeFromStored SYSTEM verir; çökme olmaz.
                 themeMode = themeModeFromStored(prefs[Keys.THEME_MODE]),
+                accentColor = accentFromStored(prefs[Keys.ACCENT_COLOR]),
+                remindersEnabled = prefs[Keys.REMINDERS_ENABLED] ?: true,
+                reminderHour = prefs[Keys.REMINDER_HOUR] ?: 10,
+                reminderMinute = prefs[Keys.REMINDER_MINUTE] ?: 0,
+                remindDaysBefore = prefs[Keys.REMIND_DAYS_BEFORE] ?: 3,
+                remindOnDueDay = prefs[Keys.REMIND_ON_DUE_DAY] ?: true,
+                onboardingSeen = prefs[Keys.ONBOARDING_SEEN] ?: false,
             )
         }
 
@@ -124,5 +150,34 @@ class SettingsRepository(context: Context) {
     // mode.name: enum'un adı ("LIGHT"); diskte yazı olarak durur, okurken themeModeFromStored geri çevirir.
     suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { prefs -> prefs[Keys.THEME_MODE] = mode.name }
+    }
+
+    suspend fun setAccentColor(accent: AccentColor) {
+        dataStore.edit { prefs -> prefs[Keys.ACCENT_COLOR] = accent.name }
+    }
+
+    suspend fun setRemindersEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.REMINDERS_ENABLED] = enabled }
+    }
+
+    // Saat ve dakika tek edit içinde yazılır: okuyan taraf hiçbir zaman "yeni saat + eski dakika" görmez.
+    suspend fun setReminderTime(hour: Int, minute: Int) {
+        dataStore.edit { prefs ->
+            prefs[Keys.REMINDER_HOUR] = hour
+            prefs[Keys.REMINDER_MINUTE] = minute
+        }
+    }
+
+    suspend fun setRemindDaysBefore(days: Int) {
+        dataStore.edit { prefs -> prefs[Keys.REMIND_DAYS_BEFORE] = days }
+    }
+
+    suspend fun setRemindOnDueDay(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.REMIND_ON_DUE_DAY] = enabled }
+    }
+
+    // "Tanıtımı tekrar göster" için false da yazılabilir; bu yüzden parametre alıyor.
+    suspend fun setOnboardingSeen(seen: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.ONBOARDING_SEEN] = seen }
     }
 }

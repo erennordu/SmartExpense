@@ -24,7 +24,7 @@
     <string name="snackbar_deleted">%1$s deleted</string>
     <string name="snackbar_undo">UNDO</string>
 
-    <string name="settings_description">Settings</string>
+    <string name="menu_description">Open menu</string>
 
     <string name="amount_hidden_description">Amount hidden</string>
 

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_settings_screen.xml: Ayarlar sayfasının (ui/settings/SettingsScreen.kt) yazıları.
+-->
+<resources>
+    <string name="settings_section_appearance">Görünüm</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_accent">Vurgu rengi</string>
+    <string name="settings_accent_purple">Mor</string>
+    <string name="settings_accent_blue">Mavi</string>
+    <string name="settings_accent_green">Yeşil</string>
+    <string name="settings_accent_orange">Turuncu</string>
+    <string name="settings_accent_pink">Pembe</string>
+    <string name="settings_section_language">Dil</string>
+    <string name="settings_language">Uygulama dili</string>
+    <string name="settings_section_money">Para</string>
+    <string name="settings_budget">Aylık bütçe</string>
+    <string name="settings_budget_none">Belirlenmedi</string>
+    <string name="settings_hide_amounts">Tutarları gizle</string>
+    <string name="settings_section_data">Veri</string>
+    <string name="settings_export">Harcamaları dışa aktar</string>
+    <string name="settings_export_hint">CSV dosyası olarak kaydet</string>
+    <string name="settings_exported">Dışa aktarıldı</string>
+    <string name="settings_delete_all">Tüm verileri sil</string>
+    <string name="settings_delete_all_title">Tüm veriler silinsin mi?</string>
+    <string name="settings_delete_all_message">Tüm harcamalar ve abonelikler silinecek. Bu işlem geri alınamaz.</string>
+    <string name="settings_delete_all_confirm">Hepsini sil</string>
+    <string name="settings_delete_all_cancel">Vazgeç</string>
+    <string name="settings_section_other">Diğer</string>
+    <string name="settings_show_onboarding">Tanıtımı tekrar göster</string>
+    <string name="settings_export_failed">Dışa aktarılamadı. Tekrar dene.</string>
+    <!-- CSV dosyasının dile bağlı parçaları (MainActivity okur, CsvExport.kt yazar). Ayraç ve ondalık işareti
+         Excel'in o dildeki beklentisi: Türkçe ";" ve ",", İngilizce "," ve ".". -->
+    <string-array name="csv_header">
+        <item>Tarih</item>
+        <item>Mağaza</item>
+        <item>Kategori</item>
+        <item>Tutar</item>
+        <item>Abonelik</item>
+    </string-array>
+    <string name="csv_yes">evet</string>
+    <string name="csv_no">hayır</string>
+    <string name="csv_separator" translatable="true">;</string>
+    <string name="csv_decimal_mark">,</string>
+</resources>

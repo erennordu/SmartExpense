@@ -37,6 +37,9 @@ interface SubscriptionRepository {
     // Aboneliği siler. Geçmişte eklenmiş harcamalar SİLİNMEZ.
     suspend fun delete(subscription: Subscription)
 
+    // Ayarlar > Tüm verileri sil: bütün abonelikleri siler.
+    suspend fun deleteAll()
+
     // Ödeme günü gelmiş ve bu ay henüz eklenmemiş her abonelik için bir harcama ekler (aynı ay en fazla bir kez).
     suspend fun chargeDue(today: LocalDate)
 }

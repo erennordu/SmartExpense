@@ -51,6 +51,8 @@ class RoomSubscriptionRepository(private val database: ExpenseDatabase) : Subscr
     // Geçmişte eklenen harcamalar silinmez (harcamadaki subscriptionId sadece bir sayı, bağ değil).
     override suspend fun delete(subscription: Subscription) = subscriptionDao.delete(subscription)
 
+    override suspend fun deleteAll() = subscriptionDao.deleteAll()
+
     // Sadece İÇİNDE BULUNULAN ay işlenir: uygulama aylarca açılmadıysa kaçan eski aylar geriye dönük
     // eklenmez (telafi yok). Her abonelik için harcamanın eklenmesi ve "bu ay eklendi" işaretinin
     // yazılması TEK işlemde (transaction) yapılır: ya ikisi birden olur ya hiçbiri; yarıda kalırsa

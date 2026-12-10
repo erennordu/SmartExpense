@@ -61,6 +61,11 @@ class ExpenseRepository(private val dao: ExpenseDao) {
         dao.delete(expense)
     }
 
+    // Ayarlar > Tüm verileri sil. Geri alınamaz; onay penceresinden sonra çağrılır.
+    suspend fun deleteAll() {
+        dao.deleteAll()
+    }
+
     // Düzenleme formundan gelen yeni değerlerle günceller.
     // Verilen expense'in id'si eskisiyle aynı olmalı; Room satırı id'ye bakarak bulur.
     suspend fun updateExpense(expense: Expense) {

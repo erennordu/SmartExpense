@@ -19,10 +19,10 @@
  *
  * Bu dosyayı kullananlar:
  *   - MainActivity.kt                    -> Ayarlar penceresindeki Dil satırına basılınca (onOpenLanguage) bu pencereyi gösterir
- *   - ui/settings/SettingsDialog.kt      -> labelRes() ile seçili dilin adını Dil satırında gösterir
+ *   - ui/settings/SettingsScreen.kt      -> labelRes() ile seçili dilin adını Dil satırında gösterir
  *   - androidTest/.../LanguageDialogTest.kt -> pencereyi cihazda dener
  *
- * Akış: dişli -> Ayarlar penceresi -> "Dil" satırı -> MainActivity current'ı AppCompatDelegate'ten okur
+ * Akış: ☰ menü -> Ayarlar sayfası -> "Dil" satırı -> MainActivity current'ı AppCompatDelegate'ten okur
  *       -> LanguageDialog(current, ...) çizilir
  *       -> kullanıcı satıra dokunur -> onSelect(seçenek) -> MainActivity dili değiştirir
  *       (Activity yeniden kurulur ve ekran yeni dille çizilir).
@@ -49,7 +49,7 @@ import com.eren.smartexpense.R
 
 // Seçeneğin ekranda görünen adının string kaynağı. Dil adları (Türkçe, English) çevrilmez, her zaman
 // kendi dillerinde yazılır; "Telefonun dili" ise arayüz diline göre çevrilir.
-// internal: aynı modüldeki SettingsDialog'un Dil satırı da bu fonksiyonu kullanır.
+// internal: aynı modüldeki SettingsScreen'in Dil satırı da bu fonksiyonu kullanır.
 @StringRes
 internal fun LanguageOption.labelRes(): Int = when (this) {
     LanguageOption.SYSTEM -> R.string.language_option_system

@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.eren.smartexpense.R
 import com.eren.smartexpense.data.settings.ThemeMode
 
-// Seçeneğin ekranda görünen adının string kaynağı. internal: SettingsDialog'un Görünüm satırı da kullanır.
+// Seçeneğin ekranda görünen adının string kaynağı. internal: SettingsScreen'in Tema satırı da kullanır.
 // Not: LanguageOption.labelRes() ile aynı ada sahip ama alıcı (receiver) türü farklı (ThemeMode / LanguageOption);
 // Kotlin hangisinin çağrıldığını alıcıya bakarak seçtiği için ikisi birlikte var olabilir.
 @StringRes

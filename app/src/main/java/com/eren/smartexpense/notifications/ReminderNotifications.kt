@@ -57,14 +57,18 @@ fun createReminderChannel(context: Context) {
     context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
 }
 
-// Android 13 (API 33) öncesinde bildirim için izin gerekmez; sonrasında POST_NOTIFICATIONS verilmiş olmalı.
-fun hasNotificationPermission(context: Context): Boolean =
-    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+// Android 13 (API 33) ve sonrasında POST_NOTIFICATIONS izni verilmiş olmalı. Her sürümde kullanıcı uygulamanın
+// bildirimlerini telefon ayarlarından tamamen kapatmış da olabilir: areNotificationsEnabled bunu da yakalar
+// (Android 12 ve öncesinde izin yok ama bu kapatma var).
+fun hasNotificationPermission(context: Context): Boolean {
+    val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
         PackageManager.PERMISSION_GRANTED
+    return granted && NotificationManagerCompat.from(context).areNotificationsEnabled()
+}
 
 // amountsHidden: göz ikonuyla tutarlar gizliyse bildirimde de tutar yazılmaz (kilit ekranında görünür).
-// daysLeft == 0 -> "bugün" bildirimi; diğer durum (3) -> "3 gün sonra" bildirimi.
+// daysLeft == 0 -> "bugün" bildirimi; diğer durum -> "N gün sonra" bildirimi (N = kullanıcının seçtiği gün sayısı).
 fun postReminder(context: Context, payment: UpcomingPayment, amountsHidden: Boolean) {
     if (!hasNotificationPermission(context)) return
     createReminderChannel(context)
@@ -81,7 +85,8 @@ fun postReminder(context: Context, payment: UpcomingPayment, amountsHidden: Bool
         }
     } else {
         val date = formatDayMonth(payment.date)
-        title = context.getString(R.string.reminder_soon_title, name)
+        // plurals: sayıya göre doğru çoğul biçimi seçen kaynak ("1 day" / "3 days"). Türkçede biçim aynıdır.
+        title = context.resources.getQuantityString(R.plurals.reminder_soon_title_days, payment.daysLeft, name, payment.daysLeft)
         text = if (amountsHidden) {
             context.getString(R.string.reminder_soon_text_hidden, date)
         } else {

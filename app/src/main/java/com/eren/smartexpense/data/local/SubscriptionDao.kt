@@ -46,4 +46,8 @@ interface SubscriptionDao {
 
     @Delete
     suspend fun delete(subscription: Subscription)
+
+    // Ayarlar > Tüm verileri sil: bütün abonelikleri siler.
+    @Query("DELETE FROM subscriptions")
+    suspend fun deleteAll()
 }

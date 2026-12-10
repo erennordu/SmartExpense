@@ -3,7 +3,7 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   HCI tasarımının ana sayfasını (ekran 1) ve bu ay hiç harcama yokken boş durumunu (ekran 7) çizer:
- *     - üst satır: ay çipi, göz düğmesi (tutarları gizle), dişli (ayarlar)
+ *     - üst satır: ay çipi, göz düğmesi (tutarları gizle), ☰ menü (sağdan açılan menü)
  *     - toplam kartı: "Bu ay harcadığın", büyük toplam, geçen aya göre çip, bütçe çubuğu
  *     - "En çok değişenler": geçen aya göre en çok değişen en fazla 3 kategori
  *     - "Son harcamalar": en yeni 3 harcama
@@ -18,7 +18,7 @@
  *
  * İçindeki parçalar:
  *   - HomeScreen          -> sayfanın tamamı (dışarıdan çağrılan bu)
- *   - HomeTopRow          -> ay çipi + göz + dişli
+ *   - HomeTopRow          -> ay çipi + göz + ☰ menü
  *   - TotalCard           -> toplam, geçen aya göre çip ve bütçe alanı
  *   - BudgetBar           -> çubuk + "Bütçe X · %N kullanıldı" + "Y kaldı / Z aştın"
  *   - BudgetDialog        -> bütçeyi yazma / kaldırma penceresi
@@ -54,6 +54,9 @@
 package com.eren.smartexpense.ui.home
 
 // Compose'un hazır parçaları: yerleşim (Column, Row, Box), Material bileşenleri ve ölçüler.
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.Icons
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -137,7 +140,7 @@ import kotlin.math.roundToLong
  * Ana sayfa. @Composable: ekrana bir parça çizen fonksiyon; veri değişince Compose onu yeniden çalıştırır.
  *
  * Callback'ler (hepsi "olunca haber ver"; ekran sonrasını bilmez):
- *   onOpenAnalysis "Analiz ›", onOpenExpenses "Tümü ›", onOpenSettings dişli, onEditExpense son harcamaya dokunma
+ *   onOpenAnalysis "Analiz ›", onOpenExpenses "Tümü ›", onOpenMenu ☰ menü, onEditExpense son harcamaya dokunma
  *   (id ile), onScanReceipt / onAddManually boş durumdaki iki buton, onReadPendingReceipt "Şimdi oku",
  *   onHowItWorks boş durumdaki "Nasıl çalışır?" bağlantısı,
  *   onToggleAmountsHidden göz düğmesi, onSaveBudget bütçe penceresinde Kaydet (null = bütçeyi kaldır).
@@ -147,7 +150,7 @@ fun HomeScreen(
     uiState: HomeUiState,
     onOpenAnalysis: () -> Unit,
     onOpenExpenses: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenMenu: () -> Unit,
     onEditExpense: (Long) -> Unit,
     onScanReceipt: () -> Unit,
     onAddManually: () -> Unit,
@@ -171,7 +174,7 @@ fun HomeScreen(
             showEye = showEye,
             amountsHidden = uiState.amountsHidden,
             onToggleAmountsHidden = onToggleAmountsHidden,
-            onOpenSettings = onOpenSettings,
+            onOpenMenu = onOpenMenu,
         )
 
         // Yükleniyorsa sadece üst satır görünür. Veritabanı cevap verene kadar liste bir an boş gelir;
@@ -271,14 +274,14 @@ fun HomeScreen(
     }
 }
 
-// Üst satır: solda ay çipi, sağda göz ve dişli. Ay çipi şimdilik sadece gösterir (dokununca bir şey olmaz).
+// Üst satır: solda ay çipi, sağda göz ve ☰ menü. Ay çipi şimdilik sadece gösterir (dokununca bir şey olmaz).
 @Composable
 private fun HomeTopRow(
     month: YearMonth,
     showEye: Boolean,
     amountsHidden: Boolean,
     onToggleAmountsHidden: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenMenu: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -326,16 +329,17 @@ private fun HomeTopRow(
                 Text(if (amountsHidden) "🙈" else "👁️")
             }
         }
-        val settingsDescription = stringResource(R.string.settings_description)
+        val menuDescription = stringResource(R.string.menu_description)
         // IconButton: en az 48dp dokunma alanı olan buton.
         IconButton(
-            onClick = onOpenSettings,
+            onClick = onOpenMenu,
             modifier = Modifier.clearAndSetSemantics {
-                contentDescription = settingsDescription
+                contentDescription = menuDescription
                 role = Role.Button
             },
         ) {
-            Text("⚙️")
+            // ☰ (üç çizgi): menü simgesi. Dokununca sağdan menü kayarak açılır (MainActivity'deki çekmece).
+            Icon(imageVector = Icons.Filled.Menu, contentDescription = null)
         }
     }
 }
@@ -512,9 +516,10 @@ private fun BudgetBar(progress: BudgetProgress, budgetInKurus: Long, onClick: ()
     }
 }
 
+// internal: Ayarlar sayfası da aynı pencereyi kullanır (aynı modül içinden erişilebilir).
 // Bütçe penceresi: tutar kutusu, Kaydet, Vazgeç ve (bütçe varsa) "Bütçeyi kaldır".
 @Composable
-private fun BudgetDialog(
+internal fun BudgetDialog(
     initialText: String,
     hasBudget: Boolean,
     onSave: (Long?) -> Unit,
@@ -708,7 +713,7 @@ private fun HomeScreenPreview() {
                 )),
                 budgetInKurus = 18_000_00,
             ),
-            onOpenAnalysis = {}, onOpenExpenses = {}, onOpenSettings = {}, onEditExpense = {},
+            onOpenAnalysis = {}, onOpenExpenses = {}, onOpenMenu = {}, onEditExpense = {},
             onScanReceipt = {}, onAddManually = {}, onReadPendingReceipt = {}, onHowItWorks = {},
             onToggleAmountsHidden = {}, onSaveBudget = {},
         )
@@ -722,7 +727,7 @@ private fun HomeScreenEmptyPreview() {
     SmartExpenseTheme {
         HomeScreen(
             uiState = HomeUiState(isLoading = false),
-            onOpenAnalysis = {}, onOpenExpenses = {}, onOpenSettings = {}, onEditExpense = {},
+            onOpenAnalysis = {}, onOpenExpenses = {}, onOpenMenu = {}, onEditExpense = {},
             onScanReceipt = {}, onAddManually = {}, onReadPendingReceipt = {}, onHowItWorks = {},
             onToggleAmountsHidden = {}, onSaveBudget = {},
         )

@@ -74,12 +74,28 @@ class UpcomingPaymentsTest {
         assertEquals(listOf("Alfa", "beta", "Zeta"), list.map { it.subscription.name })
     }
 
+    // today = 12 Aralık; ödemesi 12'sinde (bugün) ve 13'ünde (yarın) olan abonelikler.
+    private val today = LocalDate.of(2026, 12, 12)
+
     @Test
-    fun paymentsToNotifyPicksOnlyZeroAndThreeDays() {
-        val today = LocalDate.of(2026, 12, 10)
-        val subs = listOf(sub(10, "Bugun"), sub(11, "Yarin"), sub(13, "UcGun"), sub(14, "DortGun"))
-        val result = paymentsToNotify(subs, today)
-        assertEquals(listOf("Bugun", "UcGun"), result.map { it.subscription.name })
-        assertTrue(result.all { it.daysLeft == 0 || it.daysLeft == REMIND_DAYS_BEFORE })
+    fun notify_oneDayBefore_andDueDay() {
+        val subs = listOf(sub(12, "Bugun"), sub(13, "Yarin"), sub(15, "UcGun"))
+        val result = paymentsToNotify(subs, today, daysBefore = 1, onDueDay = true)
+        assertEquals(listOf("Bugun", "Yarin"), result.map { it.subscription.name })
+    }
+
+    @Test
+    fun notify_dueDayOff_excludesToday() {
+        val subs = listOf(sub(12, "Bugun"), sub(13, "Yarin"))
+        val result = paymentsToNotify(subs, today, daysBefore = 1, onDueDay = false)
+        assertEquals(listOf("Yarin"), result.map { it.subscription.name })
+    }
+
+    @Test
+    fun notify_sevenDaysBefore() {
+        val subs = listOf(sub(12, "Bugun"), sub(13, "Yarin"), sub(19, "YediGun"))
+        val result = paymentsToNotify(subs, today, daysBefore = 7, onDueDay = false)
+        assertEquals(listOf("YediGun"), result.map { it.subscription.name })
+        assertTrue(result.all { it.daysLeft == 7 })
     }
 }

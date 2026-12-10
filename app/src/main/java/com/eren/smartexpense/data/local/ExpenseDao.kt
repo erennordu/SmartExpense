@@ -73,6 +73,10 @@ interface ExpenseDao {
     @Delete
     suspend fun delete(expense: Expense)
 
+    // Ayarlar > Tüm verileri sil: tablodaki bütün harcamaları siler (tablo kalır, sadece satırlar gider).
+    @Query("DELETE FROM expenses")
+    suspend fun deleteAll()
+
     // @Update: "bu harcamanın kayıtlı halini verdiğim yeni değerlerle değiştir".
     // delete gibi satırı id'ye bakarak bulur, diğer bütün sütunları yeni değerlerle yazar:
     //   UPDATE expenses SET storeName = ?, amountInKurus = ?, date = ?, category = ?, note = ?, fromReceipt = ? WHERE id = ?

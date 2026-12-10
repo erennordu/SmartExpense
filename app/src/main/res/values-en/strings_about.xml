@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_about.xml (English): About page (ui/about/AboutScreen.kt) and Open-source licenses page
+    (ui/about/LicensesScreen.kt) texts.
+-->
+<resources>
+    <string name="about_version">Version %1$s (%2$d)</string>
+    <string name="about_developer">Developer: Eren Ordu</string>
+    <string name="about_privacy">Privacy policy</string>
+    <string name="about_terms">Terms of use</string>
+    <string name="about_feedback">Send feedback</string>
+    <string name="about_rate">Rate the app</string>
+    <string name="about_licenses">Open-source licenses</string>
+    <string name="about_feedback_subject">SmartExpense feedback (version %1$s)</string>
+    <string name="about_no_app_found">No app found to open this</string>
+    <string name="licenses_title">Open-source licenses</string>
+    <string name="licenses_intro">SmartExpense uses the open-source libraries below. All of them are distributed under the Apache License 2.0.</string>
+    <string name="license_apache2">Apache License 2.0</string>
+</resources>

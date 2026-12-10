@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_settings_screen.xml (English): texts of the Settings page (ui/settings/SettingsScreen.kt).
+-->
+<resources>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_accent">Accent color</string>
+    <string name="settings_accent_purple">Purple</string>
+    <string name="settings_accent_blue">Blue</string>
+    <string name="settings_accent_green">Green</string>
+    <string name="settings_accent_orange">Orange</string>
+    <string name="settings_accent_pink">Pink</string>
+    <string name="settings_section_language">Language</string>
+    <string name="settings_language">App language</string>
+    <string name="settings_section_money">Money</string>
+    <string name="settings_budget">Monthly budget</string>
+    <string name="settings_budget_none">Not set</string>
+    <string name="settings_hide_amounts">Hide amounts</string>
+    <string name="settings_section_data">Data</string>
+    <string name="settings_export">Export expenses</string>
+    <string name="settings_export_hint">Save as a CSV file</string>
+    <string name="settings_exported">Exported</string>
+    <string name="settings_delete_all">Delete all data</string>
+    <string name="settings_delete_all_title">Delete all data?</string>
+    <string name="settings_delete_all_message">All expenses and subscriptions will be deleted. This cannot be undone.</string>
+    <string name="settings_delete_all_confirm">Delete everything</string>
+    <string name="settings_delete_all_cancel">Cancel</string>
+    <string name="settings_section_other">Other</string>
+    <string name="settings_show_onboarding">Show intro again</string>
+    <string name="settings_export_failed">Couldn\'t export. Try again.</string>
+    <!-- CSV dosyasının dile bağlı parçaları (MainActivity okur, CsvExport.kt yazar). Ayraç ve ondalık işareti
+         Excel'in o dildeki beklentisi: Türkçe ";" ve ",", İngilizce "," ve ".". -->
+    <string-array name="csv_header">
+        <item>Date</item>
+        <item>Store</item>
+        <item>Category</item>
+        <item>Amount</item>
+        <item>Subscription</item>
+    </string-array>
+    <string name="csv_yes">yes</string>
+    <string name="csv_no">no</string>
+    <string name="csv_separator" translatable="true">,</string>
+    <string name="csv_decimal_mark">.</string>
+</resources>

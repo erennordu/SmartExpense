@@ -30,6 +30,8 @@
  */
 package com.eren.smartexpense.ui.theme
 
+import com.eren.smartexpense.data.settings.AccentColor
+import com.eren.smartexpense.data.settings.accentPalette
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -191,12 +193,26 @@ val MaterialTheme.extraColors: ExtraColors
 fun SmartExpenseTheme(
     // Telefon koyu modda mı? Varsayılan olarak telefonun ayarına bakıyor.
     darkTheme: Boolean = isSystemInDarkTheme(),
+    // accent: kullanıcının seçtiği vurgu rengi (Ayarlar > Görünüm). Varsayılan BLUE = bugünkü renk.
+    accent: AccentColor = AccentColor.BLUE,
     // content: temanın içine konan ekran. MainActivity'de { } içine yazdığımız şey buraya geliyor.
     // @Composable () -> Unit: parametre almayan, ekrana bir şey çizen fonksiyon.
     content: @Composable () -> Unit,
 ) {
     // if bir ifade (değer üretir): koyu moddaysa koyu renkler, değilse açık renkler.
-    val colorScheme = if (darkTheme) DarkColors else LightColors
+    // copy: hazır şemanın sadece vurgu rengiyle ilgili görevlerini değiştirip geri kalanını aynen tutar.
+    // secondary/secondaryContainer da değişir: alt sekmedeki seçili "hap" bu rengi kullanıyor.
+    val base = if (darkTheme) DarkColors else LightColors
+    val palette = accentPalette(accent, darkTheme)
+    val colorScheme = base.copy(
+        primary = palette.primary,
+        onPrimary = palette.onPrimary,
+        primaryContainer = palette.primaryContainer,
+        onPrimaryContainer = palette.onPrimaryContainer,
+        secondary = palette.primary,
+        onSecondary = palette.onPrimary,
+        secondaryContainer = palette.primaryContainer,
+    )
     val extraColors = if (darkTheme) DarkExtraColors else LightExtraColors
 
     // CompositionLocalProvider: içindeki her şey LocalExtraColors.current dediğinde extraColors'u alır.
