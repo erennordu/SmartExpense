@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.eren.smartexpense.R
 import com.eren.smartexpense.ui.components.LocalAppSnackbar
+import com.eren.smartexpense.ui.subscriptions.SubscriptionsRoute
 import java.time.LocalDate
 
 @Composable
@@ -73,5 +74,7 @@ fun ExpensesRoute(
         today = today,
         // Vurgulanacak satırın id'si ExpensesScreen'e iletilir; boyama ve kaydırma orada yapılır.
         highlightedExpenseId = highlightedExpenseId,
+        // Abonelikler sekmesi: seçilince SubscriptionsRoute çizilir (kendi ViewModel'ini kendisi alır).
+        subscriptionsContent = { contentModifier -> SubscriptionsRoute(contentModifier) },
     )
 }
