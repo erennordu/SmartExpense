@@ -87,9 +87,10 @@ class MigrationTest {
         v1.close()
 
         // 2) Aynı dosyayı Room ile, göçü vererek aç. Yıkıcı (her şeyi silen) seçenek YOK:
-        //    göç çalışmazsa test hata verir.
+        //    göç çalışmazsa test hata verir. Veritabanı artık sürüm 3: sürüm 1 dosyası 1->2->3 zinciriyle açılır
+        //    (uygulama da AppContainer'da ikisini birlikte veriyor).
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
         try {
             val rows = database.expenseDao().getAll().first()
