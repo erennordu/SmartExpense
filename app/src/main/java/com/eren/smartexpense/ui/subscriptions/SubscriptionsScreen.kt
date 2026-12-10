@@ -53,6 +53,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -70,6 +72,8 @@ fun SubscriptionsScreen(
     onSave: (Subscription) -> Unit,
     onDelete: (Subscription) -> Unit,
     modifier: Modifier = Modifier,
+    // Liste boşken yeni bir abonelik kaydedilince çağrılır (bildirim izni sorusu için).
+    onFirstSubscriptionSaved: () -> Unit = {},
 ) {
     // Pencere durumu: dialogOpen açık mı, editing hangi abonelik (null = yeni ekleme).
     var dialogOpen by remember { mutableStateOf(false) }
@@ -116,6 +120,7 @@ fun SubscriptionsScreen(
             initial = editing,
             onSave = {
                 dialogOpen = false
+                if (it.id == 0L && state.subscriptions.isEmpty()) onFirstSubscriptionSaved()
                 onSave(it)
             },
             onDelete = {
@@ -173,11 +178,24 @@ private fun SubscriptionRow(subscription: Subscription, onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.extraColors.text2,
             )
+            // Taksitli abonelikte kalan taksit; bitmişse "Tamamlandı".
+            subscription.remainingInstallments?.let { left ->
+                Text(
+                    text = if (subscription.isFinished) {
+                        stringResource(R.string.subs_installments_finished)
+                    } else {
+                        pluralStringResource(R.plurals.subs_installments_left, left, left)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.extraColors.text2,
+                )
+            }
         }
         AmountText(
             amountInKurus = subscription.amountInKurus,
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Bold,
+            color = if (subscription.isFinished) MaterialTheme.extraColors.text2 else Color.Unspecified,
         )
     }
 }

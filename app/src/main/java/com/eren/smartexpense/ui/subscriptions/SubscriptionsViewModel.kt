@@ -47,7 +47,7 @@ class SubscriptionsViewModel(
 
     // null: liste henüz gelmedi. map: her yeni listeden toplamı da hesaplayıp tek durum nesnesi üretir.
     val uiState: StateFlow<SubscriptionsUiState?> = repository.subscriptions
-        .map { list -> SubscriptionsUiState(list, list.sumOf { it.amountInKurus }) }
+        .map { list -> SubscriptionsUiState(list, list.filterNot { it.isFinished }.sumOf { it.amountInKurus }) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // id == 0: yeni abonelik (Room id'yi kendisi verir); aksi halde var olan güncellenir.

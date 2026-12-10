@@ -127,6 +127,13 @@ fun ExpensesScreen(
 ) {
     // Hangi yan seçili: false = Harcamalar (varsayılan), true = Abonelikler.
     var showSubscriptions by rememberSaveable { mutableStateOf(false) }
+    // Ana sayfadan "Tümü ›" ile gelindiyse Abonelikler görünümünü seç ve isteği tüket.
+    LaunchedEffect(ExpensesViewRequest.showSubscriptions) {
+        if (ExpensesViewRequest.showSubscriptions) {
+            showSubscriptions = true
+            ExpensesViewRequest.showSubscriptions = false
+        }
+    }
     val viewSwitch: (@Composable () -> Unit)? = subscriptionsContent?.let {
         { ViewSwitch(subscriptionsSelected = showSubscriptions, onChange = { showSubscriptions = it }) }
     }

@@ -30,6 +30,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.eren.smartexpense.ui.subscriptions.rememberAskNotificationPermissionOnce
 
 // Parametreler (hepsi "olunca MainActivity'ye haber ver" callback'leri):
 //   onOpenAnalysis      -> "Analiz ›"           onOpenExpenses -> "Tümü ›"
@@ -50,6 +51,8 @@ fun HomeRoute(
     // Boş durumun (ekran 7) görünüp görünmediğini MainActivity'ye bildirir. Tasarımda boş durumda sağ alttaki
     // "Fiş tara" yüzen butonu yok (ekranın ortasında zaten "İlk fişini tara" var); MainActivity butonu buna göre gizler.
     onEmptyStateChange: (Boolean) -> Unit = {},
+    // "Abonelikler > Tümü ›": Harcamalar sekmesini Abonelikler görünümüyle açar.
+    onOpenSubscriptions: () -> Unit = {},
 ) {
     // viewModel(factory = ...): ViewModel yoksa Factory'nin tarifiyle kurar, varsa (yan çevirme) eskisini verir.
     val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
@@ -65,6 +68,9 @@ fun HomeRoute(
     // LaunchedEffect(anahtar): anahtar değişince bloğu yeniden çalıştırır; böylece sadece durum değişince haber veririz.
     LaunchedEffect(showsEmptyState) { onEmptyStateChange(showsEmptyState) }
 
+    // İlk abonelik kaydedilince bildirim izni bir kez sorulur (NotificationPermission.kt).
+    val askNotificationPermission = rememberAskNotificationPermissionOnce()
+
     HomeScreen(
         uiState = uiState,
         onOpenAnalysis = onOpenAnalysis,
@@ -77,5 +83,11 @@ fun HomeRoute(
         onHowItWorks = onHowItWorks,
         onToggleAmountsHidden = homeViewModel::toggleAmountsHidden,
         onSaveBudget = homeViewModel::setBudget,
+        onOpenSubscriptions = onOpenSubscriptions,
+        onSaveSubscription = { subscription ->
+            val wasEmpty = uiState.subscriptions.isEmpty()
+            homeViewModel.addSubscription(subscription)
+            if (wasEmpty) askNotificationPermission()
+        },
     )
 }

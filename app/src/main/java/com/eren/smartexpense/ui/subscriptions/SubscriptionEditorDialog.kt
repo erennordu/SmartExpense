@@ -76,6 +76,8 @@ fun SubscriptionEditorDialog(
     var amountText by rememberSaveable { mutableStateOf(initial?.let { formatAmountForInput(it.amountInKurus) } ?: "") }
     var categoryName by rememberSaveable { mutableStateOf((initial?.category ?: Category.BILLS).name) }
     var dayText by rememberSaveable { mutableStateOf(initial?.dayOfMonth?.toString() ?: "") }
+    // Kalan taksit: boş = süresiz. Düzenlemede mevcut değerle dolar (0 = bitmiş, boş kalır gibi gösterilmez).
+    var installmentsText by rememberSaveable { mutableStateOf(initial?.remainingInstallments?.toString() ?: "") }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
 
     val icon = SubscriptionIcon.fromStored(iconName)
@@ -83,7 +85,10 @@ fun SubscriptionEditorDialog(
     val amountInKurus = parseAmountToKurus(amountText)
     val day = dayText.toIntOrNull()
     // Kaydet yalnızca üç koşul birden doğruyken açık.
-    val canSave = name.isNotBlank() && amountInKurus != null && day != null && day in 1..31
+    // Taksit alanı boşsa süresiz (null); doluysa 1..999 olmalı.
+    val installments = installmentsText.toIntOrNull()
+    val installmentsValid = installmentsText.isEmpty() || installments in 1..999
+    val canSave = name.isNotBlank() && amountInKurus != null && day != null && day in 1..31 && installmentsValid
 
     if (confirmingDelete && initial != null) {
         AlertDialog(
@@ -175,6 +180,15 @@ fun SubscriptionEditorDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth().testTag("subscription_day"),
                 )
+                OutlinedTextField(
+                    value = installmentsText,
+                    onValueChange = { text -> installmentsText = text.filter { it.isDigit() }.take(3) },
+                    label = { Text(stringResource(R.string.subs_field_installments)) },
+                    singleLine = true,
+                    isError = !installmentsValid,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth().testTag("subscription_installments"),
+                )
             }
         },
         confirmButton = {
@@ -188,6 +202,7 @@ fun SubscriptionEditorDialog(
                                 category = category,
                                 dayOfMonth = day ?: return@TextButton,
                                 icon = icon,
+                                remainingInstallments = installments,
                             ),
                     )
                 },

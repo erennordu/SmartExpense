@@ -176,6 +176,7 @@ import com.eren.smartexpense.ui.components.LocalAmountsHidden
 import com.eren.smartexpense.ui.components.LocalAppSnackbar
 import com.eren.smartexpense.ui.components.showUndo
 import com.eren.smartexpense.ui.expenses.ExpensesRoute
+import com.eren.smartexpense.ui.expenses.ExpensesViewRequest
 import com.eren.smartexpense.ui.home.HomeRoute
 import com.eren.smartexpense.ui.language.LanguageDialog
 import com.eren.smartexpense.ui.language.languageOptionFromTags
@@ -616,6 +617,10 @@ class MainActivity : AppCompatActivity() {
                                     onReadPendingReceipt = readPendingReceipt,
                                     onHowItWorks = openHowItWorks,
                                     onEmptyStateChange = { homeShowsEmptyState = it },
+                                    onOpenSubscriptions = {
+                                        ExpensesViewRequest.showSubscriptions = true
+                                        navController.navigateToTab(Routes.EXPENSES)
+                                    },
                                 )
                             }
 
