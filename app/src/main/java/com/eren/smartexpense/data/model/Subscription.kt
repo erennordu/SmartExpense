@@ -1,0 +1,39 @@
+/*
+ * Subscription.kt
+ * ------------------------------------------------------------
+ * Ne yapar:
+ *   Bir aboneliğin (her ay tekrar eden ödeme: dizi platformu, müzik, spor salonu ...) veritabanındaki
+ *   satırını tanımlar. Room bu sınıftan "subscriptions" tablosunu oluşturur.
+ *
+ * Ne işe yarar:
+ *   Kullanıcı aboneliği bir kez girer; uygulama her ay ödeme günü gelince onu kendisi harcama olarak ekler.
+ *   lastChargedMonth "bu ay zaten eklendi mi?" sorusunun cevabıdır: aynı ay iki kez eklenmesin diye.
+ *
+ * Kullandığı dosyalar:
+ *   - data/model/Category.kt          -> eklenecek harcamanın kategorisi
+ *   - data/model/SubscriptionIcon.kt  -> listede görünen simge
+ *   - data/local/Converters.kt        -> Category / SubscriptionIcon gibi tipleri tabloya yazıya çevirerek saklar
+ *
+ * Bu dosyayı kullananlar:
+ *   - data/local/... (DAO, veritabanı), data/SubscriptionRepository.kt, ui/subscriptions/...
+ */
+package com.eren.smartexpense.data.model
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "subscriptions")
+data class Subscription(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    // Aboneliğin adı (ör. "Netflix"); harcama eklenince mağaza adı olarak bu yazılır.
+    val name: String,
+    // Aylık tutar, kuruş cinsinden (₺149,99 -> 14999). Para hep Long kuruş olarak tutuluyor (yuvarlama hatası olmasın).
+    val amountInKurus: Long,
+    val category: Category,
+    // Her ayın kaçında ödendiği: 1..31. Ay o kadar çekmiyorsa (ör. 31 ve Nisan) ayın son günü sayılır.
+    val dayOfMonth: Int,
+    val icon: SubscriptionIcon = SubscriptionIcon.OTHER,
+    // En son hangi ay için harcama eklendi: "2026-12" biçiminde (YearMonth.toString()). Hiç eklenmediyse null.
+    val lastChargedMonth: String? = null,
+)

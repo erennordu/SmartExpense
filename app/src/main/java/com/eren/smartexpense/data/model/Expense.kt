@@ -89,4 +89,7 @@ data class Expense(
     // Room Boolean'ı INTEGER olarak saklar: false = 0, true = 1.
     @ColumnInfo(defaultValue = "0")
     val fromReceipt: Boolean = false,
+    // Bu harcama bir abonelikten otomatik eklendiyse o aboneliğin id'si; elle/fişle girildiyse null.
+    // Listede 🔁 işaretini göstermek için kullanılır. Abonelik silinse de bu sayı kalır (harcama silinmez).
+    val subscriptionId: Long? = null,
 )
