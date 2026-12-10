@@ -28,6 +28,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,6 +46,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -75,6 +77,9 @@ fun BarRow(
     // Etiket için üst genişlik: ay adları kısa olduğundan Analiz'de sınırsız (Unspecified); Asistan'da uzun
     // tarih aralığı etiketi çubuğu ezmesin diye sınır verilir ve etiket iki satıra kadar sarar.
     labelMaxWidth: Dp = Dp.Unspecified,
+    // Verilirse etiket tam bu genişlikte olur (min/max yok): iki satır aynı sabit genişliği alırsa çubuk
+    // izleri aynı uzunlukta olur ve iki çubuk ortak ölçekte dürüstçe karşılaştırılır (Asistan'da kullanılır).
+    labelWidth: Dp = Dp.Unspecified,
 ) {
     Row(
         modifier = Modifier.clearAndSetSemantics { contentDescription = description },
@@ -84,15 +89,20 @@ fun BarRow(
             text = label,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = if (labelMaxWidth == Dp.Unspecified) Int.MAX_VALUE else 2,
+            maxLines = if (labelMaxWidth == Dp.Unspecified && labelWidth == Dp.Unspecified) Int.MAX_VALUE else 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(min = 36.dp, max = labelMaxWidth),
+            modifier = if (labelWidth != Dp.Unspecified) {
+                Modifier.width(labelWidth)
+            } else {
+                Modifier.widthIn(min = 36.dp, max = labelMaxWidth)
+            },
         )
         CompareBar(
             value = value, maxValue = maxValue, color = color, hatched = hatched,
             modifier = Modifier
                 .weight(1f)
-                .height(12.dp),
+                .height(12.dp)
+                .testTag("bar_track"),
         )
         Box(modifier = Modifier.widthIn(min = 88.dp), contentAlignment = Alignment.CenterEnd) {
             // maxLines = 1 + softWrap = false: tutar asla iki satıra bölünmez.

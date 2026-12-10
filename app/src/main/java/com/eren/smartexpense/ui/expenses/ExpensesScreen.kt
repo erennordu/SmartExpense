@@ -183,22 +183,24 @@ fun ExpensesScreen(
             val listState = rememberLazyListState()
             // LaunchedEffect(anahtar): anahtar değişince bir kez çalışır. Vurgulu satır ekranda değilse
             // (ör. liste uzun, satır aşağıda) o satıra kayar; satır zaten görünüyorsa dokunmaz.
-            LaunchedEffect(highlightedExpenseId) {
-                if (highlightedExpenseId != null) {
-                    var index = 0
-                    var found = -1
-                    for (group in groups) {
-                        index++ // gün başlığı da listede bir öğedir
-                        val position = group.items.indexOfFirst { it.id == highlightedExpenseId }
-                        if (position >= 0) {
-                            found = index + position
-                            break
-                        }
-                        index += group.items.size
+            // found dışarıda, her çizimde güncel listeden hesaplanır: yeni satır Room'dan bir kare geç gelirse
+            // found -1'den gerçek sıraya değişir ve efekt (anahtarı found olduğu için) yeniden çalışır.
+            var found = -1
+            if (highlightedExpenseId != null) {
+                var index = 0
+                for (group in groups) {
+                    index++ // gün başlığı da listede bir öğedir
+                    val position = group.items.indexOfFirst { it.id == highlightedExpenseId }
+                    if (position >= 0) {
+                        found = index + position
+                        break
                     }
-                    val isVisible = listState.layoutInfo.visibleItemsInfo.any { it.index == found }
-                    if (found >= 0 && !isVisible) listState.animateScrollToItem(found)
+                    index += group.items.size
                 }
+            }
+            LaunchedEffect(highlightedExpenseId, found) {
+                val isVisible = listState.layoutInfo.visibleItemsInfo.any { it.index == found }
+                if (found >= 0 && !isVisible) listState.animateScrollToItem(found)
             }
             LazyColumn(
                 state = listState,

@@ -529,7 +529,7 @@ private fun CompareBars(answer: SpendingAnswer.Compare) {
             maxValue = maxValue,
             color = query.category?.let { categoryColor(it) } ?: MaterialTheme.colorScheme.primary,
             hatched = false,
-            labelMaxWidth = 96.dp,
+            labelWidth = 80.dp,
         )
         BarRow(
             label = previousLabel,
@@ -540,7 +540,7 @@ private fun CompareBars(answer: SpendingAnswer.Compare) {
             maxValue = maxValue,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             hatched = true,
-            labelMaxWidth = 96.dp,
+            labelWidth = 80.dp,
         )
     }
 }

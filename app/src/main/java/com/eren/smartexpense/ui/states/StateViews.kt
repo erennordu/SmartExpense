@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -153,8 +154,13 @@ fun EmptyStateView(
         // Bağlantı: ana renkte (primary) düz yazı düğmesi. TextButton'un en az 48dp yüksekliği olması gerekir
         // (dokunma hedefi); heightIn(min = 48.dp) bunu açıkça garanti eder. Column ortalı olduğu için yazı da ortalanır.
         if (footerLinkLabel != null && onFooterLink != null) {
-            TextButton(onClick = onFooterLink, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(footerLinkLabel, style = MaterialTheme.typography.bodyMedium)
+            // contentPadding dikey 0: yazı nottan hemen sonra gelir; dokunma yüksekliğini heightIn(48dp) korur.
+            TextButton(
+                onClick = onFooterLink,
+                modifier = Modifier.heightIn(min = 48.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+            ) {
+                Text(footerLinkLabel, style = MaterialTheme.typography.bodySmall)
             }
         }
     }

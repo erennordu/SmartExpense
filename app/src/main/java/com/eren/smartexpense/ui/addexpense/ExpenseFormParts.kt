@@ -32,6 +32,8 @@ package com.eren.smartexpense.ui.addexpense
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -106,7 +108,32 @@ internal suspend fun decodeReceiptThumbnail(context: Context, uri: Uri): Bitmap?
             val options = BitmapFactory.Options().apply {
                 inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, maxEdge = 300)
             }
-            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+            val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                ?: return@withContext null
+            // EXIF yönü: kamera fotoğrafı yan kaydedip yönü etikete yazar; etiketi okuyup bitmap'i döndürürüz.
+            // Yeni bir InputStream gerekir (ilki tüketildi). Okunamazsa derece 0 sayılır, resim döndürülmez.
+            val degrees = try {
+                resolver.openInputStream(uri)?.use { stream ->
+                    when (ExifInterface(stream).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                        ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                        ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                        ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                        else -> 0f
+                    }
+                } ?: 0f
+            } catch (e: Exception) {
+                0f
+            }
+            if (degrees == 0f) {
+                decoded
+            } else {
+                val matrix = Matrix().apply { postRotate(degrees) }
+                try {
+                    Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+                } catch (e: Exception) {
+                    decoded
+                }
+            }
         } catch (e: Exception) {
             null
         }
@@ -141,7 +168,7 @@ internal fun ScanBanner(
                     contentDescription = stringResource(R.string.form_receipt_photo),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(width = 56.dp, height = 72.dp)
+                        .size(width = 44.dp, height = 56.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)),
                 )
