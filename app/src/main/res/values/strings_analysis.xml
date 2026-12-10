@@ -55,6 +55,9 @@
     <string name="analysis_biggest_shopping">En büyük artış Alışveriş\'te.</string>
     <string name="analysis_biggest_health">En büyük artış Sağlık\'ta.</string>
     <string name="analysis_biggest_entertainment">En büyük artış Eğlence\'de.</string>
+    <string name="analysis_biggest_rent">En büyük artış Kira\'da.</string>
+    <string name="analysis_biggest_loan">En büyük artış Kredi ve taksit\'te.</string>
+    <string name="analysis_biggest_insurance">En büyük artış Sigorta\'da.</string>
     <string name="analysis_biggest_other">En büyük artış Diğer\'de.</string>
 
     <!-- Ay ekleri, ocaktan aralığa sırayla (dizin = ay numarası - 1). Benzer dizi strings_home.xml'de

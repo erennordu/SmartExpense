@@ -50,6 +50,9 @@ fun Category.emoji(): String = when (this) {
     Category.SHOPPING -> "🛍️"
     Category.HEALTH -> "💊"
     Category.ENTERTAINMENT -> "🎬"
+    Category.RENT -> "🏠"
+    Category.LOAN -> "💳"
+    Category.INSURANCE -> "🛡️"
     Category.OTHER -> "📦"
 }
 
@@ -63,6 +66,10 @@ fun categoryColor(category: Category): Color = when (category) {
     Category.BILLS -> Color(0xFF0072B2)         // koyu mavi
     Category.HEALTH -> Color(0xFFD55E00)        // kırmızımsı turuncu
     Category.ENTERTAINMENT -> Color(0xFFF0E442) // sarı
+    // Yeni renkler: Okabe-Ito ile karışmayan, açık/koyu zeminde okunan orta tonlar.
+    Category.RENT -> Color(0xFF7B5EA7)          // mor
+    Category.LOAN -> Color(0xFFB5334A)          // koyu kiraz kırmızısı
+    Category.INSURANCE -> Color(0xFF3A9A9A)     // petrol yeşili
     Category.OTHER -> Color(0xFF999999)         // gri
 }
 

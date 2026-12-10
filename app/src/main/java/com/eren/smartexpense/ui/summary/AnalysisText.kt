@@ -99,5 +99,8 @@ fun biggestIncreaseTextRes(category: Category): Int = when (category) {
     Category.SHOPPING -> R.string.analysis_biggest_shopping
     Category.HEALTH -> R.string.analysis_biggest_health
     Category.ENTERTAINMENT -> R.string.analysis_biggest_entertainment
+    Category.RENT -> R.string.analysis_biggest_rent
+    Category.LOAN -> R.string.analysis_biggest_loan
+    Category.INSURANCE -> R.string.analysis_biggest_insurance
     Category.OTHER -> R.string.analysis_biggest_other
 }

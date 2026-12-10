@@ -49,6 +49,9 @@
     <string name="category_shopping">Alışveriş</string>
     <string name="category_health">Sağlık</string>
     <string name="category_entertainment">Eğlence</string>
+    <string name="category_rent">Kira</string>
+    <string name="category_loan">Kredi ve taksit</string>
+    <string name="category_insurance">Sigorta</string>
     <string name="category_other">Diğer</string>
 
     <!-- "📷 Fiş tara" butonuna basınca altta açılan menünün 3 seçeneği (MainActivity). -->

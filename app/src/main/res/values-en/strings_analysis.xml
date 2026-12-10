@@ -41,6 +41,9 @@
     <string name="analysis_biggest_shopping">Biggest increase is in Shopping.</string>
     <string name="analysis_biggest_health">Biggest increase is in Health.</string>
     <string name="analysis_biggest_entertainment">Biggest increase is in Entertainment.</string>
+    <string name="analysis_biggest_rent">Biggest increase is in Rent.</string>
+    <string name="analysis_biggest_loan">Biggest increase is in Loans and installments.</string>
+    <string name="analysis_biggest_insurance">Biggest increase is in Insurance.</string>
     <string name="analysis_biggest_other">Biggest increase is in Other.</string>
 
     <!-- Similar array in strings_home.xml (home_vs_previous_month); kept separate because Turkish needs a
