@@ -7,7 +7,7 @@
  *     - özet kartı: tek paragraf cümle ("Aralık'ta ₺15.300,00 harcadın, Kasım'dan ▲ ₺300,00 (%2) fazla.
  *       4 kategori arttı, 4 kategori azaldı. En büyük artış Yeme-İçme'de.")
  *     - "En çok değişen 4 kategori" başlığı, gösterge (■ Aralık, ▨ Kasım (taralı)) ve bir kart:
- *       her kategori için ikon, ad, ▲/▼ çipi ve iki yatay çubuk (bu ay dolu, geçen ay taralı) ve tutarları
+ *       her kategori için çıplak emoji, ad, ▲/▼ çipi ve iki yatay çubuk (bu ay dolu, geçen ay taralı) ve tutarları
  *     - "Tüm kategoriler (N) ›" düğmesi: basınca aynı çubuk biçiminde bütün kategoriler açılır
  *     - harcaması olmayan ayda grafik yerine "Bu ay harcama yok" iletisi
  *
@@ -36,11 +36,11 @@
  *                                       hiddenAmountDescription + spokenAs: gizliyken özet paragrafını ekran okuyucu
  *                                       "Tutar gizli" diye okur
  *   - ui/theme/Type.kt               -> AmountTextStyle (tutarda eşit genişlikli rakamlar)
- *   - ui/components/CategoryVisuals.kt -> CategoryIcon, categoryColor (dolu çubuk rengi)
+ *   - ui/components/CategoryVisuals.kt -> emoji() (başlıktaki çıplak emoji), categoryColor (dolu çubuk rengi)
  *   - ui/theme/Theme.kt              -> MaterialTheme.extraColors.up / down (fark rengi)
  *   - ui/util/Formatters.kt          -> appLocale (ay adlarının dili)
  *   - res/values/strings_analysis.xml -> analysis_... (Türkçe ay ekleri dahil); strings.xml -> summary_..._description
- *   - material-icons-core            -> ay okları
+ *   - (ay üçgenleri bu dosyada ImageVector olarak çizilir)
  *
  * Bu dosyayı kullananlar:
  *   - ui/summary/AnalysisRoute.kt -> "analysis" sekmesinde çizer
@@ -62,9 +62,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -80,7 +77,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -92,12 +95,13 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eren.smartexpense.R
 import com.eren.smartexpense.ui.components.LocalAmountsHidden
 import com.eren.smartexpense.ui.components.BarRow
-import com.eren.smartexpense.ui.components.CategoryIcon
+import com.eren.smartexpense.ui.components.emoji
 import com.eren.smartexpense.ui.components.CompareBar
 import com.eren.smartexpense.ui.components.barAmountDescription
 import com.eren.smartexpense.ui.components.ChangeChip
@@ -204,6 +208,23 @@ fun SummaryScreen(
     }
 }
 
+// Ay gezgininin dolu üçgenleri. ImageVector: kodla tarif edilen vektör çizim; Icon bunu temanın rengine boyar.
+// path { }: 24x24'lük tuvalde moveTo/lineTo ile üç köşeyi birleştirir, close() ile kapatır (içi dolu).
+private fun triangleIcon(name: String, pointsLeft: Boolean): ImageVector =
+    ImageVector.Builder(
+        name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f,
+    ).path(fill = SolidColor(Color.Black)) {
+        if (pointsLeft) {
+            moveTo(17f, 5f); lineTo(7f, 12f); lineTo(17f, 19f)
+        } else {
+            moveTo(7f, 5f); lineTo(17f, 12f); lineTo(7f, 19f)
+        }
+        close()
+    }.build()
+
+private val MonthTriangleLeft = triangleIcon("MonthTriangleLeft", pointsLeft = true)
+private val MonthTriangleRight = triangleIcon("MonthTriangleRight", pointsLeft = false)
+
 // "Analiz   ◀ Aralık ▶". Başka yıldaysak yılı da yazıyoruz ki "Aralık" hangi yıl belli olsun.
 @Composable
 private fun TitleRow(
@@ -230,18 +251,22 @@ private fun TitleRow(
                 .weight(1f)
                 .semantics { heading() },
         )
+        // Tasarımdaki dolu üçgenler ◀ ▶ (aşağıda elle çizilmiş dolu üçgen ikonlar; ince "<" okları değil).
+        // IconButton 48dp dokunma alanını korur; ikon 32dp çizilir.
         IconButton(onClick = onPreviousMonth) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                imageVector = MonthTriangleLeft,
                 contentDescription = stringResource(R.string.summary_previous_month_description),
+                modifier = Modifier.size(32.dp),
             )
         }
         Text(text = label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         // enabled = false: buton soluk görünür ve dokunulamaz (gelecek aya gidilmez).
         IconButton(onClick = onNextMonth, enabled = canGoNext) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                imageVector = MonthTriangleRight,
                 contentDescription = stringResource(R.string.summary_next_month_description),
+                modifier = Modifier.size(32.dp),
             )
         }
     }
@@ -364,9 +389,9 @@ private fun Legend(month: YearMonth) {
     val previousName = analysisMonthName(month.minusMonths(1), short = false, locale = locale)
     Row(verticalAlignment = Alignment.CenterVertically) {
         CompareBar(
-            // Asıl çubuklar her kategoride kendi renginde; bu yüzden göstergede belirli bir renk
-            // (örneğin mavi) yerine nötr bir renk kullanılır: anlatılan şey renk değil "dolu" olmasıdır.
-            value = 1L, maxValue = 1L, color = MaterialTheme.colorScheme.onSurface, hatched = false,
+            // Tasarımdaki gibi göstergedeki dolu örnek ana renkle (primary: açıkta koyu mavi, karanlıkta açık mavi)
+            // çizilir; asıl çubuklar kategori renginde ama burada anlatılan şey "dolu" olmasıdır.
+            value = 1L, maxValue = 1L, color = MaterialTheme.colorScheme.primary, hatched = false,
             modifier = Modifier.size(width = 20.dp, height = 10.dp),
         )
         Spacer(Modifier.width(6.dp))
@@ -390,11 +415,22 @@ private fun Legend(month: YearMonth) {
 @Composable
 private fun CategoryCompareCard(categories: List<CategoryTotal>, month: YearMonth, maxValue: Long) {
     val locale = appLocale()
-    val currentShort = analysisMonthName(month, short = true, locale = locale)
-    val previousShort = analysisMonthName(month.minusMonths(1), short = true, locale = locale)
-    // Kısa ad görünür etikette, TAM ad ekran okuyucu açıklamasında.
+    // Etiketler tam ay adıdır (Kasım / Ekim); ekran okuyucu açıklaması da aynı tam adı kullanır.
     val currentFull = analysisMonthName(month, short = false, locale = locale)
     val previousFull = analysisMonthName(month.minusMonths(1), short = false, locale = locale)
+    // Etiket sütununun genişliği: iki tam ay adından UZUN olanın ölçülen genişliği + 14dp boşluk. TÜM satırlar
+    // aynı genişliği kullanır, böylece bütün çubuklar (iki satır, bütün kategoriler) aynı x noktasından başlar.
+    // rememberTextMeasurer: yazıyı çizmeden önce kaç piksel tutacağını ölçer.
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.bodySmall
+    val density = LocalDensity.current
+    val labelWidth = with(density) {
+        val widest = maxOf(
+            measurer.measure(currentFull, labelStyle).size.width,
+            measurer.measure(previousFull, labelStyle).size.width,
+        )
+        widest.toDp() + 14.dp
+    }
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -404,26 +440,31 @@ private fun CategoryCompareCard(categories: List<CategoryTotal>, month: YearMont
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             categories.forEachIndexed { index, categoryTotal ->
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                CategoryCompareBlock(categoryTotal, maxValue, currentShort, previousShort, currentFull, previousFull)
+                CategoryCompareBlock(categoryTotal, maxValue, labelWidth, currentFull, previousFull)
             }
         }
     }
 }
 
-// Tek kategori: üstte ikon + ad + çip, altında iki çubuk.
+// Tek kategori: üstte emoji + ad + çip, altında iki çubuk.
 @Composable
 private fun CategoryCompareBlock(
     categoryTotal: CategoryTotal,
     maxValue: Long,
-    currentLabel: String,
-    previousLabel: String,
-    currentFullName: String,
-    previousFullName: String,
+    labelWidth: Dp,
+    currentName: String,
+    previousName: String,
 ) {
     Column(modifier = Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CategoryIcon(categoryTotal.category, size = 28.dp)
-            Spacer(Modifier.width(10.dp))
+            // Tasarımdaki gibi çıplak emoji (renkli kare yok). Süs olduğu için ekran okuyucudan gizlenir;
+            // yanındaki kategori adı zaten okunuyor.
+            Text(
+                text = categoryTotal.category.emoji(),
+                fontSize = 22.sp,
+                modifier = Modifier.clearAndSetSemantics { },
+            )
+            Spacer(Modifier.width(12.dp))
             Text(
                 text = stringResource(categoryTotal.category.labelRes),
                 style = MaterialTheme.typography.titleMedium,
@@ -439,25 +480,27 @@ private fun CategoryCompareBlock(
             )
         }
         BarRow(
-            label = currentLabel,
+            label = currentName,
             description = stringResource(
-                R.string.analysis_bar_current, currentFullName, barAmountDescription(categoryTotal.amountInKurus),
+                R.string.analysis_bar_current, currentName, barAmountDescription(categoryTotal.amountInKurus),
             ),
             value = categoryTotal.amountInKurus,
             maxValue = maxValue,
             color = categoryColor(categoryTotal.category),
             hatched = false,
+            labelWidth = labelWidth,
         )
         BarRow(
-            label = previousLabel,
+            label = previousName,
             description = stringResource(
-                R.string.analysis_bar_previous, previousFullName,
+                R.string.analysis_bar_previous, previousName,
                 barAmountDescription(categoryTotal.previousAmountInKurus),
             ),
             value = categoryTotal.previousAmountInKurus,
             maxValue = maxValue,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             hatched = true,
+            labelWidth = labelWidth,
         )
     }
 }
