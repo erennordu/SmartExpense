@@ -108,6 +108,8 @@ import androidx.compose.ui.unit.dp
 import com.eren.smartexpense.R
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.model.Subscription
+import com.eren.smartexpense.ui.subscriptions.SubscriptionEditorDialog
 import com.eren.smartexpense.ui.components.AmountText
 import com.eren.smartexpense.ui.components.LocalAmountsHidden
 import com.eren.smartexpense.ui.components.CategoryIcon
@@ -154,7 +156,12 @@ fun HomeScreen(
     onToggleAmountsHidden: () -> Unit,
     onSaveBudget: (Long?) -> Unit,
     modifier: Modifier = Modifier,
+    // Abonelikler kartı: "Tümü ›" (Harcamalar > Abonelikler görünümü) ve kart içindeki editörde Kaydet.
+    onOpenSubscriptions: () -> Unit = {},
+    onSaveSubscription: (Subscription) -> Unit = {},
 ) {
+    // Ana sayfadaki "Abonelik ekle" penceresi açık mı? (Kartın kendisi durumsuz; pencereyi ekran tutar.)
+    var showSubscriptionDialog by rememberSaveable { mutableStateOf(false) }
     // Göz düğmesi boş durumda da görünür: tutarları gizlemiş biri yeni, boş bir ayda gizlemeyi kaldırabilsin.
     val showEye = !uiState.isLoading
 
@@ -208,6 +215,14 @@ fun HomeScreen(
         ) {
             TotalCard(uiState = uiState, onSaveBudget = onSaveBudget)
 
+            // Bütçe kartının hemen altı: abonelik özeti ve yaklaşan ödemeler.
+            HomeSubscriptionsCard(
+                subscriptions = uiState.subscriptions,
+                today = uiState.today,
+                onSeeAll = onOpenSubscriptions,
+                onAdd = { showSubscriptionDialog = true },
+            )
+
             if (uiState.topChanges.isNotEmpty()) {
                 SectionHeader(
                     title = stringResource(R.string.home_section_top_changes),
@@ -241,6 +256,18 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    if (showSubscriptionDialog) {
+        SubscriptionEditorDialog(
+            initial = null,
+            onSave = {
+                showSubscriptionDialog = false
+                onSaveSubscription(it)
+            },
+            onDelete = { showSubscriptionDialog = false },
+            onDismiss = { showSubscriptionDialog = false },
+        )
     }
 }
 

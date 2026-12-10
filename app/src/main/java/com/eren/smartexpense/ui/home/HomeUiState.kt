@@ -30,6 +30,7 @@
 package com.eren.smartexpense.ui.home
 
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.model.Subscription
 import com.eren.smartexpense.data.settings.AppSettings
 import com.eren.smartexpense.ui.summary.CategoryTotal
 import com.eren.smartexpense.ui.summary.buildMonthlySummary
@@ -54,6 +55,7 @@ data class HomeUiState(
     val budgetInKurus: Long? = null,                 // aylık bütçe; null = belirlenmemiş
     val amountsHidden: Boolean = false,              // göz düğmesinin durumu (tutarları gizleme MainActivity'de uygulanır)
     val hasPendingReceipt: Boolean = false,          // "Okunmayı bekleyen fiş" kartı gösterilsin mi
+    val subscriptions: List<Subscription> = emptyList(), // "Abonelikler" kartı (biten de gelir; kart ayıklar)
 )
 
 // Bütçe çubuğunun sayıları.
@@ -87,7 +89,12 @@ fun budgetProgress(spentInKurus: Long, budgetInKurus: Long?): BudgetProgress? {
 
 // Harcama listesi + ayarlar + bugünün tarihi -> ekrana giden paket. Bugünü dışarıdan almamızın sebebi testler:
 // "bugün" sabit verilince sonuç hep aynı çıkar.
-fun buildHomeUiState(expenses: List<Expense>, settings: AppSettings, today: LocalDate): HomeUiState {
+fun buildHomeUiState(
+    expenses: List<Expense>,
+    settings: AppSettings,
+    today: LocalDate,
+    subscriptions: List<Subscription> = emptyList(),
+): HomeUiState {
     val month = YearMonth.from(today)
     val summary = buildMonthlySummary(expenses, month)
     return HomeUiState(
@@ -108,5 +115,6 @@ fun buildHomeUiState(expenses: List<Expense>, settings: AppSettings, today: Loca
         budgetInKurus = settings.monthlyBudgetInKurus,
         amountsHidden = settings.amountsHidden,
         hasPendingReceipt = settings.pendingReceiptUri != null,
+        subscriptions = subscriptions,
     )
 }
