@@ -116,7 +116,11 @@ class SummaryScreenTest {
         val counts = context.getString(R.string.analysis_counts_both, up, down)
 
         composeRule.onNodeWithText(monthIn, substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText(formatAmount(1_105_000), substring = true).assertIsDisplayed()
+        // Toplam artık halka grafiğin ortasında da yazıyor; bu test özet PARAGRAFINI denediği için ay adını da
+        // içeren düğümü arıyoruz (paragraf = "Aralık'ta ₺11.050,00 harcadın ...").
+        composeRule.onNode(
+            hasText(monthIn, substring = true) and hasText(formatAmount(1_105_000), substring = true),
+        ).assertIsDisplayed()
         composeRule.onNodeWithText(counts, substring = true).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.analysis_biggest_food), substring = true)
             .assertIsDisplayed()

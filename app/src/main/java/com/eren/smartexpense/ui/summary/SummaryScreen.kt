@@ -4,6 +4,7 @@
  * Ne yapar:
  *   Analiz ekranını (HCI ekran 5) çizer. Yukarıdan aşağıya:
  *     - başlık satırı: "Analiz" ve sağda  ◀ Aralık ▶  ay gezgini (gelecek aya ok kapalı)
+ *     - "Harcama dağılımı" halka grafiği (SpendingDonutCard.kt; dokununca kategori seçilir)
  *     - özet kartı: tek paragraf cümle ("Aralık'ta ₺15.300,00 harcadın, Kasım'dan ▲ ₺300,00 (%2) fazla.
  *       4 kategori arttı, 4 kategori azaldı. En büyük artış Yeme-İçme'de.")
  *     - "En çok değişen 4 kategori" başlığı, gösterge (■ Aralık, ▨ Kasım (taralı)) ve bir kart:
@@ -166,6 +167,10 @@ fun SummaryScreen(
                     .maxOf { max(it.amountInKurus, it.previousAmountInKurus) }
                     .coerceAtLeast(1L)
 
+                // Halka grafik: bu ay hiç harcama yoksa (sadece geçen ay varsa) kart kendini çizmez.
+                if (summary.totalInKurus > 0) {
+                    item { SpendingDonutCard(summary) }
+                }
                 item { SummaryCard(summary) }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
