@@ -69,7 +69,14 @@ class RoomSubscriptionRepository(private val database: ExpenseDatabase) : Subscr
                         subscriptionId = sub.id,
                     ),
                 )
-                subscriptionDao.update(sub.copy(lastChargedMonth = thisMonth.toString()))
+                // Taksitliyse kalan taksit 1 azalır (aynı işlemde: harcama + işaret + sayaç birlikte yazılır).
+                // Süresiz abonelikte remainingInstallments null kalır; ?.minus(1) null'a dokunmaz.
+                subscriptionDao.update(
+                    sub.copy(
+                        lastChargedMonth = thisMonth.toString(),
+                        remainingInstallments = sub.remainingInstallments?.minus(1),
+                    ),
+                )
             }
         }
     }

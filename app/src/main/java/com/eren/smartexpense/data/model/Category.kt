@@ -56,6 +56,10 @@ enum class Category(@param:StringRes val labelRes: Int) {
     SHOPPING(R.string.category_shopping),
     HEALTH(R.string.category_health),
     ENTERTAINMENT(R.string.category_entertainment),
+    // Düzenli ödeme kategorileri (Yaklaşan ödemeler özelliği): OTHER hep son kalsın diye ondan önce.
+    RENT(R.string.category_rent),
+    LOAN(R.string.category_loan),
+    INSURANCE(R.string.category_insurance),
     // Hiçbirine uymayanlar için. Çipler bu sırayla çizildiği için listenin sonunda kalsın.
     OTHER(R.string.category_other),
 

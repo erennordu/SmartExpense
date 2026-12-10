@@ -15,5 +15,7 @@
     <string name="subscription_icon_news">Haber ve dergi</string>
     <string name="subscription_icon_home">Ev ve kira</string>
     <string name="subscription_icon_health">Sağlık</string>
+    <string name="subscription_icon_loan">Taksit ve kredi</string>
+    <string name="subscription_icon_insurance">Sigorta</string>
     <string name="subscription_icon_other">Diğer</string>
 </resources>

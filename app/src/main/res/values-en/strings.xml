@@ -32,6 +32,9 @@
     <string name="category_shopping">Shopping</string>
     <string name="category_health">Health</string>
     <string name="category_entertainment">Entertainment</string>
+    <string name="category_rent">Rent</string>
+    <string name="category_loan">Loans and installments</string>
+    <string name="category_insurance">Insurance</string>
     <string name="category_other">Other</string>
 
     <!-- Add menu -->

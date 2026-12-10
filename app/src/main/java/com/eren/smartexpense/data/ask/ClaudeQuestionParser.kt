@@ -211,5 +211,8 @@ private fun categoryMeaning(category: Category): String = when (category) {
     Category.SHOPPING -> "Alışveriş"
     Category.HEALTH -> "Sağlık"
     Category.ENTERTAINMENT -> "Eğlence"
+    Category.RENT -> "Kira (ev, iş yeri kirası)"
+    Category.LOAN -> "Kredi ve taksit (kredi, taksit, kredi kartı borcu)"
+    Category.INSURANCE -> "Sigorta (kasko, sağlık, konut sigortası)"
     Category.OTHER -> "Diğer"
 }

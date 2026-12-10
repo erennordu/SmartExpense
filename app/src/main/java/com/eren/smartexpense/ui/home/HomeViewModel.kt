@@ -34,6 +34,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.eren.smartexpense.SmartExpenseApplication
 import com.eren.smartexpense.data.ExpenseRepository
+import com.eren.smartexpense.data.SubscriptionRepository
+import com.eren.smartexpense.data.model.Subscription
 import com.eren.smartexpense.data.settings.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -49,6 +51,7 @@ import java.time.LocalDate
 class HomeViewModel(
     private val expenseRepository: ExpenseRepository,
     private val settingsRepository: SettingsRepository,
+    private val subscriptionRepository: SubscriptionRepository,
 ) : ViewModel() {
 
     // Bugünün tarihi de bir akış: gece yarısı geçince ya da uygulama günler sonra öne gelince
@@ -63,8 +66,9 @@ class HomeViewModel(
         expenseRepository.expenses,
         settingsRepository.settings,
         today,
-    ) { expenses, settings, todayDate ->
-        buildHomeUiState(expenses, settings, todayDate)
+        subscriptionRepository.subscriptions,
+    ) { expenses, settings, todayDate, subscriptions ->
+        buildHomeUiState(expenses, settings, todayDate, subscriptions)
     }.stateIn(
         // viewModelScope: ViewModel'e bağlı coroutine alanı. ViewModel silinince içindeki işler de durur.
         scope = viewModelScope,
@@ -85,6 +89,11 @@ class HomeViewModel(
         viewModelScope.launch { settingsRepository.setMonthlyBudget(kurus) }
     }
 
+    // Ana sayfadaki "Abonelik ekle" penceresinden gelen yeni aboneliği kaydeder (Room id'yi kendisi verir).
+    fun addSubscription(subscription: Subscription) {
+        viewModelScope.launch { subscriptionRepository.add(subscription, LocalDate.now()) }
+    }
+
     // Göz düğmesi: şu anki duruma bakıp tersini kaydeder. first(): akışın şu anki ilk değerini alır.
     // MainActivity aynı ayarı dinleyip LocalAmountsHidden'ı günceller; böylece bütün ekranlardaki tutarlar değişir.
     fun toggleAmountsHidden() {
@@ -103,6 +112,7 @@ class HomeViewModel(
                 HomeViewModel(
                     expenseRepository = application.container.expenseRepository,
                     settingsRepository = application.container.settingsRepository,
+                    subscriptionRepository = application.container.subscriptionRepository,
                 )
             }
         }

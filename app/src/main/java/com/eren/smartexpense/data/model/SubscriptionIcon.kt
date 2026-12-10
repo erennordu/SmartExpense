@@ -35,6 +35,8 @@ enum class SubscriptionIcon(val emoji: String, @param:StringRes val labelRes: In
     NEWS("📰", R.string.subscription_icon_news),
     HOME("🏠", R.string.subscription_icon_home),
     HEALTH("💊", R.string.subscription_icon_health),
+    LOAN("💳", R.string.subscription_icon_loan),
+    INSURANCE("🛡️", R.string.subscription_icon_insurance),
     // Hiçbiri seçilmezse bu kullanılır; listenin sonunda dursun.
     OTHER("🔁", R.string.subscription_icon_other),
     ;

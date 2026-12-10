@@ -12,5 +12,7 @@
     <string name="subscription_icon_news">News and magazines</string>
     <string name="subscription_icon_home">Home and rent</string>
     <string name="subscription_icon_health">Health</string>
+    <string name="subscription_icon_loan">Installments and loans</string>
+    <string name="subscription_icon_insurance">Insurance</string>
     <string name="subscription_icon_other">Other</string>
 </resources>

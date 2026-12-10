@@ -149,11 +149,13 @@ dependencies {
     // DataStore Preferences: ayarları (aylık bütçe, tutarları gizle, kamera tanıtımı görüldü mü,
     // sonra okunacak fiş) telefonda kalıcı saklar. data/settings/SettingsRepository.kt kullanıyor.
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.work.runtime.ktx)             // WorkManager: günlük abonelik hatırlatma işi
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.work.testing)         // SubscriptionReminderWorker'ı beklemeden çalıştırır
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
