@@ -90,4 +90,37 @@ class IncomeDaoTest {
         assertTrue(repo.incomes.first().isEmpty())
         assertTrue(repo.recurring.first().isEmpty())
     }
+
+    // İnceleme bulgusu: maaş yanlış yazıldıysa (₺3.200 yerine ₺32.000) düzeltmek bu ay eklenmiş satırı da düzeltir.
+    @Test
+    fun updateRecurring_fixesThisMonthsAddedRow_notPastMonths() = runBlocking {
+        repo.addRecurring(salary.copy(amountInKurus = 320_000), LocalDate.of(2026, 11, 11)) // Kasım eklendi
+        repo.addDue(LocalDate.of(2026, 12, 11))                                            // Aralık eklendi
+        val template = repo.recurring.first().single()
+        repo.updateRecurring(template.copy(amountInKurus = 3_200_000), LocalDate.of(2026, 12, 11))
+        val byMonth = repo.incomes.first().associate { it.date.monthValue to it.amountInKurus }
+        assertEquals(3_200_000L, byMonth[12])
+        assertEquals(320_000L, byMonth[11]) // geçmiş ay değişmez
+    }
+
+    // İnceleme bulgusu: form açıkken eski (lastAddedMonth = null) kopya kaydedilirse maaş iki kez eklenmemeli.
+    @Test
+    fun updateRecurring_staleCopy_doesNotAddTwice() = runBlocking {
+        val today = LocalDate.of(2026, 12, 11)
+        repo.addRecurring(salary, today)
+        val stale = repo.recurring.first().single().copy(lastAddedMonth = null)
+        repo.updateRecurring(stale.copy(name = "Maaş 2"), today)
+        repo.addDue(today)
+        assertEquals(1, repo.incomes.first().size)
+        assertEquals("Maaş 2", repo.incomes.first().single().name)
+    }
+
+    // Gün değişip bu ay geçtiyse gelir hemen eklenir (uygulamayı yeniden açmayı beklemez).
+    @Test
+    fun updateRecurring_dayMovedIntoPast_addsNow() = runBlocking {
+        val today = LocalDate.of(2026, 12, 11)
+        repo.addRecurring(salary.copy(dayOfMonth = 25), today)
+        repo.updateRecurring(repo.recurring.first().single().copy(dayOfMonth = 5), today)
+        assertEquals(1, repo.incomes.first().size)
+    }
 }

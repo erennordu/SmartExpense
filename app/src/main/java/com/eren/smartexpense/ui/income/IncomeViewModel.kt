@@ -65,10 +65,10 @@ class IncomeViewModel(private val repository: IncomeRepository) : ViewModel() {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // id == 0: yeni şablon -> addRecurring (günü bu ay geçtiyse bu ayın geliri hemen eklenir).
-    // Düzenleme: updateRecurring; lastAddedMonth korunur, geçmiş aylarda eklenmiş gelirler değişmez.
+    // Düzenleme: updateRecurring; bu ay eklenmiş satır da düzeltilir, geçmiş aylar değişmez.
     fun saveRecurring(r: RecurringIncome) {
         viewModelScope.launch {
-            if (r.id == 0L) repository.addRecurring(r, LocalDate.now()) else repository.updateRecurring(r)
+            if (r.id == 0L) repository.addRecurring(r, LocalDate.now()) else repository.updateRecurring(r, LocalDate.now())
         }
     }
 

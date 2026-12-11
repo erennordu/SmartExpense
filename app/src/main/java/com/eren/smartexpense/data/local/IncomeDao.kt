@@ -40,6 +40,17 @@ interface IncomeDao {
     @Query("SELECT * FROM recurring_incomes")
     suspend fun getRecurringOnce(): List<RecurringIncome>
 
+    @Query("SELECT * FROM recurring_incomes WHERE id = :id")
+    suspend fun getRecurringById(id: Long): RecurringIncome?
+
+    // Bir şablondan belli bir ayda eklenmiş gelir satır(lar)ının adını ve tutarını değiştirir.
+    // monthPrefix "2026-12": tarih "2026-12-05" gibi yazıyla saklandığı için LIKE '2026-12%' o ayı seçer.
+    @Query(
+        "UPDATE incomes SET name = :name, amountInKurus = :amountInKurus " +
+            "WHERE recurringId = :recurringId AND date LIKE :monthPrefix || '%'",
+    )
+    suspend fun updateAddedInMonth(recurringId: Long, name: String, amountInKurus: Long, monthPrefix: String)
+
     @Insert
     suspend fun insertIncome(income: Income): Long
 

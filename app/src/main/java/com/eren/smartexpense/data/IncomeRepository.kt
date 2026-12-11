@@ -43,7 +43,10 @@ interface IncomeRepository {
 
     // Şablonu ekler, sonra addDue(today): günü bu ay geçtiyse bu ayın geliri hemen eklenir.
     suspend fun addRecurring(r: RecurringIncome, today: LocalDate)
-    suspend fun updateRecurring(r: RecurringIncome)
+
+    // Şablonun adını, tutarını ve gününü değiştirir. Bu ay zaten eklendiyse bu ayın gelir satırı da düzeltilir
+    // (yanlış yazılan maaş tutarı düzelsin); geçmiş aylar değişmez. Gün bu ay geçtiyse ve henüz eklenmediyse eklenir.
+    suspend fun updateRecurring(r: RecurringIncome, today: LocalDate)
 
     // Şablonu siler; geçmiş aylarda eklenmiş gelirler KALIR.
     suspend fun deleteRecurring(r: RecurringIncome)
@@ -75,7 +78,19 @@ class RoomIncomeRepository(private val database: ExpenseDatabase) : IncomeReposi
         addDue(today)
     }
 
-    override suspend fun updateRecurring(r: RecurringIncome) = dao.updateRecurring(r)
+    // "Bu ay eklendi mi" bilgisi (lastAddedMonth) formdaki kopyadan DEĞİL veritabanındaki güncel satırdan alınır:
+    // form açıkken arka planda maaş eklenmiş olabilir; eski kopyayı yazarsak aynı ay ikinci kez eklenirdi.
+    override suspend fun updateRecurring(r: RecurringIncome, today: LocalDate) {
+        val thisMonth = YearMonth.from(today).toString()
+        database.withTransaction {
+            val current = dao.getRecurringById(r.id) ?: return@withTransaction
+            dao.updateRecurring(r.copy(lastAddedMonth = current.lastAddedMonth))
+            if (current.lastAddedMonth == thisMonth) {
+                dao.updateAddedInMonth(r.id, r.name, r.amountInKurus, thisMonth)
+            }
+        }
+        addDue(today)
+    }
     override suspend fun deleteRecurring(r: RecurringIncome) = dao.deleteRecurring(r)
 
     // Tek işlem (transaction): okuma, gelirlerin eklenmesi ve "bu ay eklendi" işaretleri birlikte yazılır;
