@@ -51,6 +51,10 @@ interface IncomeDao {
     )
     suspend fun updateAddedInMonth(recurringId: Long, name: String, amountInKurus: Long, monthPrefix: String)
 
+    // Bir şablondan belli bir ayda eklenmiş gelir satır(lar)ını siler (geçmiş aylara dokunmaz).
+    @Query("DELETE FROM incomes WHERE recurringId = :recurringId AND date LIKE :monthPrefix || '%'")
+    suspend fun deleteAddedInMonth(recurringId: Long, monthPrefix: String)
+
     @Insert
     suspend fun insertIncome(income: Income): Long
 

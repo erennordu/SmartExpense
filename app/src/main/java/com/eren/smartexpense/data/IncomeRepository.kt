@@ -48,8 +48,9 @@ interface IncomeRepository {
     // (yanlış yazılan maaş tutarı düzelsin); geçmiş aylar değişmez. Gün bu ay geçtiyse ve henüz eklenmediyse eklenir.
     suspend fun updateRecurring(r: RecurringIncome, today: LocalDate)
 
-    // Şablonu siler; geçmiş aylarda eklenmiş gelirler KALIR.
-    suspend fun deleteRecurring(r: RecurringIncome)
+    // Şablonu siler. Geçmiş aylarda eklenmiş gelirler KALIR; bu ayın otomatik eklenmiş satırı silinir
+    // (o satır listede ayrıca görünmediği için başka türlü silinemezdi).
+    suspend fun deleteRecurring(r: RecurringIncome, today: LocalDate)
 
     // Günü gelmiş, bu ay henüz eklenmemiş her düzenli gelir için bir gelir satırı ekler.
     suspend fun addDue(today: LocalDate)
@@ -91,7 +92,12 @@ class RoomIncomeRepository(private val database: ExpenseDatabase) : IncomeReposi
         }
         addDue(today)
     }
-    override suspend fun deleteRecurring(r: RecurringIncome) = dao.deleteRecurring(r)
+    override suspend fun deleteRecurring(r: RecurringIncome, today: LocalDate) {
+        database.withTransaction {
+            dao.deleteAddedInMonth(r.id, YearMonth.from(today).toString())
+            dao.deleteRecurring(r)
+        }
+    }
 
     // Tek işlem (transaction): okuma, gelirlerin eklenmesi ve "bu ay eklendi" işaretleri birlikte yazılır;
     // yarıda kalırsa hiçbiri yazılmaz, aynı ay iki kez gelir eklenmez.

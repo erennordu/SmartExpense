@@ -79,7 +79,7 @@ class IncomeViewModel(private val repository: IncomeRepository) : ViewModel() {
     }
 
     fun deleteRecurring(r: RecurringIncome) {
-        viewModelScope.launch { repository.deleteRecurring(r) }
+        viewModelScope.launch { repository.deleteRecurring(r, LocalDate.now()) }
     }
 
     fun deleteOneTime(i: Income) {

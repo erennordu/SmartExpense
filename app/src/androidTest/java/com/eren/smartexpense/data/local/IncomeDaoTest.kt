@@ -75,12 +75,15 @@ class IncomeDaoTest {
         )
     }
 
+    // Şablon silinince geçmiş ayların gelirleri kalır; bu ayın otomatik satırı da silinir
+    // (yoksa listede görünmeyen, silinemeyen bir gelir kalırdı).
     @Test
-    fun deleteRecurring_keepsAddedIncomes() = runBlocking {
-        repo.addRecurring(salary, LocalDate.of(2026, 12, 11))
-        repo.deleteRecurring(repo.recurring.first().single())
+    fun deleteRecurring_keepsPastMonths_removesThisMonth() = runBlocking {
+        repo.addRecurring(salary, LocalDate.of(2026, 11, 11))
+        repo.addDue(LocalDate.of(2026, 12, 11))
+        repo.deleteRecurring(repo.recurring.first().single(), LocalDate.of(2026, 12, 11))
         assertTrue(repo.recurring.first().isEmpty())
-        assertEquals(1, repo.incomes.first().size)
+        assertEquals(listOf(LocalDate.of(2026, 11, 5)), repo.incomes.first().map { it.date })
     }
 
     @Test

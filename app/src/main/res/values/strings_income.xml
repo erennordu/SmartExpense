@@ -37,6 +37,6 @@
     <string name="income_cancel">Vazgeç</string>
     <string name="income_delete">Sil</string>
     <string name="income_delete_confirm_title">Gelir silinsin mi?</string>
-    <string name="income_delete_confirm_message">Daha önce eklenmiş aylık gelirler silinmez.</string>
+    <string name="income_delete_confirm_message">Geçmiş aylarda eklenmiş gelirler silinmez.</string>
     <string name="income_date_ok">Tamam</string>
 </resources>
