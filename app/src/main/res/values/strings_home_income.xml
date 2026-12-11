@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_home_income.xml: ana sayfanın "Gelir – Gider" ve "Bütçe" kutularının yazıları.
+    Kullanan dosyalar: ui/home/HomeIncomeCard.kt, ui/home/HomeBudgetCard.kt.
+    İngilizcesi: res/values-en/strings_home_income.xml
+-->
+<resources>
+    <string name="home_income_title">Gelir – Gider</string>
+    <string name="home_income_in">Gelen</string>
+    <string name="home_income_out">Giden</string>
+    <string name="home_income_left">Kalan</string>
+    <!-- %1$s = tahmini tutar -->
+    <string name="home_income_estimate">Ay sonu ~%1$s</string>
+    <string name="home_income_add">Gelir ekle</string>
+    <string name="home_budget_title">Bütçe</string>
+</resources>

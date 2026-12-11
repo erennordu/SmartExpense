@@ -2,12 +2,11 @@
  * HomeDebtsCard.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Ana sayfadaki "Borçlarım" kartını çizer (Abonelikler kartının hemen altında):
- *     - başlık satırı: "💳 Borçlarım" + "Tümü ›" (Borçlarım sayfasını açar)
+ *   Ana sayfanın 2×2 ızgarasındaki "Borçlarım" kutusunu çizer (sol alt); kutuya dokununca Borçlarım sayfası açılır:
  *     - özet: "Kalan borç ₺X · ayda ₺Y" (taksitli alışveriş + krediler; kart ekstresi tutarsızdır, toplama girmez)
- *     - "Yaklaşan ödemeler": en yakın en fazla 3 borç; satırda tür emojisi (🛍️ alışveriş, 🏦 kredi, 💳 kart),
- *       ad, alt yazı ("4/12 taksit", "9 taksit kaldı" ya da "Ekstre son ödeme"), tutar (kart ekstresinde YOK)
- *       ve altında etiket: Bugün / Yarın (uyarı rengi), 2-3 gün (sarımsı), daha uzaksa tarih (nötr)
+ *     - en yakın TEK borç ödemesi: tür emojisi (🛍️ alışveriş, 🏦 kredi, 💳 kart) + ad, alt yazı ("4/12 taksit",
+ *       "9 taksit kaldı" ya da "Ekstre son ödeme"), tutar (kart ekstresinde YOK) ve etiket: Bugün / Yarın
+ *       (uyarı rengi), 2-3 gün (sarımsı), daha uzaksa tarih (nötr)
  *     - hiç aktif borç yoksa: davet yazısı + "Borç ekle" düğmesi (Borçlarım sayfasına gider)
  *
  * Ne işe yarar:
@@ -18,22 +17,22 @@
  * Kullandığı dosyalar:
  *   - data/subscriptions/DebtMath.kt -> remainingDebtInKurus, monthlyDebtInKurus
  *   - data/subscriptions/UpcomingPayments.kt -> upcomingPayments: sıralı yaklaşan ödemeler
- *   - ui/subscriptions/SubscriptionsScreen.kt -> IconTile: liste ile aynı emoji kutusu
  *   - ui/components/AmountText.kt -> AmountText / maskedAmount / LocalAmountsHidden: tutar gizliyken "••••"
  *   - res/values/strings_home_debts.xml -> yazılar
  *
  * Bu dosyayı kullanan:
- *   - ui/home/HomeScreen.kt -> kartı Abonelikler kartının altına koyar; "Tümü" ve "Borç ekle" tıklamalarını
- *     HomeRoute'taki onOpenDebts'e bağlar
+ *   - ui/home/HomeScreen.kt -> kutuyu ızgaraya koyar; kutuya dokunmayı ve "Borç ekle"yi HomeRoute'taki onOpenDebts'e bağlar
  */
 package com.eren.smartexpense.ui.home
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +59,6 @@ import com.eren.smartexpense.data.subscriptions.upcomingPayments
 import com.eren.smartexpense.ui.components.AmountText
 import com.eren.smartexpense.ui.components.LocalAmountsHidden
 import com.eren.smartexpense.ui.components.maskedAmount
-import com.eren.smartexpense.ui.subscriptions.IconTile
 import com.eren.smartexpense.ui.theme.extraColors
 import com.eren.smartexpense.ui.util.formatDayMonth
 import java.time.LocalDate
@@ -84,26 +82,23 @@ fun HomeDebtsCard(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = modifier.fillMaxWidth().testTag("home_debts_card"),
+            modifier = modifier
+                .testTag("home_debts_card")
+                .then(if (active.isNotEmpty()) Modifier.clickable(role = Role.Button, onClick = onOpenDebts) else Modifier),
         ) {
-            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "💳 " + stringResource(R.string.home_debts_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (active.isNotEmpty()) {
-                        TextButton(onClick = onOpenDebts, modifier = Modifier.testTag("home_debts_see_all")) {
-                            Text(stringResource(R.string.home_debts_see_all))
-                        }
-                    }
-                }
+            Column(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = "💳 " + stringResource(R.string.home_debts_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
                 if (active.isEmpty()) {
                     Text(
                         text = stringResource(R.string.home_debts_empty_message),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.extraColors.text2,
                     )
                     TextButton(onClick = onOpenDebts, modifier = Modifier.testTag("home_debts_add")) {
@@ -116,18 +111,12 @@ fun HomeDebtsCard(
                     if (remaining > 0L || monthly > 0L) {
                         Text(
                             text = stringResource(R.string.home_debts_summary, maskedAmount(remaining), maskedAmount(monthly)),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.extraColors.text2,
                         )
                     }
-                    Text(
-                        text = stringResource(R.string.home_debts_upcoming),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                    // take(3): en yakın üç ödeme (liste zaten tarihe göre sıralı gelir).
-                    upcomingPayments(active, today).take(3).forEach { DebtUpcomingRow(it) }
+                    // firstOrNull: en yakın tek ödeme (liste zaten tarihe göre sıralı gelir).
+                    upcomingPayments(active, today).firstOrNull()?.let { DebtUpcomingRow(it) }
                 }
             }
         }
@@ -142,38 +131,38 @@ private fun kindEmoji(kind: PaymentKind): String = when (kind) {
     PaymentKind.SUBSCRIPTION -> "🔁" // bu kartta görünmez; when'in eksiksiz olması için
 }
 
+// En yakın borç ödemesi, dar kutuya sığsın diye alt alta: "emoji ad", alt yazı, "tutar + etiket".
 @Composable
 private fun DebtUpcomingRow(payment: UpcomingPayment) {
     val debt = payment.subscription
     val remaining = debt.remainingInstallments
     val total = debt.totalInstallments
-    Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 4.dp).testTag("home_debt_row"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        IconTile(emoji = kindEmoji(debt.kind), size = 40)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(debt.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-            // Alt yazı türe göre: kart -> "Ekstre son ödeme"; alışveriş -> "4/12 taksit"; kredi -> "9 taksit kaldı".
-            // Sıradaki taksidin numarası = toplam - kalan + 1 (ör. 12 taksitin 9'u kaldıysa sırada 4. var).
-            val subtitle: String? = when {
-                debt.kind == PaymentKind.CARD_STATEMENT -> stringResource(R.string.home_debts_card_due)
-                debt.kind == PaymentKind.INSTALLMENT_PURCHASE && total != null && remaining != null ->
-                    stringResource(R.string.home_debts_installment_progress, (total - remaining + 1).coerceIn(1, total), total)
-                remaining != null -> pluralStringResource(R.plurals.home_debts_installments_left, remaining, remaining)
-                else -> null
-            }
-            subtitle?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.extraColors.text2)
-            }
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("home_debt_row")) {
+        Text(
+            text = kindEmoji(debt.kind) + " " + debt.name,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        // Alt yazı türe göre: kart -> "Ekstre son ödeme"; alışveriş -> "4/12 taksit"; kredi -> "9 taksit kaldı".
+        // Sıradaki taksidin numarası = toplam - kalan + 1 (ör. 12 taksitin 9'u kaldıysa sırada 4. var).
+        val subtitle: String? = when {
+            debt.kind == PaymentKind.CARD_STATEMENT -> stringResource(R.string.home_debts_card_due)
+            debt.kind == PaymentKind.INSTALLMENT_PURCHASE && total != null && remaining != null ->
+                stringResource(R.string.home_debts_installment_progress, (total - remaining + 1).coerceIn(1, total), total)
+            remaining != null -> pluralStringResource(R.plurals.home_debts_installments_left, remaining, remaining)
+            else -> null
         }
-        Column(horizontalAlignment = Alignment.End) {
+        subtitle?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.extraColors.text2)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             // Kart ekstresinin tutarı belli değil (0); tutar yazmayız.
             if (debt.kind != PaymentKind.CARD_STATEMENT) {
                 AmountText(
                     amountInKurus = debt.amountInKurus,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                 )
             }

@@ -29,7 +29,13 @@
  */
 package com.eren.smartexpense.ui.home
 
+import com.eren.smartexpense.data.income.endOfMonthEstimate
+import com.eren.smartexpense.data.income.incomeInMonth
+import com.eren.smartexpense.data.income.upcomingPaymentsInKurus
+import com.eren.smartexpense.data.income.upcomingRecurringInKurus
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.model.Income
+import com.eren.smartexpense.data.model.RecurringIncome
 import com.eren.smartexpense.data.model.PaymentKind
 import com.eren.smartexpense.data.model.Subscription
 import com.eren.smartexpense.data.settings.AppSettings
@@ -58,6 +64,11 @@ data class HomeUiState(
     val hasPendingReceipt: Boolean = false,          // "Okunmayı bekleyen fiş" kartı gösterilsin mi
     val subscriptions: List<Subscription> = emptyList(), // "Abonelikler" kartı: yalnız kind == SUBSCRIPTION (biten de gelir; kart ayıklar)
     val debts: List<Subscription> = emptyList(),         // "Borçlarım" kartı: yalnız kind.isDebt (taksit, kredi, kart ekstresi)
+    // --- "Gelir – Gider" kartı ---
+    val incomeInKurus: Long = 0,                     // Gelen: bu ay eklenmiş gelirlerin toplamı
+    val leftInKurus: Long = 0,                       // Kalan = Gelen − Giden (eksi olabilir)
+    val endOfMonthEstimateInKurus: Long = 0,         // Ay sonu tahmini (eksi olabilir)
+    val hasAnyIncome: Boolean = false,               // hiç gelir/düzenli gelir yoksa kart "Gelir ekle" der
 )
 
 // Bütçe çubuğunun sayıları.
@@ -96,9 +107,15 @@ fun buildHomeUiState(
     settings: AppSettings,
     today: LocalDate,
     subscriptions: List<Subscription> = emptyList(),
+    incomes: List<Income> = emptyList(),
+    recurringIncomes: List<RecurringIncome> = emptyList(),
 ): HomeUiState {
     val month = YearMonth.from(today)
     val summary = buildMonthlySummary(expenses, month)
+    // Gelir – Gider: Gelen bu ayın gelirleri, Giden bu ayın harcama toplamı. Tahmin = Kalan + henüz eklenmemiş
+    // düzenli gelirler − bu ay henüz düşmemiş abonelik/taksit/kredi (IncomeMath.kt).
+    val income = incomeInMonth(incomes, month)
+    val left = income - summary.totalInKurus
     return HomeUiState(
         isLoading = false,
         today = today,
@@ -120,5 +137,13 @@ fun buildHomeUiState(
         // Aynı tablodaki satırları türüne göre ikiye ayırırız: abonelikler bir kartta, borçlar öbüründe.
         subscriptions = subscriptions.filter { it.kind == PaymentKind.SUBSCRIPTION },
         debts = subscriptions.filter { it.kind.isDebt },
+        incomeInKurus = income,
+        leftInKurus = left,
+        endOfMonthEstimateInKurus = endOfMonthEstimate(
+            leftInKurus = left,
+            upcomingIncome = upcomingRecurringInKurus(recurringIncomes, today),
+            upcomingPayments = upcomingPaymentsInKurus(subscriptions, today),
+        ),
+        hasAnyIncome = incomes.isNotEmpty() || recurringIncomes.isNotEmpty(),
     )
 }

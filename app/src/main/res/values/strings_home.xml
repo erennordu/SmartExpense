@@ -24,28 +24,6 @@
     <string name="home_amounts_state_hidden">Tutarlar gizli</string>
     <string name="home_amounts_state_visible">Tutarlar görünür</string>
 
-    <!-- Toplam kartı -->
-    <string name="home_hero_label">Bu ay harcadığın</string>
-
-    <!-- "Geçen aya göre" çipinin sonu. Türkçede ek ay adına göre değişir (Ekim'e, Kasım'a), bu yüzden
-         on iki ayın hepsi ayrı yazıldı. Sıra: Ocak'tan Aralık'a. Kodda "geçen ay" numarasıyla seçilir.
-         Benzer ay dizileri strings_analysis.xml'de (analysis_month_in / analysis_month_from); ayrı tutuldular çünkü
-         ekler farklı: burada yönelme eki ("Ekim'e göre"), orada bulunma ("Ekim'de") ve ayrılma ("Ekim'den"). -->
-    <string-array name="home_vs_previous_month">
-        <item>Ocak\'a göre</item>
-        <item>Şubat\'a göre</item>
-        <item>Mart\'a göre</item>
-        <item>Nisan\'a göre</item>
-        <item>Mayıs\'a göre</item>
-        <item>Haziran\'a göre</item>
-        <item>Temmuz\'a göre</item>
-        <item>Ağustos\'a göre</item>
-        <item>Eylül\'e göre</item>
-        <item>Ekim\'e göre</item>
-        <item>Kasım\'a göre</item>
-        <item>Aralık\'a göre</item>
-    </string-array>
-
     <!-- Bütçe çubuğunun altı. %1$s = tutar (₺ dahil), %2$d = yüzde. "%%" tek bir % karakteri. -->
     <string name="home_budget_summary">Bütçe %1$s · %%%2$d kullanıldı</string>
     <string name="home_budget_left">%1$s kaldı</string>

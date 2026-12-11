@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- strings_home_income.xml (English): home "Income – Spending" and "Budget" boxes. Turkish: res/values/strings_home_income.xml -->
+<resources>
+    <string name="home_income_title">Income – Spending</string>
+    <string name="home_income_in">In</string>
+    <string name="home_income_out">Out</string>
+    <string name="home_income_left">Left</string>
+    <string name="home_income_estimate">Month end ~%1$s</string>
+    <string name="home_income_add">Add income</string>
+    <string name="home_budget_title">Budget</string>
+</resources>

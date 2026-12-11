@@ -4,11 +4,11 @@
  * Ne yapar:
  *   HCI tasarımının ana sayfasını (ekran 1) ve bu ay hiç harcama yokken boş durumunu (ekran 7) çizer:
  *     - üst satır: ay çipi, göz düğmesi (tutarları gizle), ☰ menü (sağdan açılan menü)
- *     - toplam kartı: "Bu ay harcadığın", büyük toplam, geçen aya göre çip, bütçe çubuğu
+ *     - 2×2 kutu ızgarası: Gelir – Gider, Bütçe, Borçlarım, Abonelikler (büyük yazı tipinde tek sütun)
  *     - "En çok değişenler": geçen aya göre en çok değişen en fazla 3 kategori
  *     - "Son harcamalar": en yeni 3 harcama
  *     - bekleyen fiş varsa küçük bir kart
- *   Bütçe alanına dokunulunca bütçe penceresi (BudgetDialog) açılır.
+ *   Bütçe kutusuna dokunulunca bütçe penceresi (BudgetDialog) açılır; Gelir – Gider kutusu Gelirlerim'i açar.
  *
  * Ne işe yarar:
  *   Kullanıcının uygulamayı açınca gördüğü ilk ekran: "Bu ay ne durumdayım?" sorusuna 3 saniyede cevap.
@@ -19,8 +19,8 @@
  * İçindeki parçalar:
  *   - HomeScreen          -> sayfanın tamamı (dışarıdan çağrılan bu)
  *   - HomeTopRow          -> ay çipi + göz + ☰ menü
- *   - TotalCard           -> toplam, geçen aya göre çip ve bütçe alanı
- *   - BudgetBar           -> çubuk + "Bütçe X · %N kullanıldı" + "Y kaldı / Z aştın"
+ *   - HomeGrid            -> dört kutuyu 2×2 (ya da büyük yazıda tek sütun) dizer; kutular HomeIncomeCard.kt,
+ *                            HomeBudgetCard.kt, HomeDebtsCard.kt, HomeSubscriptionsCard.kt dosyalarında
  *   - BudgetDialog        -> bütçeyi yazma / kaldırma penceresi
  *   - SectionHeader       -> "En çok değişenler  Analiz ›" gibi başlık satırı
  *   - TopChangeRow        -> en çok değişen listesindeki bir satır
@@ -42,9 +42,8 @@
  *   - res/values/strings_home.xml    -> ekrandaki metinler (R.string.home_...)
  *
  * Animasyonlar (küçük, "canlı" hissi verir):
- *   - TotalCard: ay toplamı ilk açılışta 0'dan gerçek değere ~600 ms'de "sayarak" çıkar; toplam değişince
- *     eski değerden yenisine kayar (Animatable + LaunchedEffect). Tutarlar gizliyken animasyon YOK.
- *   - BudgetBar: dolu kısım ilk açılışta 0'dan ~700 ms'de dolar, oran değişince kayar.
+ *   - Gelir – Gider kutusundaki "Giden" 0'dan sayarak çıkar (HomeIncomeCard.kt); bütçe çubuğu 0'dan dolar
+ *     (HomeBudgetCard.kt).
  *   Kullanıcı sistem ayarlarından "animasyonları kaldır" derse Compose bu süreleri otomatik sıfırlar; ek kod gerekmez.
  *
  * Bu dosyayı kullanan:
@@ -57,13 +56,11 @@ package com.eren.smartexpense.ui.home
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.Icons
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -94,6 +91,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -101,7 +99,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -134,7 +131,6 @@ import com.eren.smartexpense.ui.util.isAmountIncomplete
 import com.eren.smartexpense.ui.util.parseAmountToKurus
 import java.time.LocalDate
 import java.time.YearMonth
-import kotlin.math.roundToLong
 
 /**
  * Ana sayfa. @Composable: ekrana bir parça çizen fonksiyon; veri değişince Compose onu yeniden çalıştırır.
@@ -164,6 +160,8 @@ fun HomeScreen(
     // Borçlarım kartı: "Tümü ›" ve "Borç ekle" -> Borçlarım sayfası.
     onOpenDebts: () -> Unit = {},
     onSaveSubscription: (Subscription) -> Unit = {},
+    // Gelir – Gider kutusu: dokununca Gelirlerim sayfası.
+    onOpenIncome: () -> Unit = {},
 ) {
     // Ana sayfadaki "Abonelik ekle" penceresi açık mı? (Kartın kendisi durumsuz; pencereyi ekran tutar.)
     var showSubscriptionDialog by rememberSaveable { mutableStateOf(false) }
@@ -218,22 +216,28 @@ fun HomeScreen(
             // boşluk olmasaydı en alttaki satır butonun altında kalırdı.
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TotalCard(uiState = uiState, onSaveBudget = onSaveBudget)
-
-            // Bütçe kartının hemen altı: abonelik özeti ve yaklaşan ödemeler.
-            HomeSubscriptionsCard(
-                subscriptions = uiState.subscriptions,
-                today = uiState.today,
-                onSeeAll = onOpenSubscriptions,
-                onAdd = { showSubscriptionDialog = true },
-            )
-
-            // Abonelikler kartının altı: kalan borç ve yaklaşan borç ödemeleri.
-            HomeDebtsCard(
-                debts = uiState.debts,
-                today = uiState.today,
-                amountsHidden = uiState.amountsHidden,
-                onOpenDebts = onOpenDebts,
+            // 2×2 ızgara: üstte Gelir – Gider + Bütçe, altta Borçlarım + Abonelikler (HomeGrid aşağıda).
+            HomeGrid(
+                first = { m -> HomeIncomeCard(uiState = uiState, onOpenIncome = onOpenIncome, modifier = m) },
+                second = { m -> HomeBudgetCard(uiState = uiState, onSaveBudget = onSaveBudget, modifier = m) },
+                third = { m ->
+                    HomeDebtsCard(
+                        debts = uiState.debts,
+                        today = uiState.today,
+                        amountsHidden = uiState.amountsHidden,
+                        onOpenDebts = onOpenDebts,
+                        modifier = m,
+                    )
+                },
+                fourth = { m ->
+                    HomeSubscriptionsCard(
+                        subscriptions = uiState.subscriptions,
+                        today = uiState.today,
+                        onSeeAll = onOpenSubscriptions,
+                        onAdd = { showSubscriptionDialog = true },
+                        modifier = m,
+                    )
+                },
             )
 
             if (uiState.topChanges.isNotEmpty()) {
@@ -281,6 +285,37 @@ fun HomeScreen(
             onDelete = { showSubscriptionDialog = false },
             onDismiss = { showSubscriptionDialog = false },
         )
+    }
+}
+
+// 2×2 kutu düzeni. Her satır Row(height(IntrinsicSize.Min)): satırın yüksekliği en uzun kutunun boyu olur,
+// kutular weight(1f).fillMaxHeight() ile eşit genişlik ve eşit yükseklik alır.
+// Büyük yazı tipinde (sistem yazı ölçeği >= 1.3) yan yana kutular sığmaz: dört kutu alt alta tek sütun dizilir.
+// first..fourth: kutuyu çizen fonksiyonlar; aldıkları Modifier boyutu söyler (yan yanayken weight, alt altayken tam genişlik).
+@Composable
+private fun HomeGrid(
+    first: @Composable (Modifier) -> Unit,
+    second: @Composable (Modifier) -> Unit,
+    third: @Composable (Modifier) -> Unit,
+    fourth: @Composable (Modifier) -> Unit,
+) {
+    val singleColumn = LocalDensity.current.fontScale >= 1.3f
+    if (singleColumn) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(first, second, third, fourth).forEach { it(Modifier.fillMaxWidth()) }
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(first to second, third to fourth).forEach { (left, right) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    left(Modifier.weight(1f).fillMaxHeight())
+                    right(Modifier.weight(1f).fillMaxHeight())
+                }
+            }
+        }
     }
 }
 
@@ -350,178 +385,6 @@ private fun HomeTopRow(
         ) {
             // ☰ (üç çizgi): menü simgesi. Dokununca sağdan menü kayarak açılır (MainActivity'deki çekmece).
             Icon(imageVector = Icons.Filled.Menu, contentDescription = null)
-        }
-    }
-}
-
-// Toplam kartı: etiket, büyük toplam, geçen aya göre çip ve bütçe alanı.
-@Composable
-private fun TotalCard(uiState: HomeUiState, onSaveBudget: (Long?) -> Unit) {
-    // Bütçe penceresi açık mı? rememberSaveable: telefon yan çevrilince pencere kapanmasın.
-    var showBudgetDialog by rememberSaveable { mutableStateOf(false) }
-    val progress = budgetProgress(uiState.totalInKurus, uiState.budgetInKurus)
-
-    // Mockup'taki .hero: 20dp köşe, 1dp çerçeve, 16dp iç boşluk.
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = stringResource(R.string.home_hero_label),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.extraColors.text2,
-            )
-            // Sayma animasyonu: Animatable, değeri zamanla değiştirebilen bir "kutu"dur (burada kuruş, Float).
-            // remember: yeniden çizimlerde kutu korunsun. 0f ile başlar -> ilk açılışta 0'dan sayar.
-            // LaunchedEffect(anahtar): anahtar (hedef toplam) değişince içindeki kod coroutine olarak yeniden
-            // başlar; animateTo mevcut değerden yeni hedefe 600 ms'de kayar. Eskisi yarıda kalırsa iptal edilir.
-            val hidden = LocalAmountsHidden.current
-            val target = uiState.totalInKurus.toFloat()
-            val animatedTotal = remember { Animatable(0f) }
-            LaunchedEffect(target) {
-                animatedTotal.animateTo(target, tween(durationMillis = 600, easing = FastOutSlowInEasing))
-            }
-            // Gizliyken ya da animasyon bitince tam gerçek değer (Float büyük sayılarda kuruşu bozabilir);
-            // arada yuvarlanmış ara değer gösterilir.
-            val shownTotal = if (hidden || animatedTotal.value == target) {
-                uiState.totalInKurus
-            } else {
-                animatedTotal.value.roundToLong()
-            }
-            // Ekran okuyucu ara değeri değil gerçek toplamı okusun (gizliyken AmountText kendi açıklamasını ekler).
-            val realTotalText = formatAmount(uiState.totalInKurus)
-            AmountText(
-                amountInKurus = shownTotal,
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .padding(top = 2.dp, bottom = 6.dp)
-                    .then(if (hidden) Modifier else Modifier.semantics { contentDescription = realTotalText }),
-            )
-            // "Geçen ay" adı: bir ay geri gidip numarasını (1..12) dizide arıyoruz. stringArrayResource:
-            // strings_home.xml'deki 12 maddelik listeyi verir; Türkçede ek ay adına göre değiştiği için
-            // ("Ekim'e", "Kasım'a") hazır yazılı. [monthValue - 1]: 1. ay dizinin 0. elemanı.
-            val vsPreviousMonth = stringArrayResource(R.array.home_vs_previous_month)[
-                uiState.month.minusMonths(1).monthValue - 1,
-            ]
-            ChangeChip(
-                differenceInKurus = uiState.totalInKurus - uiState.previousTotalInKurus,
-                percent = changePercent(uiState.totalInKurus, uiState.previousTotalInKurus),
-                suffix = vsPreviousMonth,
-            )
-
-            if (progress == null) {
-                // Bütçe yok: çubuk yerine "Bütçe belirle" düğmesi.
-                TextButton(
-                    onClick = { showBudgetDialog = true },
-                    modifier = Modifier.padding(top = 4.dp),
-                ) {
-                    Text(stringResource(R.string.home_budget_set))
-                }
-            } else {
-                BudgetBar(
-                    progress = progress,
-                    budgetInKurus = uiState.budgetInKurus ?: 0L,
-                    onClick = { showBudgetDialog = true },
-                )
-            }
-        }
-    }
-
-    if (showBudgetDialog) {
-        BudgetDialog(
-            // Tutarlar gizliyken kutuyu mevcut bütçeyle doldurmuyoruz: yoksa göz düğmesi gizlemiş olsa da
-            // bütçe pencerede okunurdu.
-            initialText = if (progress != null && uiState.budgetInKurus != null && !uiState.amountsHidden) {
-                formatAmountForInput(uiState.budgetInKurus)
-            } else {
-                ""
-            },
-            hasBudget = progress != null,
-            onSave = { kurus ->
-                onSaveBudget(kurus)
-                showBudgetDialog = false
-            },
-            onDismiss = { showBudgetDialog = false },
-        )
-    }
-}
-
-// Bütçe çubuğu ve altındaki iki yazı. Bütün alan dokunulabilir (bütçe penceresini açar).
-@Composable
-private fun BudgetBar(progress: BudgetProgress, budgetInKurus: Long, onClick: () -> Unit) {
-    val up = MaterialTheme.extraColors.up
-    // Aşıldıysa çubuk tam dolu ve kırmızı (extraColors.up); değilse temanın ana rengi.
-    val barColor = if (progress.isOver) up else MaterialTheme.colorScheme.primary
-    // Çubuk doluluğu animasyonu: 0'dan başlar, LaunchedEffect hedef oran değişince animateTo ile 700 ms'de
-    // oraya kayar (ilk açılışta 0 -> değer). Sistem "animasyonları kaldır" ayarını Compose kendisi uygular.
-    val animatedFraction = remember { Animatable(0f) }
-    LaunchedEffect(progress.fraction) {
-        animatedFraction.animateTo(progress.fraction, tween(durationMillis = 700, easing = FastOutSlowInEasing))
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            // role = Button: ekran okuyucu bu alanı "düğme" diye tanıtsın.
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(top = 12.dp, bottom = 4.dp),
-    ) {
-        // Çubuk: dışta soluk zemin (track), içinde fraction kadar dolu renkli kutu.
-        // fillMaxWidth(fraction): genişliğin o oranını kaplar. clip: köşeleri yuvarlar, taşan kısmı keser.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(10.dp)
-                .clip(RoundedCornerShape(5.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(animatedFraction.value)
-                    .fillMaxHeight()
-                    .background(barColor),
-            )
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            // Bütçe cümleleri: tutarlar gizliyken ekran okuyucu "•••• ₺" yerine "Tutar gizli" okusun
-            // (hiddenAmountDescription + spokenAs, AmountText.kt). Gizli değilse görünen yazı okunur.
-            val summaryText =
-                stringResource(R.string.home_budget_summary, maskedAmount(budgetInKurus), progress.percentUsed)
-            Text(
-                text = summaryText,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.extraColors.text2,
-                modifier = Modifier.weight(1f).spokenAs(hiddenAmountDescription(summaryText)),
-            )
-            // Aşıldıysa sağ taraf "Z aştın" (kırmızı); değilse "Y kaldı". Kalan hiç eksi yazılmaz.
-            if (progress.isOver) {
-                val overText = stringResource(R.string.home_budget_over, maskedAmount(progress.overInKurus))
-                Text(
-                    text = overText,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = up,
-                    modifier = Modifier.spokenAs(hiddenAmountDescription(overText)),
-                )
-            } else {
-                val leftText = stringResource(R.string.home_budget_left, maskedAmount(progress.leftInKurus))
-                Text(
-                    text = leftText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.extraColors.text2,
-                    modifier = Modifier.spokenAs(hiddenAmountDescription(leftText)),
-                )
-            }
         }
     }
 }

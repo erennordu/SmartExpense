@@ -2,11 +2,10 @@
  * HomeSubscriptionsCard.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Ana sayfadaki "Abonelikler" kartını çizer (bütçe kartının hemen altında):
- *     - başlık satırı: "Abonelikler" + "Tümü ›" (Harcamalar sekmesinde Abonelikler görünümünü açar)
+ *   Ana sayfanın 2×2 ızgarasındaki "Abonelikler" kutusunu çizer (sağ alt):
+ *     - başlık: "🔁 Abonelikler"; kutuya dokununca Harcamalar sekmesinde Abonelikler görünümü açılır
  *     - özet: "Ayda ₺X · N abonelik" (taksiti biten abonelikler sayılmaz)
- *     - "Yaklaşan ödemeler": en yakın en fazla 3 ödeme; her satırda simge, ad,
- *       tutar ve altında etiket: Bugün / Yarın (kırmızı), 2-3 gün (sarı), daha uzaksa tarih (nötr)
+ *     - en yakın TEK ödeme: simge + ad, tutar ve etiket: Bugün / Yarın (kırmızı), 2-3 gün (sarı), uzaksa tarih
  *     - hiç aktif abonelik yoksa: davet yazısı + "Abonelik ekle" düğmesi
  *
  * Ne işe yarar:
@@ -16,22 +15,23 @@
  *
  * Kullandığı dosyalar:
  *   - data/subscriptions/UpcomingPayments.kt -> upcomingPayments: sıralı yaklaşan ödemeler
- *   - ui/subscriptions/SubscriptionsScreen.kt -> IconTile: liste ile aynı emoji kutusu
  *   - ui/components/AmountText.kt -> AmountText / maskedAmount: tutar gizliyken "••••"
  *   - res/values/strings_home_subscriptions.xml -> yazılar
  *
  * Bu dosyayı kullanan:
- *   - ui/home/HomeScreen.kt -> kartı TotalCard'ın altına koyar; "Tümü" ve "Abonelik ekle" tıklamalarını
+ *   - ui/home/HomeScreen.kt -> kutuyu ızgaraya koyar; kutuya dokunmayı ve "Abonelik ekle"yi
  *     HomeRoute'a / editör penceresine bağlar
  */
 package com.eren.smartexpense.ui.home
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -52,12 +52,12 @@ import com.eren.smartexpense.data.subscriptions.UpcomingPayment
 import com.eren.smartexpense.data.subscriptions.upcomingPayments
 import com.eren.smartexpense.ui.components.AmountText
 import com.eren.smartexpense.ui.components.maskedAmount
-import com.eren.smartexpense.ui.subscriptions.IconTile
 import com.eren.smartexpense.ui.theme.extraColors
 import com.eren.smartexpense.ui.util.formatDayMonth
 import java.time.LocalDate
 
 // subscriptions: bütün abonelikler (biten de olabilir; burada ayıklanır). today: "kaç gün kaldı" hesabı için.
+// onSeeAll: kutuya dokunulunca (Abonelikler görünümü). onAdd: boşken "Abonelik ekle".
 @Composable
 fun HomeSubscriptionsCard(
     subscriptions: List<Subscription>,
@@ -72,24 +72,24 @@ fun HomeSubscriptionsCard(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier.fillMaxWidth().testTag("home_subscriptions_card"),
+        // Boşken kutunun kendisi bir yere gitmez; "Abonelik ekle" düğmesi var.
+        modifier = modifier
+            .testTag("home_subscriptions_card")
+            .then(if (active.isNotEmpty()) Modifier.clickable(role = Role.Button, onClick = onSeeAll) else Modifier),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "🔁 " + stringResource(R.string.home_subs_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-                if (active.isNotEmpty()) {
-                    TextButton(onClick = onSeeAll) { Text(stringResource(R.string.home_subs_see_all)) }
-                }
-            }
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = "🔁 " + stringResource(R.string.home_subs_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
             if (active.isEmpty()) {
                 Text(
                     text = stringResource(R.string.home_subs_empty_message),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.extraColors.text2,
                 )
                 TextButton(onClick = onAdd, modifier = Modifier.testTag("home_subscriptions_add")) {
@@ -102,38 +102,32 @@ fun HomeSubscriptionsCard(
                         maskedAmount(active.sumOf { it.amountInKurus }),
                         active.size,
                     ),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.extraColors.text2,
                 )
-                Text(
-                    text = stringResource(R.string.home_subs_upcoming),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                // take(3): en yakın üç ödeme (liste zaten tarihe göre sıralı gelir).
-                upcomingPayments(subscriptions, today).take(3).forEach { UpcomingRow(it) }
+                // firstOrNull: en yakın tek ödeme (liste zaten tarihe göre sıralı gelir).
+                upcomingPayments(subscriptions, today).firstOrNull()?.let { NextPaymentRow(it) }
             }
         }
     }
 }
 
+// En yakın ödeme, dar kutuya sığsın diye iki satır: "simge ad" ve altında "tutar + etiket".
 @Composable
-private fun UpcomingRow(payment: UpcomingPayment) {
+private fun NextPaymentRow(payment: UpcomingPayment) {
     val sub = payment.subscription
-    Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 4.dp).testTag("home_upcoming_row"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        IconTile(emoji = sub.icon.emoji, size = 40)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(sub.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-        }
-        Column(horizontalAlignment = Alignment.End) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("home_upcoming_row")) {
+        Text(
+            text = sub.icon.emoji + " " + sub.name,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             AmountText(
                 amountInKurus = sub.amountInKurus,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
             )
             DueTag(payment)

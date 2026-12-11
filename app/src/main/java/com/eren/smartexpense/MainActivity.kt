@@ -671,6 +671,7 @@ class MainActivity : AppCompatActivity() {
                                     },
                                     // Ana sayfadaki Borçlarım kartı ("Tümü ›" / "Borç ekle") -> Borçlarım sayfası.
                                     onOpenDebts = { navController.navigate(Routes.DEBTS) },
+                                    onOpenIncome = { navController.navigate(Routes.INCOME) { launchSingleTop = true } },
                                 )
                             }
 

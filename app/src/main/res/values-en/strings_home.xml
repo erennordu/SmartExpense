@@ -13,25 +13,6 @@
     <string name="home_amounts_state_hidden">Amounts hidden</string>
     <string name="home_amounts_state_visible">Amounts visible</string>
 
-    <string name="home_hero_label">You spent this month</string>
-
-    <!-- January to December; picked in code by the previous month number. Similar arrays live in
-         strings_analysis.xml (analysis_month_in / analysis_month_from); kept separate because Turkish needs
-         a different case suffix in each ("Ekim'e" here, "Ekim'de" / "Ekim'den" there). -->
-    <string-array name="home_vs_previous_month">
-        <item>vs January</item>
-        <item>vs February</item>
-        <item>vs March</item>
-        <item>vs April</item>
-        <item>vs May</item>
-        <item>vs June</item>
-        <item>vs July</item>
-        <item>vs August</item>
-        <item>vs September</item>
-        <item>vs October</item>
-        <item>vs November</item>
-        <item>vs December</item>
-    </string-array>
 
     <string name="home_budget_summary">Budget %1$s · %2$d%% used</string>
     <string name="home_budget_left">%1$s left</string>

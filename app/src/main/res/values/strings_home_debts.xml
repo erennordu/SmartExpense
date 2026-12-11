@@ -5,9 +5,7 @@
 -->
 <resources>
     <string name="home_debts_title">Borçlarım</string>
-    <string name="home_debts_see_all">Tümü ›</string>
     <string name="home_debts_summary">Kalan borç %1$s · ayda %2$s</string>
-    <string name="home_debts_upcoming">Yaklaşan ödemeler</string>
     <string name="home_debts_empty_message">Taksitli alışveriş, kredi ve kart ekstrelerini ekle; yaklaşan ödemelerini ve kalan borcunu burada göreceksin.</string>
     <string name="home_debts_add">Borç ekle</string>
     <string name="home_debts_card_due">Ekstre son ödeme</string>

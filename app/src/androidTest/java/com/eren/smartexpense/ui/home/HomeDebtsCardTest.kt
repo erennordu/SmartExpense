@@ -66,13 +66,14 @@ class HomeDebtsCardTest {
     }
 
     @Test
-    fun homeDebtsCard_showsRemainingAndUpcoming() {
-        show(listOf(phone, loan, card))
+    fun homeDebtsCard_showsRemainingAndNearestPayment() {
+        show(listOf(phone, loan))
         // Kalan: 2000x9 + 3250x9 = 47.250; ayda: 5.250
         rule.onNodeWithText(string(R.string.home_debts_summary, formatAmount(4725000L), formatAmount(525000L)))
             .assertIsDisplayed()
-        rule.onNodeWithText("Telefon").assertIsDisplayed()
-        rule.onNodeWithText("Konut").assertIsDisplayed()
+        // Kutu yalnız en yakın TEK ödemeyi gösterir: Telefon (12'si); Konut (20'si) görünmez.
+        rule.onNodeWithText("Telefon", substring = true).assertIsDisplayed()
+        rule.onAllNodesWithText("Konut", substring = true).assertCountEquals(0)
         // Telefon: 12 taksitin 9'u kalmış -> 3 ödenmiş, bu ayki (12'si) henüz ödenmemiş: 4. taksit.
         rule.onNodeWithText(string(R.string.home_debts_installment_progress, 4, 12)).assertIsDisplayed()
     }

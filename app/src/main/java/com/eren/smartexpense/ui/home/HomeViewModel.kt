@@ -34,6 +34,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.eren.smartexpense.SmartExpenseApplication
 import com.eren.smartexpense.data.ExpenseRepository
+import com.eren.smartexpense.data.IncomeRepository
 import com.eren.smartexpense.data.SubscriptionRepository
 import com.eren.smartexpense.data.model.Subscription
 import com.eren.smartexpense.data.settings.SettingsRepository
@@ -52,6 +53,7 @@ class HomeViewModel(
     private val expenseRepository: ExpenseRepository,
     private val settingsRepository: SettingsRepository,
     private val subscriptionRepository: SubscriptionRepository,
+    private val incomeRepository: IncomeRepository,
 ) : ViewModel() {
 
     // Bugünün tarihi de bir akış: gece yarısı geçince ya da uygulama günler sonra öne gelince
@@ -62,13 +64,20 @@ class HomeViewModel(
     // combine: üç akışı birleştirir; HERHANGİ biri yeni değer gönderince hepsinin son değerleriyle bloğu
     // yeniden çalıştırır. Harcama eklenince, bütçe değişince ya da gün değişince ekran güncel kalır.
     // stateIn: akışı "her zaman bir şu anki değeri olan" StateFlow'a çevirir (collectAsStateWithLifecycle için).
+    // Gelirler ve düzenli gelirler önce kendi aralarında bir çifte (Pair) birleştirilir: combine'ın hazır hali en fazla
+    // 5 akış alır, toplam 6 akış var.
+    private val incomeData = combine(incomeRepository.incomes, incomeRepository.recurring) { incomes, recurring ->
+        incomes to recurring
+    }
+
     val uiState: StateFlow<HomeUiState> = combine(
         expenseRepository.expenses,
         settingsRepository.settings,
         today,
         subscriptionRepository.subscriptions,
-    ) { expenses, settings, todayDate, subscriptions ->
-        buildHomeUiState(expenses, settings, todayDate, subscriptions)
+        incomeData,
+    ) { expenses, settings, todayDate, subscriptions, (incomes, recurring) ->
+        buildHomeUiState(expenses, settings, todayDate, subscriptions, incomes, recurring)
     }.stateIn(
         // viewModelScope: ViewModel'e bağlı coroutine alanı. ViewModel silinince içindeki işler de durur.
         scope = viewModelScope,
@@ -113,6 +122,7 @@ class HomeViewModel(
                     expenseRepository = application.container.expenseRepository,
                     settingsRepository = application.container.settingsRepository,
                     subscriptionRepository = application.container.subscriptionRepository,
+                    incomeRepository = application.container.incomeRepository,
                 )
             }
         }

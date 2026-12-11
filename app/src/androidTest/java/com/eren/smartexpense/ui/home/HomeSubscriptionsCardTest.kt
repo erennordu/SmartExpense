@@ -69,20 +69,21 @@ class HomeSubscriptionsCardTest {
     }
 
     @Test
-    fun showsThreeNearestWithTags() {
+    fun showsOnlyNearestWithTag() {
         show(
             listOf(
                 sub("Gym", 13), // 3 gün sonra
                 sub("Netflix", 10), // bugün
                 sub("Spotify", 11), // yarın
-                sub("Cloud", 25), // uzak: ilk 3'e girmez
+                sub("Cloud", 25), // uzak
             ),
         )
-        rule.onAllNodesWithTag("home_upcoming_row").assertCountEquals(3)
+        // Kutu yalnız en yakın TEK ödemeyi gösterir: bugünkü Netflix.
+        rule.onAllNodesWithTag("home_upcoming_row", useUnmergedTree = true).assertCountEquals(1)
+        rule.onNodeWithText("Netflix", substring = true).assertIsDisplayed()
         rule.onNodeWithText(string(R.string.home_subs_tag_today)).assertIsDisplayed()
-        rule.onNodeWithText(string(R.string.home_subs_tag_tomorrow)).assertIsDisplayed()
-        rule.onNodeWithText(string(R.string.home_subs_tag_days, 3)).assertIsDisplayed()
-        rule.onAllNodesWithText("Cloud").assertCountEquals(0)
+        rule.onAllNodesWithText(string(R.string.home_subs_tag_tomorrow)).assertCountEquals(0)
+        rule.onAllNodesWithText("Spotify", substring = true).assertCountEquals(0)
     }
 
     @Test
