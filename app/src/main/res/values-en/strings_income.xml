@@ -47,4 +47,17 @@
         <item>Interest</item>
         <item>Refund</item>
     </string-array>
+
+    <!-- Income – Expenses page: the switch on top and the "Expenses" side (ui/income/IncomeScreen.kt) -->
+    <string name="income_expense_title">Income – Expenses</string>
+    <string name="income_tab_income">💰 Income</string>
+    <string name="income_tab_expense">🧾 Expenses</string>
+    <string name="expense_month_total_label">Total spent this month</string>
+    <string name="expense_share_of_income">%1$s of income · %2$s left</string>
+    <string name="expense_no_income_this_month">No income added this month yet</string>
+    <string name="expense_section_by_category">By category</string>
+    <string name="expense_section_this_month">This month\'s expenses</string>
+    <string name="expense_none_this_month">No expenses this month yet</string>
+    <string name="expense_all_expenses_link">All expenses ›</string>
+    <string name="expense_row_subtitle">%1$s · %2$s</string>
 </resources>

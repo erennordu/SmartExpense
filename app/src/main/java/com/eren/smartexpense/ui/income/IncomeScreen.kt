@@ -2,8 +2,12 @@
  * IncomeScreen.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Gelirlerim sayfasını çizer: üstte yeşil "Bu ay toplam gelir" kutusu, altında "Düzenli gelirler" ve
- *   "Bu ayki tek seferlik" bölümleri, sağ altta "Gelir ekle" düğmesi. Satıra dokununca düzenleme formu açılır.
+ *   Gelir – Gider sayfasını çizer. En üstte "Gelir | Gider" seçimi var:
+ *     - Gelir: yeşil "Bu ay toplam gelir" kutusu, "Düzenli gelirler" ve "Bu ayki tek seferlik" bölümleri,
+ *       sağ altta "Gelir ekle" düğmesi. Satıra dokununca düzenleme formu açılır.
+ *     - Gider: bu ayın özeti. Kırmızı "Bu ay toplam gider" kutusu (gelire oranı ve kalan), kategorilere göre
+ *       dağılım, bu ayın giderleri (dokununca harcama düzenleme formu) ve "Tüm harcamalar ›" bağlantısı.
+ *       Gider eklemek için ayrı düğme yok: bunu alt çubuğun ortasındaki tarama düğmesi yapıyor.
  *
  * Ne işe yarar:
  *   Sadece çizer ve olayları dışarı bildirir (onSave.../onDelete...); veriyi IncomeRoute verir.
@@ -62,6 +66,19 @@ import com.eren.smartexpense.ui.states.EmptyStateView
 import com.eren.smartexpense.ui.subscriptions.IconTile
 import com.eren.smartexpense.ui.theme.extraColors
 import com.eren.smartexpense.ui.util.formatDayMonth
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.ui.components.CategoryIcon
+import com.eren.smartexpense.ui.components.categoryColor
+import com.eren.smartexpense.ui.components.emoji
+import com.eren.smartexpense.ui.util.appLocale
+import java.text.NumberFormat
 
 // Açık form yok / yeni ya da düzenlenen düzenli gelir / yeni ya da düzenlenen tek seferlik gelir.
 // Saklanabilir (rememberSaveable) olsun diye düz sayı tutuyoruz.
@@ -81,20 +98,29 @@ fun IncomeScreen(
     onBack: () -> Unit,
     // "+ Ek ödeme" (düzenli gelir satırında): şablonun id'si, ad, tutar.
     onAddExtra: (recurringId: Long, name: String, amountInKurus: Long) -> Unit = { _, _, _ -> },
+    // Gider tarafı: satıra dokununca harcamanın düzenleme formu; "Tüm harcamalar ›" -> Harcamalar sekmesi.
+    onEditExpense: (Long) -> Unit = {},
+    onOpenExpenses: () -> Unit = {},
 ) {
     CompositionLocalProvider(LocalAmountsHidden provides amountsHidden) {
         var form by rememberSaveable { mutableStateOf(FORM_NONE) }
         var editingId by rememberSaveable { mutableLongStateOf(0L) }
         // Ek ödeme penceresi hangi düzenli gelir için açık (0 = kapalı).
         var extraForId by rememberSaveable { mutableLongStateOf(0L) }
+        // Üstteki seçim: false = Gelir (varsayılan, kart "Gelir – Gider" diye başlıyor), true = Gider.
+        var showExpenses by rememberSaveable { mutableStateOf(false) }
         val openAdd = {
             editingId = 0L
             form = FORM_NEW
         }
 
-        SubPageScaffold(title = stringResource(R.string.income_title), onBack = onBack) { padding ->
-            Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-                if (state != null) {
+        SubPageScaffold(title = stringResource(R.string.income_expense_title), onBack = onBack) { padding ->
+            Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            if (state != null) IncomeExpenseSwitch(showExpenses = showExpenses, onChange = { showExpenses = it })
+            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                if (state != null && showExpenses) {
+                    ExpenseSummary(state = state, onEditExpense = onEditExpense, onOpenExpenses = onOpenExpenses)
+                } else if (state != null) {
                     if (state.recurring.isEmpty() && state.oneTimeThisMonth.isEmpty() && state.monthTotalInKurus == 0L) {
                         EmptyStateView(
                             emoji = "💰",
@@ -153,6 +179,7 @@ fun IncomeScreen(
                     }
                 }
             }
+            } // Column
         }
 
         if (extraForId != 0L) {
@@ -258,5 +285,172 @@ private fun IncomeRow(name: String, detail: String, onExtra: (() -> Unit)? = nul
                 Text(stringResource(R.string.income_extra_add))
             }
         }
+    }
+}
+
+// "Gelir | Gider" iki seçenekli anahtar (Harcamalar sayfasındaki "Harcamalar | Abonelikler" ile aynı bileşen).
+@Composable
+private fun IncomeExpenseSwitch(showExpenses: Boolean, onChange: (Boolean) -> Unit) {
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        SegmentedButton(
+            selected = !showExpenses,
+            onClick = { onChange(false) },
+            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+            modifier = Modifier.testTag("income_tab_income"),
+        ) { Text(stringResource(R.string.income_tab_income)) }
+        SegmentedButton(
+            selected = showExpenses,
+            onClick = { onChange(true) },
+            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+            modifier = Modifier.testTag("income_tab_expense"),
+        ) { Text(stringResource(R.string.income_tab_expense)) }
+    }
+}
+
+// Yüzde biçimi: Türkçede "%0,6", İngilizcede "0.6%". En fazla bir ondalık.
+private fun formatPercent(fraction: Double): String =
+    NumberFormat.getPercentInstance(appLocale()).apply { maximumFractionDigits = 1 }.format(fraction)
+
+// "Gider" tarafı: bu ayın özeti. Veriyi IncomeUiState'in gider alanlarından alır (IncomeViewModel.kt hesaplar).
+@Composable
+private fun ExpenseSummary(state: IncomeUiState, onEditExpense: (Long) -> Unit, onOpenExpenses: () -> Unit) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().testTag("expense_summary"),
+        contentPadding = PaddingValues(bottom = 24.dp),
+    ) {
+        item(key = "expense_total") { ExpenseTotalCard(state) }
+        if (state.expenseByCategory.isNotEmpty()) {
+            item(key = "h_category") { SectionHeader(stringResource(R.string.expense_section_by_category)) }
+            items(state.expenseByCategory, key = { "c${it.category.name}" }) { total ->
+                CategoryShareRow(total = total, grandTotalInKurus = state.expenseTotalInKurus)
+            }
+        }
+        item(key = "h_expenses") { SectionHeader(stringResource(R.string.expense_section_this_month)) }
+        if (state.expensesThisMonth.isEmpty()) {
+            item(key = "no_expenses") {
+                Text(
+                    text = stringResource(R.string.expense_none_this_month),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.extraColors.text2,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+        }
+        items(state.expensesThisMonth, key = { "e${it.id}" }) { expense ->
+            ExpenseSummaryRow(expense = expense, onClick = { onEditExpense(expense.id) })
+        }
+        item(key = "all_link") {
+            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp), contentAlignment = Alignment.CenterEnd) {
+                TextButton(onClick = onOpenExpenses, modifier = Modifier.testTag("expense_all_link")) {
+                    Text(stringResource(R.string.expense_all_expenses_link))
+                }
+            }
+        }
+    }
+}
+
+// Üstteki kırmızı kutu: "Bu ay toplam gider ₺X" ve altında "Gelire oranı %Y · Kalan ₺Z".
+// Kırmızı: bu uygulamada "up" rengi harcamayı (paranın çıkışını) anlatır; gelir kutusu yeşildir.
+@Composable
+private fun ExpenseTotalCard(state: IncomeUiState) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.extraColors.upContainer),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = stringResource(R.string.expense_month_total_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.extraColors.up,
+            )
+            AmountText(
+                amountInKurus = state.expenseTotalInKurus,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.extraColors.up,
+                modifier = Modifier.testTag("expense_month_total"),
+            )
+            val share = state.expenseShareOfIncome
+            Text(
+                text = if (share != null) {
+                    stringResource(R.string.expense_share_of_income, formatPercent(share), maskedAmount(state.leftInKurus))
+                } else {
+                    stringResource(R.string.expense_no_income_this_month)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.extraColors.text2,
+                modifier = Modifier.testTag("expense_share"),
+            )
+        }
+    }
+}
+
+// Kategori satırı: "🛒 Market   ₺201,00 · %100" ve altında kategorinin renginde ince bir çubuk (payı kadar dolu).
+@Composable
+private fun CategoryShareRow(total: CategoryTotal, grandTotalInKurus: Long) {
+    val fraction = if (grandTotalInKurus > 0) total.amountInKurus.toFloat() / grandTotalInKurus else 0f
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .testTag("expense_category_row"),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = total.category.emoji() + " " + stringResource(total.category.labelRes),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            AmountText(amountInKurus = total.amountInKurus, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = " · " + formatPercent(fraction.toDouble()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.extraColors.text2,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                    .fillMaxHeight()
+                    .background(categoryColor(total.category)),
+            )
+        }
+    }
+}
+
+// Harcama satırı: kategori simgesi, mağaza, "Kategori · 8 Aralık", sağda tutar. Dokununca düzenleme formu açılır.
+@Composable
+private fun ExpenseSummaryRow(expense: Expense, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp)
+            .testTag("expense_row")
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        CategoryIcon(category = expense.category, size = 40.dp)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(expense.storeName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = stringResource(R.string.expense_row_subtitle, stringResource(expense.category.labelRes), formatDayMonth(expense.date)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.extraColors.text2,
+            )
+        }
+        AmountText(amountInKurus = expense.amountInKurus, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
     }
 }

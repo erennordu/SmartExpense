@@ -55,4 +55,19 @@
         <item>Faiz</item>
         <item>İade</item>
     </string-array>
+
+    <!-- Gelir – Gider sayfası: üstteki seçim ve "Gider" tarafı (ui/income/IncomeScreen.kt) -->
+    <string name="income_expense_title">Gelir – Gider</string>
+    <string name="income_tab_income">💰 Gelir</string>
+    <string name="income_tab_expense">🧾 Gider</string>
+    <string name="expense_month_total_label">Bu ay toplam gider</string>
+    <!-- %1$s: gelire oran (ör. %0,6), %2$s: kalan tutar (ör. ₺36.799,00) -->
+    <string name="expense_share_of_income">Gelire oranı %1$s · Kalan %2$s</string>
+    <string name="expense_no_income_this_month">Bu ay henüz gelir eklenmedi</string>
+    <string name="expense_section_by_category">Kategorilere göre</string>
+    <string name="expense_section_this_month">Bu ayki giderler</string>
+    <string name="expense_none_this_month">Bu ay henüz gider yok</string>
+    <string name="expense_all_expenses_link">Tüm harcamalar ›</string>
+    <!-- %1$s: kategori adı, %2$s: tarih (ör. "Market · 8 Aralık") -->
+    <string name="expense_row_subtitle">%1$s · %2$s</string>
 </resources>

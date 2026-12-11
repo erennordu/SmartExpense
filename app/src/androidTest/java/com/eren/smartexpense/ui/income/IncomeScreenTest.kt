@@ -10,7 +10,9 @@
  */
 package com.eren.smartexpense.ui.income
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -19,10 +21,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.eren.smartexpense.R
+import com.eren.smartexpense.data.model.Category
+import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.data.model.Income
 import com.eren.smartexpense.data.model.RecurringIncome
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
 import com.eren.smartexpense.ui.util.formatAmount
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDate
@@ -45,7 +50,12 @@ class IncomeScreenTest {
         monthTotalInKurus = 3_500_000,
     )
 
-    private fun show(state: IncomeUiState?, amountsHidden: Boolean = false) {
+    private fun show(
+        state: IncomeUiState?,
+        amountsHidden: Boolean = false,
+        onEditExpense: (Long) -> Unit = {},
+        onOpenExpenses: () -> Unit = {},
+    ) {
         composeRule.setContent {
             SmartExpenseTheme {
                 IncomeScreen(
@@ -56,6 +66,8 @@ class IncomeScreenTest {
                     onDeleteRecurring = {},
                     onDeleteOneTime = {},
                     onBack = {},
+                    onEditExpense = onEditExpense,
+                    onOpenExpenses = onOpenExpenses,
                 )
             }
         }
@@ -104,5 +116,61 @@ class IncomeScreenTest {
         composeRule.onNodeWithTag("income_month_total").assertTextContains(str(R.string.amount_hidden))
         composeRule.onNodeWithText(formatAmount(3_500_000), substring = true).assertDoesNotExist()
         composeRule.onNodeWithText(formatAmount(3_200_000), substring = true).assertDoesNotExist()
+    }
+
+    // ---------- Gelir | Gider seçimi ----------
+
+    // Gelir ₺35.000, gider ₺201 (Migros ₺125,50 + Kahve ₺75,50): ikisi de market.
+    private val withExpenses = buildIncomeUiState(
+        incomes = listOf(Income(id = 1, name = "Maaş", amountInKurus = 3_500_000, date = LocalDate.now())),
+        recurring = emptyList(),
+        today = LocalDate.now(),
+        expenses = listOf(
+            Expense(id = 10, storeName = "Migros", amountInKurus = 12_550, date = LocalDate.now(), category = Category.GROCERY),
+            Expense(id = 11, storeName = "Kahve", amountInKurus = 7_550, date = LocalDate.now(), category = Category.GROCERY),
+        ),
+    )
+
+    @Test
+    fun titleIsIncomeExpense_andIncomeSideIsDefault() {
+        show(withExpenses)
+        composeRule.onNodeWithText(str(R.string.income_expense_title)).assertIsDisplayed()
+        composeRule.onNodeWithTag("income_month_total").assertIsDisplayed()
+        composeRule.onNodeWithTag("income_add_fab").assertIsDisplayed()
+    }
+
+    @Test
+    fun expenseSide_showsTotalCategoriesAndRows_withoutAddButton() {
+        show(withExpenses)
+        composeRule.onNodeWithTag("income_tab_expense").performClick()
+        composeRule.onNodeWithTag("expense_month_total").assertTextContains(formatAmount(20_100))
+        composeRule.onAllNodesWithTag("expense_category_row").assertCountEquals(1)
+        composeRule.onAllNodesWithTag("expense_row").assertCountEquals(2)
+        composeRule.onNodeWithText("Migros").assertIsDisplayed()
+        // Gelir ekle düğmesi yalnızca Gelir tarafında.
+        composeRule.onNodeWithTag("income_add_fab").assertDoesNotExist()
+        // Geri Gelir'e geçince gelir kutusu ve düğme döner.
+        composeRule.onNodeWithTag("income_tab_income").performClick()
+        composeRule.onNodeWithTag("income_add_fab").assertIsDisplayed()
+    }
+
+    @Test
+    fun expenseRow_opensEdit_andAllLinkOpensExpenses() {
+        val edited = mutableListOf<Long>()
+        var opened = 0
+        show(withExpenses, onEditExpense = { edited += it }, onOpenExpenses = { opened++ })
+        composeRule.onNodeWithTag("income_tab_expense").performClick()
+        composeRule.onNodeWithText("Kahve").performClick()
+        composeRule.onNodeWithTag("expense_all_link").performClick()
+        assertEquals(listOf(11L), edited)
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun expenseSide_withoutIncome_saysNoIncome_andEmptyList() {
+        show(emptyState)
+        composeRule.onNodeWithTag("income_tab_expense").performClick()
+        composeRule.onNodeWithText(str(R.string.expense_no_income_this_month)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.expense_none_this_month)).assertIsDisplayed()
     }
 }

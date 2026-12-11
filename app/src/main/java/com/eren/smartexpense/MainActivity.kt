@@ -934,7 +934,17 @@ class MainActivity : AppCompatActivity() {
                                 enterTransition = { slideInHorizontally { it } },
                                 popExitTransition = { slideOutHorizontally { it } },
                             ) {
-                                IncomeRoute(onBack = { navController.popIfOn(Routes.INCOME) })
+                                IncomeRoute(
+                                    onBack = { navController.popIfOn(Routes.INCOME) },
+                                    // Gider tarafındaki satır: düzenleme formu bu sayfanın üstüne açılır, kaydedince buraya döner.
+                                    // (openEdit yalnızca sekmelerde çalışır; burası sekme değil, o yüzden doğrudan gidiyoruz.)
+                                    onEditExpense = { id ->
+                                        if (navController.currentDestination?.route == Routes.INCOME) {
+                                            navController.navigate(Routes.editExpense(id))
+                                        }
+                                    },
+                                    onOpenExpenses = { navController.navigateToTab(Routes.EXPENSES) },
+                                )
                             }
                             composable(
                                 Routes.ABOUT,

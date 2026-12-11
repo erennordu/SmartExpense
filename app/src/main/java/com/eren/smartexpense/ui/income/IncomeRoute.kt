@@ -23,7 +23,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.eren.smartexpense.ui.components.LocalAmountsHidden
 
 @Composable
-fun IncomeRoute(onBack: () -> Unit) {
+// onEditExpense: Gider tarafında bir harcamaya dokununca (düzenleme formu). onOpenExpenses: "Tüm harcamalar ›".
+fun IncomeRoute(onBack: () -> Unit, onEditExpense: (Long) -> Unit = {}, onOpenExpenses: () -> Unit = {}) {
     val viewModel: IncomeViewModel = viewModel(factory = IncomeViewModel.Factory)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     IncomeScreen(
@@ -35,5 +36,7 @@ fun IncomeRoute(onBack: () -> Unit) {
         onDeleteOneTime = viewModel::deleteOneTime,
         onBack = onBack,
         onAddExtra = viewModel::addExtra,
+        onEditExpense = onEditExpense,
+        onOpenExpenses = onOpenExpenses,
     )
 }
