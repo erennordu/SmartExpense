@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_income.xml: Gelirlerim sayfasının ve gelir formunun yazıları.
+    Kullanan dosyalar: ui/income/IncomeScreen.kt, IncomeEditorDialog.kt, ui/menu/AppMenuDrawer.kt (menu_income).
+    İngilizcesi: res/values-en/strings_income.xml
+-->
+<resources>
+    <string name="menu_income">Gelirlerim</string>
+    <string name="income_title">Gelirlerim</string>
+    <string name="income_add">Gelir ekle</string>
+    <string name="income_empty_title">Henüz gelir yok</string>
+    <string name="income_empty_message">Maaşını ve diğer gelirlerini ekle; ay sonunda cebinde ne kalacağını ana sayfada gör.</string>
+    <string name="income_month_total_label">Bu ay toplam gelir</string>
+    <string name="income_section_recurring">Düzenli gelirler</string>
+    <string name="income_section_one_time">Bu ayki tek seferlik</string>
+    <!-- %1$s = tutar, %2$d = ayın günü -->
+    <string name="income_row_recurring">%1$s · her ayın %2$d. günü</string>
+    <!-- %1$s = tutar, %2$s = tarih -->
+    <string name="income_row_one_time">%1$s · %2$s</string>
+    <string name="income_none_one_time">Bu ay tek seferlik gelir yok.</string>
+
+    <!-- Form -->
+    <string name="income_form_title_add">Gelir ekle</string>
+    <string name="income_form_title_edit">Geliri düzenle</string>
+    <string name="income_type_recurring">Her ay</string>
+    <string name="income_type_one_time">Tek seferlik</string>
+    <string name="income_field_name">Ad (ör. Maaş)</string>
+    <string name="income_field_amount">Tutar (₺)</string>
+    <string name="income_field_day">Ayın kaçında (1-31)</string>
+    <string name="income_field_date">Tarih</string>
+    <string name="income_error_name">Ad boş olamaz</string>
+    <string name="income_error_amount">0\'dan büyük bir tutar yaz</string>
+    <string name="income_error_day">1 ile 31 arasında bir gün yaz</string>
+    <!-- %1$d = gün, %2$s = tutar -->
+    <string name="income_summary_recurring">Her ayın %1$d. günü %2$s eklenecek</string>
+    <string name="income_save">Kaydet</string>
+    <string name="income_cancel">Vazgeç</string>
+    <string name="income_delete">Sil</string>
+    <string name="income_delete_confirm_title">Gelir silinsin mi?</string>
+    <string name="income_delete_confirm_message">Daha önce eklenmiş aylık gelirler silinmez.</string>
+    <string name="income_date_ok">Tamam</string>
+</resources>

@@ -58,6 +58,7 @@ import com.eren.smartexpense.R
 // Menünün satırları, yukarıdan aşağı sırasıyla. emoji: uygulamanın her yerindeki gibi simge yerine emoji.
 enum class AppMenuItem(val emoji: String, @param:StringRes val labelRes: Int) {
     DEBTS("💳", R.string.menu_debts),
+    INCOME("💰", R.string.menu_income),
     SETTINGS("⚙️", R.string.menu_settings),
     NOTIFICATIONS("🔔", R.string.menu_notifications),
     ABOUT("ℹ️", R.string.menu_about),

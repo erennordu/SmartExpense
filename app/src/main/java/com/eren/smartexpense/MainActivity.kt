@@ -108,6 +108,7 @@ import com.eren.smartexpense.ui.menu.AppMenuDrawer
 import com.eren.smartexpense.ui.about.LicensesScreen
 import com.eren.smartexpense.ui.about.AboutScreen
 import com.eren.smartexpense.ui.debts.DebtsRoute
+import com.eren.smartexpense.ui.income.IncomeRoute
 import com.eren.smartexpense.notifications.scheduleDailyReminders
 import com.eren.smartexpense.data.settings.AppSettings
 import com.eren.smartexpense.data.settings.AccentColor
@@ -229,6 +230,7 @@ private object Routes {
 
     // ☰ menüden açılan sayfalar (sağdan kayarak gelir, geri tuşuyla kapanır)
     const val DEBTS = "debts"                                 // Borçlarım (menünün ilk satırı)
+    const val INCOME = "income"                               // Gelirlerim (Borçlarım'ın altında)
     const val SETTINGS = "settings"                           // Ayarlar
     const val NOTIFICATION_SETTINGS = "notification_settings" // Bildirim ayarları
     const val ABOUT = "about"                                 // Hakkında
@@ -608,6 +610,7 @@ class MainActivity : AppCompatActivity() {
                         navController.navigate(
                             when (item) {
                                 AppMenuItem.DEBTS -> Routes.DEBTS
+                                AppMenuItem.INCOME -> Routes.INCOME
                                 AppMenuItem.SETTINGS -> Routes.SETTINGS
                                 AppMenuItem.NOTIFICATIONS -> Routes.NOTIFICATION_SETTINGS
                                 AppMenuItem.ABOUT -> Routes.ABOUT
@@ -892,6 +895,13 @@ class MainActivity : AppCompatActivity() {
                                 popExitTransition = { slideOutHorizontally { it } },
                             ) {
                                 DebtsRoute(onBack = { navController.popIfOn(Routes.DEBTS) })
+                            }
+                            composable(
+                                Routes.INCOME,
+                                enterTransition = { slideInHorizontally { it } },
+                                popExitTransition = { slideOutHorizontally { it } },
+                            ) {
+                                IncomeRoute(onBack = { navController.popIfOn(Routes.INCOME) })
                             }
                             composable(
                                 Routes.ABOUT,

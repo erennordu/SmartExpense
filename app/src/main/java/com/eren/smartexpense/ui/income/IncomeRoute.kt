@@ -1,0 +1,38 @@
+/*
+ * IncomeRoute.kt
+ * ------------------------------------------------------------
+ * Ne yapar:
+ *   Gelirlerim sayfasının "bağlantı" katmanı: IncomeViewModel'i oluşturur, durumunu dinler ve
+ *   IncomeScreen'e verir; ekrandaki olayları ViewModel'in fonksiyonlarına bağlar.
+ *
+ * Ne işe yarar:
+ *   IncomeScreen ViewModel'siz kalır, böylece testte sahte durumla çizilebilir (DebtsRoute ile aynı kalıp).
+ *
+ * Kullandığı dosyalar:
+ *   - ui/income/IncomeViewModel.kt, ui/income/IncomeScreen.kt, ui/components/AmountText.kt (LocalAmountsHidden)
+ *
+ * Bu dosyayı kullananlar:
+ *   - MainActivity.kt -> Routes.INCOME adresinde çizer
+ */
+package com.eren.smartexpense.ui.income
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.eren.smartexpense.ui.components.LocalAmountsHidden
+
+@Composable
+fun IncomeRoute(onBack: () -> Unit) {
+    val viewModel: IncomeViewModel = viewModel(factory = IncomeViewModel.Factory)
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    IncomeScreen(
+        state = state,
+        amountsHidden = LocalAmountsHidden.current,
+        onSaveRecurring = viewModel::saveRecurring,
+        onSaveOneTime = viewModel::saveOneTime,
+        onDeleteRecurring = viewModel::deleteRecurring,
+        onDeleteOneTime = viewModel::deleteOneTime,
+        onBack = onBack,
+    )
+}
