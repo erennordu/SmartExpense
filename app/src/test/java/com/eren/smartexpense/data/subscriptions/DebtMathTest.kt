@@ -89,6 +89,12 @@ class DebtMathTest {
         assertTrue(DebtFieldError.PAID in validatePurchase("TV", "1000,00", "12", "12", "15"))
     }
 
+    // Toplam, taksit sayısından küçükse (0,01 TL / 3) aylık taksit 0 kuruş olurdu: ₺0'lık harcamalar eklenmesin.
+    @Test
+    fun validatePurchase_monthlyWouldBeZero_isAmountError() {
+        assertTrue(DebtFieldError.AMOUNT in validatePurchase("TV", "0,01", "3", "0", "15"))
+    }
+
     @Test
     fun validateLoan_zeroAmount() {
         assertTrue(DebtFieldError.AMOUNT in validateLoan("Kredi", "0", "9", "15"))

@@ -79,8 +79,10 @@ fun validatePurchase(
 ): Set<DebtFieldError> {
     val errors = mutableSetOf<DebtFieldError>()
     if (name.isBlank()) errors += DebtFieldError.NAME
-    if (parseAmountToKurus(totalText) == null) errors += DebtFieldError.AMOUNT
+    val total = parseAmountToKurus(totalText)
     val count = parseInt(countText)
+    // Toplam yoksa ya da bölünce aylık taksit 0 kuruş çıkıyorsa (0,01 TL / 3) tutar hatalıdır.
+    if (total == null || (count != null && count > 0 && monthlyFromTotal(total, count) <= 0L)) errors += DebtFieldError.AMOUNT
     if (count == null || count !in 1..999) errors += DebtFieldError.INSTALLMENTS
     val paid = parseInt(paidText)
     // Taksit sayısı geçersizse "ödenen" için üst sınır bilinmez; yine de kendi başına negatif/boş olamaz.

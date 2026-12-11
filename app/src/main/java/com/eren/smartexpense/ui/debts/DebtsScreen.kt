@@ -154,7 +154,8 @@ fun DebtsScreen(
             )
             STAGE_FORM -> {
                 // Düzenlenen satır arada silindiyse (id var ama bulunamadı) formu kapat.
-                if (editingId != 0L && editing == null) {
+                // state null ise liste henüz yüklenmedi (ör. uygulama arka planda kapatılıp geri açıldı): formu kapatma.
+                if (editingId != 0L && editing == null && state != null) {
                     stage = STAGE_NONE
                 } else {
                     DebtEditorDialog(
@@ -215,11 +216,11 @@ private fun DebtRow(debt: Subscription, onClick: () -> Unit) {
         debt.isFinished -> stringResource(R.string.debts_row_finished)
         debt.kind == PaymentKind.CARD_STATEMENT -> stringResource(R.string.debts_row_card, debt.dayOfMonth)
         debt.kind == PaymentKind.INSTALLMENT_PURCHASE && debt.totalInstallments != null ->
-            // Ödenen taksit = toplam - kalan ("4/12").
+            // Sıradaki taksidin numarası = toplam - kalan + 1 (12'nin 9'u kaldıysa "4/12"); ana sayfa kartıyla aynı.
             stringResource(
                 R.string.debts_row_purchase,
                 amount,
-                debt.totalInstallments - remaining,
+                debt.totalInstallments - remaining + 1,
                 debt.totalInstallments,
                 debt.dayOfMonth,
             )
