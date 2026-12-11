@@ -90,7 +90,7 @@ class HomeSubscriptionsCardTest {
     fun emptyShowsInvitationAndAddButton() {
         var added = false
         show(emptyList(), onAdd = { added = true })
-        rule.onNodeWithText(string(R.string.home_subs_empty_message)).assertIsDisplayed()
+        rule.onNodeWithText(string(R.string.home_subs_add)).assertIsDisplayed()
         rule.onNodeWithTag("home_subscriptions_add").performClick()
         assertTrue(added)
     }

@@ -14,7 +14,6 @@
     <string name="home_amounts_state_visible">Amounts visible</string>
 
 
-    <string name="home_budget_summary">Budget %1$s · %2$d%% used</string>
     <string name="home_budget_left">%1$s left</string>
     <string name="home_budget_over">%1$s over</string>
     <string name="home_budget_set">Set a budget</string>
@@ -47,4 +46,13 @@
     <string name="home_empty_manual">✍️ Add manually</string>
     <string name="home_empty_footer">🔒 The receipt photo is sent only to be read.</string>
     <string name="home_empty_how_it_works">How does it work?</string>
+    <!-- Home rows: small label + expand/collapse arrow -->
+    <string name="home_row_top_label">Money</string>
+    <string name="home_row_bottom_label">Regular payments</string>
+    <string name="home_row_collapse_description">Collapse row</string>
+    <string name="home_row_expand_description">Expand row</string>
+    <!-- Yellow dot: urgent (budget exceeded / payment due today or tomorrow) -->
+    <string name="home_urgent_description">Needs attention</string>
+    <!-- Budget card: big percent. %%%1$d = "%20" -->
+    <string name="home_budget_percent">%%%1$d</string>
 </resources>

@@ -112,6 +112,15 @@ class HomeViewModel(
         }
     }
 
+    // Ok düğmeleri: satırın açık/kapalı durumunu DataStore'a yazar; uiState akışı yeni değerle kendiliğinden güncellenir.
+    fun setTopRowExpanded(expanded: Boolean) {
+        viewModelScope.launch { settingsRepository.setHomeTopRowExpanded(expanded) }
+    }
+
+    fun setBottomRowExpanded(expanded: Boolean) {
+        viewModelScope.launch { settingsRepository.setHomeBottomRowExpanded(expanded) }
+    }
+
     // companion object: sınıfa ait, nesne oluşturmadan ulaşılan kısım (HomeViewModel.Factory).
     companion object {
         // Factory: viewModel() fonksiyonuna "HomeViewModel'i ŞÖYLE oluştur" tarifini verir.

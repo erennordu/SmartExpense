@@ -26,4 +26,4 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 // val (const değil): Dp bir Kotlin "value class"; const val sadece sayı ve yazı gibi temel tiplerle olur.
-val FabContentBottomPadding: Dp = 88.dp
+val FabContentBottomPadding: Dp = 104.dp // 88 -> 104: son harcama satırının tutarı "Fiş tara" butonunun altında kalıyordu

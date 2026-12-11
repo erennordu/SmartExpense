@@ -2,7 +2,7 @@
  * HomeGridTest.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Ana sayfanın 2×2 kart düzenini cihazda dener: dört kart görünür, Gelir – Gider kartında eksi kalan
+ *   Ana sayfanın iki satırlı kart düzenini ve aç/kapa davranışını cihazda dener: dört kart görünür, Gelir – Gider kartında eksi kalan
  *   gösterilir, karta dokununca Gelirlerim açılır, büyük yazı tipinde kartlar alt alta dizilir.
  *
  * Kullandığı dosyalar:
@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import com.eren.smartexpense.data.model.Category
@@ -53,7 +54,13 @@ class HomeGridTest {
         hasAnyIncome = true,
     )
 
-    private fun show(uiState: HomeUiState, fontScale: Float? = null, onOpenIncome: () -> Unit = {}) {
+    private fun show(
+        uiState: HomeUiState,
+        fontScale: Float? = null,
+        onOpenIncome: () -> Unit = {},
+        onOpenDebts: () -> Unit = {},
+        onSetTopRowExpanded: (Boolean) -> Unit = {},
+    ) {
         rule.setContent {
             val base = LocalDensity.current
             val density = if (fontScale != null) Density(base.density, fontScale) else base
@@ -72,6 +79,8 @@ class HomeGridTest {
                         onToggleAmountsHidden = {},
                         onSaveBudget = {},
                         onOpenIncome = onOpenIncome,
+                        onOpenDebts = onOpenDebts,
+                        onSetTopRowExpanded = onSetTopRowExpanded,
                     )
                 }
             }
@@ -106,5 +115,75 @@ class HomeGridTest {
         val first = rule.onNodeWithTag("home_income_card").getUnclippedBoundsInRoot()
         val second = rule.onNodeWithTag("home_budget_card").getUnclippedBoundsInRoot()
         assertTrue("second.top=${second.top} first.bottom=${first.bottom}", second.top > first.bottom)
+    }
+
+    // --- aç / kapa ---
+
+    @Test
+    fun expanded_showsDetails_collapsed_hidesThem() {
+        show(state())
+        rule.onNodeWithTag("home_income_left", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithTag("home_budget_percent", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun collapsedTopRow_hidesDetails_butKeepsTitles() {
+        show(state().copy(topRowExpanded = false))
+        rule.onNodeWithTag("home_income_card").assertIsDisplayed()
+        rule.onNodeWithTag("home_budget_card").assertIsDisplayed()
+        rule.onNodeWithTag("home_income_left", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("home_budget_percent", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun collapsedBottomRow_hidesDebtsAndSubscriptionDetails() {
+        show(state().copy(bottomRowExpanded = false))
+        rule.onNodeWithTag("home_debts_add", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("home_subscriptions_add", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("home_debts_card").assertIsDisplayed()
+    }
+
+    @Test
+    fun collapsedCard_click_opensItsPage() {
+        var incomeOpened = false
+        var debtsOpened = false
+        show(
+            state().copy(topRowExpanded = false, bottomRowExpanded = false),
+            onOpenIncome = { incomeOpened = true },
+            onOpenDebts = { debtsOpened = true },
+        )
+        rule.onNodeWithTag("home_income_card").performClick()
+        rule.onNodeWithTag("home_debts_card").performClick()
+        assertTrue(incomeOpened)
+        assertTrue(debtsOpened)
+    }
+
+    @Test
+    fun collapsedBudgetCard_click_opensBudgetDialog() {
+        show(state().copy(topRowExpanded = false))
+        rule.onNodeWithTag("home_budget_card").performClick()
+        rule.onNodeWithText(rule.activity.getString(com.eren.smartexpense.R.string.home_budget_dialog_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun arrow_callsToggleWithOppositeState() {
+        var requested: Boolean? = null
+        show(state(), onSetTopRowExpanded = { requested = it })
+        rule.onNodeWithTag("home_top_row_toggle").performClick()
+        assertTrue(requested == false)
+    }
+
+    // --- sarı nokta ---
+
+    @Test
+    fun budgetExceeded_showsDot() {
+        show(state(total = 3_500_000).copy(topRowExpanded = false))
+        rule.onNodeWithTag("home_budget_card_urgent_dot", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun budgetWithinLimit_hasNoDot() {
+        show(state())
+        rule.onNodeWithTag("home_budget_card_urgent_dot", useUnmergedTree = true).assertDoesNotExist()
     }
 }

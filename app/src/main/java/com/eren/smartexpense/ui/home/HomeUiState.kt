@@ -71,6 +71,8 @@ data class HomeUiState(
     val endOfMonthEstimateInKurus: Long = 0,         // Ay sonu tahmini (eksi olabilir)
     val hasAnyIncome: Boolean = false,               // hiç gelir/düzenli gelir yoksa kart "Gelir ekle" der
     val monthlyIncomeInKurus: Long? = null,          // bütçe penceresindeki gelir ipucu; null = gelir yok (IncomeMath.kt)
+    val topRowExpanded: Boolean = true,              // üst satır (Gelir–Gider + Bütçe) açık mı (ayarlardan)
+    val bottomRowExpanded: Boolean = true,           // alt satır (Borçlarım + Abonelikler) açık mı (ayarlardan)
 )
 
 // Bütçe çubuğunun sayıları.
@@ -148,5 +150,7 @@ fun buildHomeUiState(
         ),
         hasAnyIncome = incomes.isNotEmpty() || recurringIncomes.isNotEmpty(),
         monthlyIncomeInKurus = monthlyIncomeForBudget(recurringIncomes, incomes, month),
+        topRowExpanded = settings.homeTopRowExpanded,
+        bottomRowExpanded = settings.homeBottomRowExpanded,
     )
 }

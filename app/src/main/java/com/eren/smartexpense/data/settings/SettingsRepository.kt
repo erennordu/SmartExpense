@@ -12,6 +12,7 @@
  *     remindersEnabled, reminderHour, reminderMinute, remindDaysBefore, remindOnDueDay
  *                          -> abonelik hatırlatmalarının ayarları (Bildirimler sayfası; hatırlatma işi okur)
  *     onboardingSeen       -> ilk açılış tanıtımı görüldü mü
+ *     homeTopRowExpanded, homeBottomRowExpanded -> ana sayfadaki iki satır açık mı (varsayılan açık)
  *   settings: bu değerlerin canlı akışı (Flow<AppSettings>); set... fonksiyonları tek tek değiştirir.
  *
  * Ne işe yarar:
@@ -68,6 +69,8 @@ data class AppSettings(
     val remindDaysBefore: Int = 3,                   // ödemeden kaç gün önce (1, 2, 3, 5, 7)
     val remindOnDueDay: Boolean = true,              // ödeme günü de hatırlatılsın mı
     val onboardingSeen: Boolean = false,             // ilk açılış tanıtımı görüldü mü
+    val homeTopRowExpanded: Boolean = true,          // ana sayfa üst satır (Gelir–Gider + Bütçe) açık mı
+    val homeBottomRowExpanded: Boolean = true,       // ana sayfa alt satır (Borçlarım + Abonelikler) açık mı
 )
 
 // preferencesDataStore(name = "settings"): telefonda "settings.preferences_pb" adlı dosyayı kullanan bir
@@ -96,6 +99,8 @@ class SettingsRepository(context: Context) {
         val REMIND_DAYS_BEFORE = intPreferencesKey("remind_days_before")
         val REMIND_ON_DUE_DAY = booleanPreferencesKey("remind_on_due_day")
         val ONBOARDING_SEEN = booleanPreferencesKey("onboarding_seen")
+        val HOME_TOP_ROW_EXPANDED = booleanPreferencesKey("home_top_row_expanded")
+        val HOME_BOTTOM_ROW_EXPANDED = booleanPreferencesKey("home_bottom_row_expanded")
     }
 
     // dataStore.data: dosyadaki bütün değerlerin canlı akışı. Bir değer değişince yeni Preferences gelir.
@@ -120,6 +125,8 @@ class SettingsRepository(context: Context) {
                 remindDaysBefore = prefs[Keys.REMIND_DAYS_BEFORE] ?: 3,
                 remindOnDueDay = prefs[Keys.REMIND_ON_DUE_DAY] ?: true,
                 onboardingSeen = prefs[Keys.ONBOARDING_SEEN] ?: false,
+                homeTopRowExpanded = prefs[Keys.HOME_TOP_ROW_EXPANDED] ?: true,
+                homeBottomRowExpanded = prefs[Keys.HOME_BOTTOM_ROW_EXPANDED] ?: true,
             )
         }
 
@@ -179,5 +186,14 @@ class SettingsRepository(context: Context) {
     // "Tanıtımı tekrar göster" için false da yazılabilir; bu yüzden parametre alıyor.
     suspend fun setOnboardingSeen(seen: Boolean) {
         dataStore.edit { prefs -> prefs[Keys.ONBOARDING_SEEN] = seen }
+    }
+
+    // Ana sayfadaki iki satırın açık/kapalı durumu (ok düğmesi); uygulama kapanınca da hatırlanır.
+    suspend fun setHomeTopRowExpanded(expanded: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.HOME_TOP_ROW_EXPANDED] = expanded }
+    }
+
+    suspend fun setHomeBottomRowExpanded(expanded: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.HOME_BOTTOM_ROW_EXPANDED] = expanded }
     }
 }

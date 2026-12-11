@@ -89,7 +89,7 @@ class HomeDebtsCardTest {
     fun homeDebtsCard_empty_showsAdd() {
         var opened = false
         show(emptyList(), onOpenDebts = { opened = true })
-        rule.onNodeWithText(string(R.string.home_debts_empty_message)).assertIsDisplayed()
+        rule.onNodeWithText(string(R.string.home_debts_add)).assertIsDisplayed()
         rule.onNodeWithTag("home_debts_add").performClick()
         assertTrue(opened)
     }

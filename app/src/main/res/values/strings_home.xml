@@ -25,7 +25,6 @@
     <string name="home_amounts_state_visible">Tutarlar görünür</string>
 
     <!-- Bütçe çubuğunun altı. %1$s = tutar (₺ dahil), %2$d = yüzde. "%%" tek bir % karakteri. -->
-    <string name="home_budget_summary">Bütçe %1$s · %%%2$d kullanıldı</string>
     <string name="home_budget_left">%1$s kaldı</string>
     <string name="home_budget_over">%1$s aştın</string>
     <string name="home_budget_set">Bütçe belirle</string>
@@ -63,4 +62,13 @@
     <string name="home_empty_manual">✍️ Elle ekle</string>
     <string name="home_empty_footer">🔒 Fiş fotoğrafı yalnızca okumak için gönderilir.</string>
     <string name="home_empty_how_it_works">Nasıl çalışır?</string>
+    <!-- Ana sayfa satırları: küçük etiket + aç/kapa oku -->
+    <string name="home_row_top_label">Para durumu</string>
+    <string name="home_row_bottom_label">Düzenli ödemeler</string>
+    <string name="home_row_collapse_description">Satırı kapat</string>
+    <string name="home_row_expand_description">Satırı aç</string>
+    <!-- Sarı nokta: kartın acil bir durumu var (bütçe aşıldı / ödeme bugün ya da yarın) -->
+    <string name="home_urgent_description">Dikkat gerekiyor</string>
+    <!-- Bütçe kartı: büyük yüzde. %%%1$d = "%20" -->
+    <string name="home_budget_percent">%%%1$d</string>
 </resources>

@@ -4,8 +4,9 @@
  * Ne yapar:
  *   HCI tasarımının ana sayfasını (ekran 1) ve bu ay hiç harcama yokken boş durumunu (ekran 7) çizer:
  *     - üst satır: ay çipi, göz düğmesi (tutarları gizle), ☰ menü (sağdan açılan menü)
- *     - 2×2 kutu ızgarası: Gelir – Gider, Bütçe, Borçlarım, Abonelikler (büyük yazı tipinde tek sütun)
- *     - "En çok değişenler": geçen aya göre en çok değişen en fazla 3 kategori
+ *     - iki satır: "Para durumu" (Gelir – Gider + Bütçe) ve "Düzenli ödemeler" (Borçlarım + Abonelikler);
+ *       her satırın sağında TEK ▾/▴ oku; satır açılıp kapanır, durum ayarlarda hatırlanır (büyük yazı tipinde tek sütun)
+ *     - "En çok değişenler": geçen aya göre en çok değişen en fazla 3 kategori (geçen ay harcama yoksa gizli)
  *     - "Son harcamalar": en yeni 3 harcama
  *     - bekleyen fiş varsa küçük bir kart
  *   Bütçe kutusuna dokunulunca bütçe penceresi (BudgetDialog) açılır; Gelir – Gider kutusu Gelirlerim'i açar.
@@ -19,7 +20,7 @@
  * İçindeki parçalar:
  *   - HomeScreen          -> sayfanın tamamı (dışarıdan çağrılan bu)
  *   - HomeTopRow          -> ay çipi + göz + ☰ menü
- *   - HomeGrid            -> dört kutuyu 2×2 (ya da büyük yazıda tek sütun) dizer; kutular HomeIncomeCard.kt,
+ *   - HomeGrid            -> iki satırı (başlık + iki kutu) dizer, büyük yazıda kutular alt alta; kutular HomeIncomeCard.kt,
  *                            HomeBudgetCard.kt, HomeDebtsCard.kt, HomeSubscriptionsCard.kt dosyalarında
  *   - BudgetDialog        -> bütçeyi yazma / kaldırma penceresi
  *   - SectionHeader       -> "En çok değişenler  Analiz ›" gibi başlık satırı
@@ -164,6 +165,9 @@ fun HomeScreen(
     onSaveSubscription: (Subscription) -> Unit = {},
     // Gelir – Gider kutusu: dokununca Gelirlerim sayfası.
     onOpenIncome: () -> Unit = {},
+    // Satır başlıklarındaki ok düğmeleri: yeni açık/kapalı durumu (HomeViewModel -> ayarlar).
+    onSetTopRowExpanded: (Boolean) -> Unit = {},
+    onSetBottomRowExpanded: (Boolean) -> Unit = {},
 ) {
     // Ana sayfadaki "Abonelik ekle" penceresi açık mı? (Kartın kendisi durumsuz; pencereyi ekran tutar.)
     var showSubscriptionDialog by rememberSaveable { mutableStateOf(false) }
@@ -218,10 +222,18 @@ fun HomeScreen(
             // boşluk olmasaydı en alttaki satır butonun altında kalırdı.
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // 2×2 ızgara: üstte Gelir – Gider + Bütçe, altta Borçlarım + Abonelikler (HomeGrid aşağıda).
+            // İki satır: üstte Gelir – Gider + Bütçe, altta Borçlarım + Abonelikler (HomeGrid aşağıda).
             HomeGrid(
-                first = { m -> HomeIncomeCard(uiState = uiState, onOpenIncome = onOpenIncome, modifier = m) },
-                second = { m -> HomeBudgetCard(uiState = uiState, onSaveBudget = onSaveBudget, modifier = m) },
+                topExpanded = uiState.topRowExpanded,
+                bottomExpanded = uiState.bottomRowExpanded,
+                onToggleTop = { onSetTopRowExpanded(!uiState.topRowExpanded) },
+                onToggleBottom = { onSetBottomRowExpanded(!uiState.bottomRowExpanded) },
+                first = { m ->
+                    HomeIncomeCard(uiState = uiState, onOpenIncome = onOpenIncome, modifier = m, expanded = uiState.topRowExpanded)
+                },
+                second = { m ->
+                    HomeBudgetCard(uiState = uiState, onSaveBudget = onSaveBudget, modifier = m, expanded = uiState.topRowExpanded)
+                },
                 third = { m ->
                     HomeDebtsCard(
                         debts = uiState.debts,
@@ -229,6 +241,7 @@ fun HomeScreen(
                         amountsHidden = uiState.amountsHidden,
                         onOpenDebts = onOpenDebts,
                         modifier = m,
+                        expanded = uiState.bottomRowExpanded,
                     )
                 },
                 fourth = { m ->
@@ -238,11 +251,13 @@ fun HomeScreen(
                         onSeeAll = onOpenSubscriptions,
                         onAdd = { showSubscriptionDialog = true },
                         modifier = m,
+                        expanded = uiState.bottomRowExpanded,
                     )
                 },
             )
 
-            if (uiState.topChanges.isNotEmpty()) {
+            // Geçen ay harcama yoksa yüzdeler anlamsız: bölüm hiç çizilmez (shouldShowTopChanges).
+            if (shouldShowTopChanges(uiState.topChanges, uiState.previousTotalInKurus)) {
                 SectionHeader(
                     title = stringResource(R.string.home_section_top_changes),
                     linkText = stringResource(R.string.home_link_analysis),
@@ -290,25 +305,40 @@ fun HomeScreen(
     }
 }
 
-// 2×2 kutu düzeni. Her satır Row(height(IntrinsicSize.Min)): satırın yüksekliği en uzun kutunun boyu olur,
-// kutular weight(1f).fillMaxHeight() ile eşit genişlik ve eşit yükseklik alır.
-// Büyük yazı tipinde (sistem yazı ölçeği >= 1.3) yan yana kutular sığmaz: dört kutu alt alta tek sütun dizilir.
+// İki satırlı düzen. Her satır: başlık (küçük etiket + ▾ oku) ve altında iki kutu. Kutular Row(height(IntrinsicSize.Min))
+// içinde weight(1f).fillMaxHeight() ile eşit genişlik ve yükseklik alır.
+// Büyük yazı tipinde (sistem yazı ölçeği >= 1.3) yan yana kutular sığmaz: her satırın kutuları alt alta dizilir.
 // first..fourth: kutuyu çizen fonksiyonlar; aldıkları Modifier boyutu söyler (yan yanayken weight, alt altayken tam genişlik).
 @Composable
 private fun HomeGrid(
+    topExpanded: Boolean,
+    bottomExpanded: Boolean,
+    onToggleTop: () -> Unit,
+    onToggleBottom: () -> Unit,
     first: @Composable (Modifier) -> Unit,
     second: @Composable (Modifier) -> Unit,
     third: @Composable (Modifier) -> Unit,
     fourth: @Composable (Modifier) -> Unit,
 ) {
     val singleColumn = LocalDensity.current.fontScale >= 1.3f
-    if (singleColumn) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(first, second, third, fourth).forEach { it(Modifier.fillMaxWidth()) }
-        }
-    } else {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(first to second, third to fourth).forEach { (left, right) ->
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        listOf(
+            Triple(Triple(R.string.home_row_top_label, topExpanded, onToggleTop), first, second),
+            Triple(Triple(R.string.home_row_bottom_label, bottomExpanded, onToggleBottom), third, fourth),
+        ).forEachIndexed { index, (header, left, right) ->
+            val (labelRes, expanded, onToggle) = header
+            HomeRowHeader(
+                label = stringResource(labelRes),
+                expanded = expanded,
+                onToggle = onToggle,
+                tag = if (index == 0) "home_top_row_toggle" else "home_bottom_row_toggle",
+            )
+            if (singleColumn) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    left(Modifier.fillMaxWidth())
+                    right(Modifier.fillMaxWidth())
+                }
+            } else {
                 Row(
                     modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

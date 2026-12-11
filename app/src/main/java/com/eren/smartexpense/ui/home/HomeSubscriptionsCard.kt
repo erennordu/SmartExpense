@@ -2,11 +2,12 @@
  * HomeSubscriptionsCard.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Ana sayfanın 2×2 ızgarasındaki "Abonelikler" kutusunu çizer (sağ alt):
+ *   Ana sayfanın alt satırındaki "Abonelikler" kutusunu çizer:
  *     - başlık: "🔁 Abonelikler"; kutuya dokununca Harcamalar sekmesinde Abonelikler görünümü açılır
  *     - özet: "Ayda ₺X · N abonelik" (taksiti biten abonelikler sayılmaz)
  *     - en yakın TEK ödeme: simge + ad, tutar ve etiket: Bugün / Yarın (kırmızı), 2-3 gün (sarı), uzaksa tarih
- *     - hiç aktif abonelik yoksa: davet yazısı + "Abonelik ekle" düğmesi
+ *     - hiç aktif abonelik yoksa: tek satır "🔁 Abonelik ekle +"
+ *     - bugün/yarın ödenecek abonelik varsa başlığın yanında sarı nokta • (hasUrgentPayment); kapalıyken yalnız başlık
  *
  * Ne işe yarar:
  *   Kullanıcı ana sayfadan çıkmadan yaklaşan ödemelerini görür. Kart "stateless" (durumsuz): ViewModel
@@ -14,17 +15,17 @@
  *   verilerle denenebilir. Hesabı (hangi ödeme ne zaman) upcomingPayments yapar, kart sadece çizer.
  *
  * Kullandığı dosyalar:
+ *   - ui/home/HomeCardParts.kt -> HomeCardShell; ui/home/HomeRules.kt -> hasUrgentPayment
  *   - data/subscriptions/UpcomingPayments.kt -> upcomingPayments: sıralı yaklaşan ödemeler
  *   - ui/components/AmountText.kt -> AmountText / maskedAmount: tutar gizliyken "••••"
  *   - res/values/strings_home_subscriptions.xml -> yazılar
  *
  * Bu dosyayı kullanan:
- *   - ui/home/HomeScreen.kt -> kutuyu ızgaraya koyar; kutuya dokunmayı ve "Abonelik ekle"yi
+ *   - ui/home/HomeScreen.kt -> kutuyu alt satıra koyar; kutuya dokunmayı ve "Abonelik ekle"yi
  *     HomeRoute'a / editör penceresine bağlar
  */
 package com.eren.smartexpense.ui.home
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
@@ -65,37 +66,28 @@ fun HomeSubscriptionsCard(
     onSeeAll: () -> Unit,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
+    expanded: Boolean = true,
 ) {
     // Taksiti bitenler ne toplama ne sayıya girer.
     val active = subscriptions.filterNot { it.isFinished }
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        // Boşken kutunun kendisi bir yere gitmez; "Abonelik ekle" düğmesi var.
-        modifier = modifier
-            .testTag("home_subscriptions_card")
-            .then(if (active.isNotEmpty()) Modifier.clickable(role = Role.Button, onClick = onSeeAll) else Modifier),
+    HomeCardShell(
+        tag = "home_subscriptions_card",
+        title = "🔁 " + stringResource(R.string.home_subs_title),
+        urgent = hasUrgentPayment(active, today),
+        expanded = expanded,
+        onCollapsedClick = onSeeAll,
+        modifier = modifier,
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = "🔁 " + stringResource(R.string.home_subs_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            if (active.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.home_subs_empty_message),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.extraColors.text2,
-                )
-                TextButton(onClick = onAdd, modifier = Modifier.testTag("home_subscriptions_add")) {
-                    Text(stringResource(R.string.home_subs_add))
-                }
-            } else {
+        if (active.isEmpty()) {
+            // Boşken tek satır: dokununca ekleme penceresi açılır.
+            TextButton(onClick = onAdd, modifier = Modifier.testTag("home_subscriptions_add")) {
+                Text(stringResource(R.string.home_subs_add))
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onSeeAll),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Text(
                     text = stringResource(
                         R.string.home_subs_summary,

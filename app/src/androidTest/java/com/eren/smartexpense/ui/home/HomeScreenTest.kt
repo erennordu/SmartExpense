@@ -172,7 +172,7 @@ class HomeScreenTest {
     fun toplam_ve_butce_yazilari_gorunur() {
         showHome(filledState())
         composeRule.onNodeWithText(formatAmount(15_300_00)).assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.home_budget_summary, formatAmount(18_000_00), 85)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.home_budget_percent, 85)).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.home_budget_left, formatAmount(2_700_00))).assertIsDisplayed()
     }
 
@@ -227,7 +227,7 @@ class HomeScreenTest {
     fun gizliyken_butce_penceresindeki_kutu_bos_acilir() {
         // Gizli + bütçe var: pencere bütçeyi kutuya yazmamalı (gizli tutar sızmasın).
         showHome(filledState(hidden = true), amountsHidden = true)
-        composeRule.onNodeWithText(text(R.string.home_budget_summary, text(R.string.amount_hidden), 85)).performClick()
+        composeRule.onNodeWithText(text(R.string.home_budget_percent, 85)).performClick()
         composeRule.onNodeWithText(text(R.string.home_budget_dialog_title)).assertIsDisplayed()
         composeRule.onNode(hasSetTextAction()).assert(
             SemanticsMatcher("alan bos") { it.config.getOrNull(SemanticsProperties.EditableText)?.text == "" },

@@ -2,12 +2,13 @@
  * HomeDebtsCard.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Ana sayfanın 2×2 ızgarasındaki "Borçlarım" kutusunu çizer (sol alt); kutuya dokununca Borçlarım sayfası açılır:
+ *   Ana sayfanın alt satırındaki "Borçlarım" kutusunu çizer; kutuya dokununca Borçlarım sayfası açılır:
  *     - özet: "Kalan borç ₺X · ayda ₺Y" (taksitli alışveriş + krediler; kart ekstresi tutarsızdır, toplama girmez)
  *     - en yakın TEK borç ödemesi: tür emojisi (🛍️ alışveriş, 🏦 kredi, 💳 kart) + ad, alt yazı ("4/12 taksit",
  *       "9 taksit kaldı" ya da "Ekstre son ödeme"), tutar (kart ekstresinde YOK) ve etiket: Bugün / Yarın
  *       (uyarı rengi), 2-3 gün (sarımsı), daha uzaksa tarih (nötr)
- *     - hiç aktif borç yoksa: davet yazısı + "Borç ekle" düğmesi (Borçlarım sayfasına gider)
+ *     - hiç aktif borç yoksa: tek satır "💳 Borç ekle +" (Borçlarım sayfasına gider)
+ *     - bugün/yarın ödenecek borç varsa başlığın yanında sarı nokta • (hasUrgentPayment); kapalıyken yalnız başlık
  *
  * Ne işe yarar:
  *   Kullanıcı ana sayfadan çıkmadan toplam borcunu ve yaklaşan ödemelerini görür. Kart "stateless" (durumsuz):
@@ -15,17 +16,17 @@
  *   verilerle denenebilir. Hesapları DebtMath ve upcomingPayments yapar, kart sadece çizer.
  *
  * Kullandığı dosyalar:
+ *   - ui/home/HomeCardParts.kt -> HomeCardShell; ui/home/HomeRules.kt -> hasUrgentPayment
  *   - data/subscriptions/DebtMath.kt -> remainingDebtInKurus, monthlyDebtInKurus
  *   - data/subscriptions/UpcomingPayments.kt -> upcomingPayments: sıralı yaklaşan ödemeler
  *   - ui/components/AmountText.kt -> AmountText / maskedAmount / LocalAmountsHidden: tutar gizliyken "••••"
  *   - res/values/strings_home_debts.xml -> yazılar
  *
  * Bu dosyayı kullanan:
- *   - ui/home/HomeScreen.kt -> kutuyu ızgaraya koyar; kutuya dokunmayı ve "Borç ekle"yi HomeRoute'taki onOpenDebts'e bağlar
+ *   - ui/home/HomeScreen.kt -> kutuyu alt satıra koyar; kutuya dokunmayı ve "Borç ekle"yi HomeRoute'taki onOpenDebts'e bağlar
  */
 package com.eren.smartexpense.ui.home
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
@@ -72,39 +73,30 @@ fun HomeDebtsCard(
     amountsHidden: Boolean,
     onOpenDebts: () -> Unit,
     modifier: Modifier = Modifier,
+    expanded: Boolean = true,
 ) {
     // Biten krediler ve taksitler ne toplama ne listeye girer.
     val active = debts.filterNot { it.isFinished }
     // CompositionLocalProvider: AmountText / maskedAmount "gizli mi?" bilgisini LocalAmountsHidden'dan okur.
-    // Kart kendisine verilen parametreyi dağıtır; böylece testte de, uygulamada da aynı değer geçerli olur.
     CompositionLocalProvider(LocalAmountsHidden provides amountsHidden) {
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = modifier
-                .testTag("home_debts_card")
-                .then(if (active.isNotEmpty()) Modifier.clickable(role = Role.Button, onClick = onOpenDebts) else Modifier),
+        HomeCardShell(
+            tag = "home_debts_card",
+            title = "💳 " + stringResource(R.string.home_debts_title),
+            urgent = hasUrgentPayment(active, today),
+            expanded = expanded,
+            onCollapsedClick = onOpenDebts,
+            modifier = modifier,
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = "💳 " + stringResource(R.string.home_debts_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                if (active.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.home_debts_empty_message),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.extraColors.text2,
-                    )
-                    TextButton(onClick = onOpenDebts, modifier = Modifier.testTag("home_debts_add")) {
-                        Text(stringResource(R.string.home_debts_add))
-                    }
-                } else {
+            if (active.isEmpty()) {
+                // Boşken tek satır: dokununca Borçlarım sayfası (orada ekleme var).
+                TextButton(onClick = onOpenDebts, modifier = Modifier.testTag("home_debts_add")) {
+                    Text(stringResource(R.string.home_debts_add))
+                }
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenDebts),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     val remaining = remainingDebtInKurus(active)
                     val monthly = monthlyDebtInKurus(active)
                     // Sadece kart ekstresi varsa toplanacak bir şey yok; "₺0 · ₺0" yazmayalım.

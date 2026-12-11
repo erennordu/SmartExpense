@@ -90,6 +90,8 @@ fun HomeRoute(
         onOpenSubscriptions = onOpenSubscriptions,
         onOpenDebts = onOpenDebts,
         onOpenIncome = onOpenIncome,
+        onSetTopRowExpanded = homeViewModel::setTopRowExpanded,
+        onSetBottomRowExpanded = homeViewModel::setBottomRowExpanded,
         onSaveSubscription = { subscription ->
             val wasEmpty = uiState.subscriptions.isEmpty()
             homeViewModel.addSubscription(subscription)
