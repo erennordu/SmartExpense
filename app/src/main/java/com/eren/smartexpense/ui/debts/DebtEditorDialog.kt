@@ -270,8 +270,9 @@ fun DebtEditorDialog(
                 if (summary != null) {
                     InfoBox(
                         text = summary,
-                        background = MaterialTheme.extraColors.upContainer,
-                        textColor = MaterialTheme.extraColors.up,
+                        // Yeşil özet: bu uygulamada "down" yeşildir (harcama azaldı = iyi), "up" kırmızıdır.
+                        background = MaterialTheme.extraColors.downContainer,
+                        textColor = MaterialTheme.extraColors.down,
                         tag = "debt_summary",
                     )
                 }
