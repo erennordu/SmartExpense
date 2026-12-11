@@ -116,6 +116,12 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInHorizontally
+import com.eren.smartexpense.ui.components.AddReceiptSheet
+import com.eren.smartexpense.ui.components.AppBottomBar
+import com.eren.smartexpense.ui.components.BottomBarTab
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -255,11 +261,22 @@ private object Routes {
 
 // Alt çubuğun 4 sekmesi. enum'un her sabiti bir sekme: adresi, ikonu (emoji, HCI tasarımındaki gibi) ve
 // adının string kaynağı. entries: enum'un bütün sabitleri sırasıyla (alt çubuk bu sırayla çizilir).
-private enum class Tab(val route: String, val emoji: String, @param:StringRes val labelRes: Int) {
+// shortLabelRes: alt çubukta görünen (kısa) ad; labelRes: TalkBack'in okuduğu tam ad. Çubuk dar: "Harcamalar" sığmıyor.
+private enum class Tab(
+    val route: String,
+    val emoji: String,
+    @param:StringRes val labelRes: Int,
+    @param:StringRes val shortLabelRes: Int = labelRes,
+) {
     HOME(Routes.HOME, "🏠", R.string.nav_home),
-    EXPENSES(Routes.EXPENSES, "🧾", R.string.nav_expenses),
+    EXPENSES(Routes.EXPENSES, "🧾", R.string.nav_expenses, R.string.nav_expenses_short),
     ANALYSIS(Routes.ANALYSIS, "📊", R.string.nav_analysis),
     ASK(Routes.ASK, "✨", R.string.nav_assistant),
+}
+
+// Alt çubuğa verilecek sekme listesi (AppBottomBar.kt'nin BottomBarTab biçiminde). Bir kez kurulur.
+private val BarTabs = Tab.entries.map {
+    BottomBarTab(route = it.route, emoji = it.emoji, labelRes = it.shortLabelRes, fullLabelRes = it.labelRes)
 }
 
 // Sekmeye geçiş. NavigationBar ile birlikte kullanılan standart kalıp:
@@ -268,6 +285,10 @@ private enum class Tab(val route: String, val emoji: String, @param:StringRes va
 //   launchSingleTop = true             -> zaten o sekmedeysek ikinci bir kopyasını açma
 //   restoreState = true                -> sekmeye geri dönülünce saklanan durumu geri getir
 // Sonuç: geri tuşu her sekmeden Ana sayfaya döner; Ana sayfada geri tuşu uygulamadan çıkar.
+// Sekmeler arası geçiş: yeni ekran 180 ms'de belirir, eskisi 180 ms'de solar (alt sayfalar sağdan kaymaya devam eder).
+private val TabFadeIn = fadeIn(tween(180))
+private val TabFadeOut = fadeOut(tween(180))
+
 private fun NavController.navigateToTab(route: String) {
     navigate(route) {
         popUpTo(Routes.HOME) { saveState = true }
@@ -638,17 +659,15 @@ class MainActivity : AppCompatActivity() {
                                 SnackbarHost(snackbarHostState)
                                 // Alt çubuk sadece 4 sekmede; formda ve kamera tanıtımında gizli (tam ekran iş).
                                 if (currentRoute in Routes.TABS) {
-                                    AppNavigationBar(
+                                    // Yüzen kapsül çubuk (AppBottomBar.kt). Ortadaki tarama düğmesi eski "Fiş tara"
+                                    // butonunun yerini aldı: aynı ekleme menüsünü açar, artık listenin üstüne binmez.
+                                    AppBottomBar(
+                                        tabs = BarTabs,
                                         currentRoute = currentRoute,
                                         onSelect = { route -> navController.navigateToTab(route) },
+                                        onScan = { showAddSheet = true },
                                     )
                                 }
-                            }
-                        },
-                        floatingActionButton = {
-                            // Ana sayfa boş durumdayken (ekran 7) buton gizli: ortadaki "İlk fişini tara" aynı işi yapar.
-                            if ((currentRoute == Routes.HOME && !homeShowsEmptyState) || currentRoute == Routes.EXPENSES) {
-                                ScanReceiptButton(onClick = { showAddSheet = true })
                             }
                         },
                     ) { innerPadding ->
@@ -665,7 +684,11 @@ class MainActivity : AppCompatActivity() {
                                 .consumeWindowInsets(innerPadding),
                         ) {
                             // ---------- Sekme 1: ana sayfa ----------
-                            composable(Routes.HOME) {
+                            composable(
+                                Routes.HOME,
+                                enterTransition = { TabFadeIn },
+                                exitTransition = { TabFadeOut },
+                            ) {
                                 HomeRoute(
                                     onOpenAnalysis = { navController.navigateToTab(Routes.ANALYSIS) },
                                     onOpenExpenses = { navController.navigateToTab(Routes.EXPENSES) },
@@ -687,7 +710,11 @@ class MainActivity : AppCompatActivity() {
                             }
 
                             // ---------- Sekme 2: harcamalar ----------
-                            composable(Routes.EXPENSES) {
+                            composable(
+                                Routes.EXPENSES,
+                                enterTransition = { TabFadeIn },
+                                exitTransition = { TabFadeOut },
+                            ) {
                                 ExpensesRoute(
                                     onEditExpense = openEdit,
                                     onScanReceipt = takePhoto,
@@ -697,10 +724,18 @@ class MainActivity : AppCompatActivity() {
                             }
 
                             // ---------- Sekme 3: analiz ----------
-                            composable(Routes.ANALYSIS) { AnalysisRoute() }
+                            composable(
+                                Routes.ANALYSIS,
+                                enterTransition = { TabFadeIn },
+                                exitTransition = { TabFadeOut },
+                            ) { AnalysisRoute() }
 
                             // ---------- Sekme 4: asistan ----------
-                            composable(Routes.ASK) { AskRoute(onEditExpense = openEdit, onEditDraft = openDraftForm) }
+                            composable(
+                                Routes.ASK,
+                                enterTransition = { TabFadeIn },
+                                exitTransition = { TabFadeOut },
+                            ) { AskRoute(onEditExpense = openEdit, onEditDraft = openDraftForm) }
 
                             // ---------- Kamera tanıtımı (bir kez) ----------
                             composable(Routes.CAMERA_INTRO) {
@@ -959,37 +994,12 @@ class MainActivity : AppCompatActivity() {
                         // ModalBottomSheet: ekranın altından kayarak açılan menü. Dışına dokunulunca
                         // ya da aşağı çekilince onDismissRequest çalışır. "Fiş tara" butonu açar.
                         if (showAddSheet) {
-                            ModalBottomSheet(onDismissRequest = { showAddSheet = false }) {
-                                // Seçeneklerden biri seçilince önce menüyü kapatıyoruz, sonra işi yapıyoruz.
-                                // containerColor saydam: ListItem kendi arka planını çizmesin, menünün rengi görünsün.
-                                ListItem(
-                                    headlineContent = { Text(stringResource(R.string.add_menu_camera)) },
-                                    leadingContent = { Icon(painterResource(R.drawable.ic_photo_camera), contentDescription = null) },
-                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                    modifier = Modifier.clickable {
-                                        showAddSheet = false
-                                        takePhoto() // tanıtım görülmediyse önce tanıtım
-                                    },
-                                )
-                                ListItem(
-                                    headlineContent = { Text(stringResource(R.string.add_menu_gallery)) },
-                                    leadingContent = { Icon(painterResource(R.drawable.ic_photo_library), contentDescription = null) },
-                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                    modifier = Modifier.clickable {
-                                        showAddSheet = false
-                                        openGallery()
-                                    },
-                                )
-                                ListItem(
-                                    headlineContent = { Text(stringResource(R.string.add_menu_manual)) },
-                                    leadingContent = { Icon(Icons.Default.Edit, contentDescription = null) },
-                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                    modifier = Modifier.clickable {
-                                        showAddSheet = false
-                                        openManualForm()
-                                    },
-                                )
-                            }
+                            AddReceiptSheet(
+                                onDismiss = { showAddSheet = false },
+                                onCamera = takePhoto, // tanıtım görülmediyse önce tanıtım
+                                onGallery = openGallery,
+                                onManual = openManualForm,
+                            )
                         }
                     }
                     } // AppMenuDrawer
@@ -999,50 +1009,3 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
-// Alt gezinme çubuğu (NavigationBar): Material 3'ün alt sekme çubuğu. Her NavigationBarItem bir sekme:
-// ikon + ad. selected = şu anki sekme mi (seçili olanın ikonunun arkasına renkli bir "hap" çizilir).
-// HCI tasarımı: zemin kart rengi (surface), üstünde ince bir çizgi; seçili sekmenin adı koyu ve kalın.
-@Composable
-private fun AppNavigationBar(currentRoute: String?, onSelect: (String) -> Unit) {
-    Column {
-        // Çubuğun üstündeki ince ayırıcı çizgi (mockup: border-top 1px --ol).
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-            // entries: Tab enum'unun bütün sekmeleri, yazıldıkları sırayla.
-            Tab.entries.forEach { tab ->
-                val selected = currentRoute == tab.route
-                NavigationBarItem(
-                    selected = selected,
-                    onClick = { onSelect(tab.route) },
-                    // Emoji süs: ekran okuyucu sadece sekmenin adını okusun (clearAndSetSemantics).
-                    icon = { Text(tab.emoji, fontSize = 18.sp, modifier = Modifier.clearAndSetSemantics { }) },
-                    label = {
-                        Text(
-                            text = stringResource(tab.labelRes),
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        )
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                    ),
-                )
-            }
-        }
-    }
-}
-
-// "📷 Fiş tara": yazılı, geniş yüzen buton (ExtendedFloatingActionButton). Sağ altta, başparmağın kolay
-// eriştiği yerde ve yazılı olduğu için ne yaptığı ilk bakışta anlaşılır (sadece ikonlu "+" yerine).
-@Composable
-private fun ScanReceiptButton(onClick: () -> Unit) {
-    ExtendedFloatingActionButton(
-        onClick = onClick,
-        icon = { Text("📷", modifier = Modifier.clearAndSetSemantics { }) },
-        text = { Text(stringResource(R.string.scan_fab), fontWeight = FontWeight.Bold) },
-        shape = RoundedCornerShape(16.dp),
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-    )
-}

@@ -10,7 +10,7 @@
  *   satırı ya da boş durumun son butonu FAB'ın altında kalır ve dokunulamaz. Eskiden Ana sayfa 88dp, Harcamalar
  *   96dp yazıyordu; aynı iş için iki farklı sayı kafa karıştırır. Şimdi hepsi bu sabiti kullanır: değiştirmek
  *   gerekirse tek yerden değişir.
- *   Hesap: FAB'ın yüksekliği 56dp + Scaffold'un FAB'ın altına bıraktığı 16dp + son satırla FAB arasında 16dp nefes.
+ *   Eski hesap (FAB yüzerken) 104dp idi; FAB kalkınca 24dp nefes payı yetiyor (aşağıdaki not).
  *
  * Kullandığı dosyalar:
  *   - Compose'un dp birimi (androidx.compose.ui.unit)
@@ -26,4 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 // val (const değil): Dp bir Kotlin "value class"; const val sadece sayı ve yazı gibi temel tiplerle olur.
-val FabContentBottomPadding: Dp = 104.dp // 88 -> 104: son harcama satırının tutarı "Fiş tara" butonunun altında kalıyordu
+// 104 -> 24: "Fiş tara" artık içeriğin üstünde yüzen bir buton değil, alt çubuğun (AppBottomBar) ortasındaki düğme.
+// Çubuk Scaffold'un bottomBar yuvasında olduğu için içerik zaten çubuğun (ve yükselen düğmenin) üstünde biter;
+// burada yalnızca son satırla çubuk arasına küçük bir nefes payı kalıyor.
+val FabContentBottomPadding: Dp = 24.dp

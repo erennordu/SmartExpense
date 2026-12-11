@@ -32,6 +32,7 @@
     <!-- Alt gezinme çubuğunun 4 sekmesi -->
     <string name="nav_home">Ana sayfa</string>
     <string name="nav_expenses">Harcamalar</string>
+    <string name="nav_expenses_short">Harcama</string>
     <string name="nav_analysis">Analiz</string>
     <string name="nav_assistant">Asistan</string>
 
