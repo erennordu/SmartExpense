@@ -29,7 +29,6 @@ package com.eren.smartexpense.ui.home
 
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -84,7 +83,7 @@ fun HomeDebtsCard(
             title = "💳 " + stringResource(R.string.home_debts_title),
             urgent = hasUrgentPayment(active, today),
             expanded = expanded,
-            onCollapsedClick = onOpenDebts,
+            onClick = onOpenDebts,
             modifier = modifier,
         ) {
             if (active.isEmpty()) {
@@ -94,7 +93,7 @@ fun HomeDebtsCard(
                 }
             } else {
                 Column(
-                    modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenDebts),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     val remaining = remainingDebtInKurus(active)

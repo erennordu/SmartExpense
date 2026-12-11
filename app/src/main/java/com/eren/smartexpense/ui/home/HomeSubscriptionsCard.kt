@@ -28,7 +28,6 @@ package com.eren.smartexpense.ui.home
 
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -75,7 +74,7 @@ fun HomeSubscriptionsCard(
         title = "🔁 " + stringResource(R.string.home_subs_title),
         urgent = hasUrgentPayment(active, today),
         expanded = expanded,
-        onCollapsedClick = onSeeAll,
+        onClick = onSeeAll,
         modifier = modifier,
     ) {
         if (active.isEmpty()) {
@@ -85,7 +84,7 @@ fun HomeSubscriptionsCard(
             }
         } else {
             Column(
-                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onSeeAll),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(

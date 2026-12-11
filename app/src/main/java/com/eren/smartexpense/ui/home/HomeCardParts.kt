@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -54,7 +55,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.eren.smartexpense.R
@@ -64,14 +65,14 @@ import com.eren.smartexpense.ui.theme.extraColors
 private fun <T> homeTween() = tween<T>(durationMillis = HOME_ROW_ANIMATION_MS, easing = FastOutSlowInEasing)
 
 // tag: kutunun test etiketi ("home_budget_card"). title: "🎯 Bütçe". urgent: sarı nokta çizilsin mi.
-// expanded: ayrıntılar görünsün mü. onCollapsedClick: kapalıyken kutuya dokunma. details: açıkken görünen içerik.
+// expanded: ayrıntılar görünsün mü. onClick: kutunun her yerine dokunma (açıkken de kapalıyken de kutunun sayfasını açar). details: açıkken görünen içerik.
 @Composable
 fun HomeCardShell(
     tag: String,
     title: String,
     urgent: Boolean,
     expanded: Boolean,
-    onCollapsedClick: () -> Unit,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     details: @Composable ColumnScope.() -> Unit,
 ) {
@@ -81,8 +82,8 @@ fun HomeCardShell(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier
             .testTag(tag)
-            // Kapalıyken bütün kutu tek bir düğme; açıkken kutunun kendi içindeki öğeler dokunuşu karşılar.
-            .then(if (!expanded) Modifier.clickable(role = Role.Button, onClick = onCollapsedClick) else Modifier),
+            // Bütün kutu tek bir düğme (açık ya da kapalı): başlığa dokunmak da sayfayı açar.
+            .clickable(role = Role.Button, onClick = onClick),
     ) {
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -118,7 +119,7 @@ fun HomeCardShell(
     }
 }
 
-// Satır başlığı: solda küçük etiket, sağda ▾ oku. Açıkken ok ▴ gibi görünür (180° dönmüş ▾).
+// Satır başlığı: solda belirgin etiket, ortada ince çizgi, sağda ▾ oku. Açıkken ok ▴ gibi görünür (180° dönmüş ▾).
 @Composable
 fun HomeRowHeader(label: String, expanded: Boolean, onToggle: () -> Unit, tag: String) {
     val rotation by animateFloatAsState(
@@ -135,18 +136,26 @@ fun HomeRowHeader(label: String, expanded: Boolean, onToggle: () -> Unit, tag: S
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.extraColors.text2,
-            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
         )
+        // İnce çizgi: etiketi oka bağlar, satırı bölüm başlığı gibi gösterir.
+        HorizontalDivider(
+            modifier = Modifier.weight(1f).padding(start = 10.dp),
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
+        // semantics (clearAndSetSemantics DEĞİL): dokunma eylemi (OnClick) kalsın ki TalkBack / Switch Access çalışsın.
         IconButton(
             onClick = onToggle,
-            modifier = Modifier.testTag(tag).clearAndSetSemantics {
-                contentDescription = description
-                role = Role.Button
-            },
+            modifier = Modifier.testTag(tag).semantics { contentDescription = description },
         ) {
-            Text("▾", color = MaterialTheme.extraColors.text2, modifier = Modifier.rotate(rotation))
+            // Ok yazısı sade bir süs; adını yukarıdaki contentDescription veriyor.
+            Text(
+                "▾",
+                color = MaterialTheme.extraColors.text2,
+                modifier = Modifier.rotate(rotation).clearAndSetSemantics { },
+            )
         }
     }
 }

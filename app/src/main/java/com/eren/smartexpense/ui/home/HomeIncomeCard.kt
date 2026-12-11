@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.clickable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -46,7 +44,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.eren.smartexpense.R
 import com.eren.smartexpense.ui.components.AmountText
+import com.eren.smartexpense.ui.components.hiddenAmountDescription
 import com.eren.smartexpense.ui.components.maskedAmount
+import com.eren.smartexpense.ui.components.spokenAs
 import com.eren.smartexpense.ui.theme.extraColors
 
 // expanded: ayrıntılar açık mı. Kapalıyken kutuya dokunmak da Gelirlerim'i açar (onOpenIncome).
@@ -62,12 +62,12 @@ fun HomeIncomeCard(
         title = "💰 " + stringResource(R.string.home_income_title),
         urgent = false, // Gelir – Gider kutusunun sarı noktası yok
         expanded = expanded,
-        onCollapsedClick = onOpenIncome,
+        onClick = onOpenIncome,
         modifier = modifier,
     ) {
         // Açıkken kutunun içi de dokunulabilir: Gelirlerim'e gider.
         Column(
-            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenIncome),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (uiState.hasAnyIncome) {
@@ -92,6 +92,8 @@ fun HomeIncomeCard(
                 val inText = maskedAmount(uiState.incomeInKurus)
                 val outText = maskedAmount(uiState.totalInKurus)
                 val green = MaterialTheme.extraColors.down
+                // Ekran okuyucu için düz cümle: gizliyken "Tutar gizli" der, noktaları okumaz.
+                val plainLine = "+$inText · −$outText"
                 Text(
                     text = buildAnnotatedString {
                         withStyle(SpanStyle(color = green)) { append("+" + inText) }
@@ -99,7 +101,7 @@ fun HomeIncomeCard(
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.extraColors.text2,
-                    modifier = Modifier.testTag("home_income_line"),
+                    modifier = Modifier.testTag("home_income_line").spokenAs(hiddenAmountDescription(plainLine)),
                 )
                 if (shouldShowEndOfMonth(uiState.leftInKurus, uiState.endOfMonthEstimateInKurus)) {
                     Text(

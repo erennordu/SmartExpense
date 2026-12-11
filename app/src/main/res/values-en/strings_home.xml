@@ -53,6 +53,6 @@
     <string name="home_row_expand_description">Expand row</string>
     <!-- Yellow dot: urgent (budget exceeded / payment due today or tomorrow) -->
     <string name="home_urgent_description">Needs attention</string>
-    <!-- Budget card: big percent. %%%1$d = "%20" -->
-    <string name="home_budget_percent">%%%1$d</string>
+    <!-- Budget card: big percent. %1$d%% = "85%" -->
+    <string name="home_budget_percent">%1$d%%</string>
 </resources>

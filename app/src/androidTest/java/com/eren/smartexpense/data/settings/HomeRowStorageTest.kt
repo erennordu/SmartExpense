@@ -39,4 +39,25 @@ class HomeRowStorageTest {
             repository.setHomeBottomRowExpanded(original.homeBottomRowExpanded)
         }
     }
+
+    // Atomik çevirme: iki ardışık toggle, ilkinin sonucunu görüp tersine çevirir (ikinci dokunuş kaybolmaz).
+    @Test
+    fun toggles_flipStoredValue_twiceReturnsToStart() = runBlocking {
+        val original = repository.settings.first()
+        try {
+            repository.setHomeTopRowExpanded(true)
+            repository.toggleHomeTopRowExpanded()
+            assertEquals(false, repository.settings.first().homeTopRowExpanded)
+            repository.toggleHomeTopRowExpanded()
+            assertEquals(true, repository.settings.first().homeTopRowExpanded)
+            repository.setHomeBottomRowExpanded(true)
+            repository.toggleHomeBottomRowExpanded()
+            repository.toggleHomeBottomRowExpanded()
+            repository.toggleHomeBottomRowExpanded()
+            assertEquals(false, repository.settings.first().homeBottomRowExpanded)
+        } finally {
+            repository.setHomeTopRowExpanded(original.homeTopRowExpanded)
+            repository.setHomeBottomRowExpanded(original.homeBottomRowExpanded)
+        }
+    }
 }

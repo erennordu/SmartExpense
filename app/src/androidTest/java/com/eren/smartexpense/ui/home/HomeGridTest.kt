@@ -13,6 +13,9 @@ package com.eren.smartexpense.ui.home
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -59,7 +62,7 @@ class HomeGridTest {
         fontScale: Float? = null,
         onOpenIncome: () -> Unit = {},
         onOpenDebts: () -> Unit = {},
-        onSetTopRowExpanded: (Boolean) -> Unit = {},
+        onToggleTopRow: () -> Unit = {},
     ) {
         rule.setContent {
             val base = LocalDensity.current
@@ -80,7 +83,7 @@ class HomeGridTest {
                         onSaveBudget = {},
                         onOpenIncome = onOpenIncome,
                         onOpenDebts = onOpenDebts,
-                        onSetTopRowExpanded = onSetTopRowExpanded,
+                        onToggleTopRow = onToggleTopRow,
                     )
                 }
             }
@@ -166,11 +169,22 @@ class HomeGridTest {
     }
 
     @Test
-    fun arrow_callsToggleWithOppositeState() {
-        var requested: Boolean? = null
-        show(state(), onSetTopRowExpanded = { requested = it })
-        rule.onNodeWithTag("home_top_row_toggle").performClick()
-        assertTrue(requested == false)
+    fun arrow_callsToggle_andKeepsOnClickAction() {
+        var toggled = 0
+        show(state(), onToggleTopRow = { toggled++ })
+        // TalkBack / Switch Access için ok düğmesinin OnClick eylemi olmalı (clearAndSetSemantics onu siliyordu).
+        rule.onNodeWithTag("home_top_row_toggle")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick))
+            .performClick()
+        assertTrue(toggled == 1)
+    }
+
+    @Test
+    fun expandedCard_titleClick_opensItsPage() {
+        var opened = false
+        show(state(), onOpenIncome = { opened = true })
+        rule.onNodeWithText("💰 " + rule.activity.getString(com.eren.smartexpense.R.string.home_income_title)).performClick()
+        assertTrue(opened)
     }
 
     // --- sarı nokta ---

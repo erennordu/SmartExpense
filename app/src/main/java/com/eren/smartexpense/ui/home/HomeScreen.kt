@@ -165,9 +165,9 @@ fun HomeScreen(
     onSaveSubscription: (Subscription) -> Unit = {},
     // Gelir – Gider kutusu: dokununca Gelirlerim sayfası.
     onOpenIncome: () -> Unit = {},
-    // Satır başlıklarındaki ok düğmeleri: yeni açık/kapalı durumu (HomeViewModel -> ayarlar).
-    onSetTopRowExpanded: (Boolean) -> Unit = {},
-    onSetBottomRowExpanded: (Boolean) -> Unit = {},
+    // Satır başlıklarındaki ok düğmeleri: durumu tersine çevir (HomeViewModel -> ayarlar, atomik).
+    onToggleTopRow: () -> Unit = {},
+    onToggleBottomRow: () -> Unit = {},
 ) {
     // Ana sayfadaki "Abonelik ekle" penceresi açık mı? (Kartın kendisi durumsuz; pencereyi ekran tutar.)
     var showSubscriptionDialog by rememberSaveable { mutableStateOf(false) }
@@ -226,8 +226,8 @@ fun HomeScreen(
             HomeGrid(
                 topExpanded = uiState.topRowExpanded,
                 bottomExpanded = uiState.bottomRowExpanded,
-                onToggleTop = { onSetTopRowExpanded(!uiState.topRowExpanded) },
-                onToggleBottom = { onSetBottomRowExpanded(!uiState.bottomRowExpanded) },
+                onToggleTop = onToggleTopRow,
+                onToggleBottom = onToggleBottomRow,
                 first = { m ->
                     HomeIncomeCard(uiState = uiState, onOpenIncome = onOpenIncome, modifier = m, expanded = uiState.topRowExpanded)
                 },

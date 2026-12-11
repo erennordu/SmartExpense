@@ -25,7 +25,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -48,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.eren.smartexpense.R
@@ -74,7 +72,7 @@ fun HomeBudgetCard(
         title = "🎯 " + stringResource(R.string.home_budget_title),
         urgent = isBudgetUrgent(uiState.totalInKurus, uiState.budgetInKurus),
         expanded = expanded,
-        onCollapsedClick = { showBudgetDialog = true },
+        onClick = { showBudgetDialog = true },
         modifier = modifier,
     ) {
         if (progress == null) {
@@ -82,7 +80,7 @@ fun HomeBudgetCard(
                 Text(stringResource(R.string.home_budget_set))
             }
         } else {
-            BudgetBar(progress = progress, onClick = { showBudgetDialog = true })
+            BudgetBar(progress = progress)
         }
     }
 
@@ -108,7 +106,7 @@ fun HomeBudgetCard(
 
 // Büyük yüzde, çubuk ve "kaldı / aştın" yazısı (dar kutuya sığsın diye alt alta). Bütün alan dokunulabilir.
 @Composable
-private fun BudgetBar(progress: BudgetProgress, onClick: () -> Unit) {
+private fun BudgetBar(progress: BudgetProgress) {
     val up = MaterialTheme.extraColors.up
     // Aşıldıysa çubuk tam dolu ve kırmızı; değilse temanın ana rengi.
     val barColor = if (progress.isOver) up else MaterialTheme.colorScheme.primary
@@ -121,7 +119,7 @@ private fun BudgetBar(progress: BudgetProgress, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(role = Role.Button, onClick = onClick),
+            ,
     ) {
         Text(
             text = stringResource(R.string.home_budget_percent, progress.percentUsed),

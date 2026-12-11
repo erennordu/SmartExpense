@@ -196,4 +196,14 @@ class SettingsRepository(context: Context) {
     suspend fun setHomeBottomRowExpanded(expanded: Boolean) {
         dataStore.edit { prefs -> prefs[Keys.HOME_BOTTOM_ROW_EXPANDED] = expanded }
     }
+
+    // Ok düğmesi: değeri DataStore'un KENDİ içinde okuyup tersine çevirir (edit bloğu tek tek, sırayla çalışır);
+    // iki hızlı dokunuş arasında eski değer okunup ikinci dokunuş kaybolmaz.
+    suspend fun toggleHomeTopRowExpanded() {
+        dataStore.edit { prefs -> prefs[Keys.HOME_TOP_ROW_EXPANDED] = !(prefs[Keys.HOME_TOP_ROW_EXPANDED] ?: true) }
+    }
+
+    suspend fun toggleHomeBottomRowExpanded() {
+        dataStore.edit { prefs -> prefs[Keys.HOME_BOTTOM_ROW_EXPANDED] = !(prefs[Keys.HOME_BOTTOM_ROW_EXPANDED] ?: true) }
+    }
 }
