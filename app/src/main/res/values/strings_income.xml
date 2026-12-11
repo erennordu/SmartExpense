@@ -39,4 +39,20 @@
     <string name="income_delete_confirm_title">Gelir silinsin mi?</string>
     <string name="income_delete_confirm_message">Geçmiş aylarda eklenmiş gelirler silinmez.</string>
     <string name="income_date_ok">Tamam</string>
+
+    <!-- Hazır ad düğmeleri (yeni gelirde; dokununca ad kutusu dolar, istenirse elle değiştirilir) -->
+    <string-array name="income_presets_recurring">
+        <item>Maaş</item>
+        <item>Kira geliri</item>
+        <item>Burs</item>
+        <item>Harçlık</item>
+        <item>Emekli maaşı</item>
+    </string-array>
+    <string-array name="income_presets_one_time">
+        <item>Prim</item>
+        <item>Hediye</item>
+        <item>Satış</item>
+        <item>Faiz</item>
+        <item>İade</item>
+    </string-array>
 </resources>

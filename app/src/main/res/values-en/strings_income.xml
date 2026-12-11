@@ -31,4 +31,20 @@
     <string name="income_delete_confirm_title">Delete this income?</string>
     <string name="income_delete_confirm_message">Income already added for past months is kept.</string>
     <string name="income_date_ok">OK</string>
+
+    <!-- Preset name buttons (new income only; tapping fills the name field, which stays editable) -->
+    <string-array name="income_presets_recurring">
+        <item>Salary</item>
+        <item>Rental income</item>
+        <item>Scholarship</item>
+        <item>Allowance</item>
+        <item>Pension</item>
+    </string-array>
+    <string-array name="income_presets_one_time">
+        <item>Bonus</item>
+        <item>Gift</item>
+        <item>Sale</item>
+        <item>Interest</item>
+        <item>Refund</item>
+    </string-array>
 </resources>

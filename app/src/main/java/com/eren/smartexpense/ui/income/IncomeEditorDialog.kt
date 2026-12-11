@@ -8,6 +8,8 @@
  *   Düzenlemede tür değiştirilemez; "Sil" düğmesi (onaylı) görünür.
  *
  * Ne işe yarar:
+ *   Yeni gelirde ad kutusunun üstünde hazır ad düğmeleri vardır (Maaş, Kira geliri... / Prim, Hediye...);
+ *   dokununca ad dolar, kullanıcı yine istediğini yazabilir. Listeler res/values/strings_income.xml'de.
  *   Doğrulama burada: ad boş olamaz, tutar > 0, gün 1–31. Geçersizken "Kaydet" kapalıdır.
  *
  * Kullandığı dosyalar:
@@ -23,6 +25,8 @@ package com.eren.smartexpense.ui.income
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -49,6 +53,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -68,7 +73,7 @@ import java.time.ZoneOffset
 private const val MILLIS_PER_DAY = 86_400_000L
 
 // initialRecurring / initialOneTime: ikisi de null = yeni gelir; biri doluysa o türde düzenleme.
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun IncomeEditorDialog(
     initialRecurring: RecurringIncome?,
@@ -167,6 +172,25 @@ fun IncomeEditorDialog(
                             label = { Text(stringResource(R.string.income_type_one_time)) },
                             modifier = Modifier.testTag("income_type_one_time"),
                         )
+                    }
+                }
+                // ---- Hazır adlar (sadece yeni gelirde): dokununca ad kutusu dolar, istenirse elle değiştirilir ----
+                if (!isEdit) {
+                    val presets = stringArrayResource(
+                        if (isRecurring) R.array.income_presets_recurring else R.array.income_presets_one_time,
+                    )
+                    // FlowRow: sığmayan düğmeleri alt satıra saran sıra.
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        presets.forEach { preset ->
+                            FilterChip(
+                                selected = name == preset,
+                                onClick = { name = preset },
+                                label = { Text(preset) },
+                            )
+                        }
                     }
                 }
                 IncomeTextField(
