@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.YearMonth
 
 // (private val ...): ViewModel verileri kendisi bulmuyor, iki depoyu dışarıdan alıyor.
 // viewModel() parametreli bir ViewModel'i kendisi oluşturamaz; bu yüzden aşağıda bir Factory var.
@@ -101,6 +102,22 @@ class HomeViewModel(
     // Ana sayfadaki "Abonelik ekle" penceresinden gelen yeni aboneliği kaydeder (Room id'yi kendisi verir).
     fun addSubscription(subscription: Subscription) {
         viewModelScope.launch { subscriptionRepository.add(subscription, LocalDate.now()) }
+    }
+
+    // --- "Maaşın yattı mı?" kartı: her istek depoya gider, kart durum akışından kendiliğinden güncellenir ---
+    // amountInKurus null = şablon tutarı ("Evet, yattı"), dolu = "Farklı tutar".
+    fun confirmIncome(recurringId: Long, month: YearMonth, amountInKurus: Long? = null) {
+        viewModelScope.launch { incomeRepository.confirm(recurringId, month, amountInKurus) }
+    }
+
+    // "Henüz değil": yarına kadar gizle.
+    fun snoozeIncome(recurringId: Long) {
+        viewModelScope.launch { incomeRepository.snooze(recurringId, LocalDate.now()) }
+    }
+
+    // "+ Prim / ek ödeme": ayrı satır, gelir günü tarihli.
+    fun addIncomeExtra(recurringId: Long, name: String, amountInKurus: Long, date: LocalDate) {
+        viewModelScope.launch { incomeRepository.addExtra(recurringId, name, amountInKurus, date) }
     }
 
     // Göz düğmesi: şu anki duruma bakıp tersini kaydeder. first(): akışın şu anki ilk değerini alır.

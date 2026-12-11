@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings_income_confirm.xml: ana sayfadaki "Maaşın yattı mı?" kartının ve ek ödeme / farklı tutar pencerelerinin yazıları.
+    Kullanan dosyalar: ui/home/HomeIncomeConfirmCard.kt, ui/income/IncomeConfirmDialogs.kt, ui/income/IncomeScreen.kt.
+    İngilizcesi: res/values-en/strings_income_confirm.xml
+-->
+<resources>
+    <!-- %1$s = adın "senin" biçimi (Maaşın, Kira gelirin) -->
+    <string name="income_confirm_question">%1$s yattı mı?</string>
+    <!-- Geçen ay için. %1$s = ay adı (Kasım), %2$s = küçük harfli ad biçimi (maaşın) -->
+    <string name="income_confirm_question_previous">%1$s %2$s yattı mı?</string>
+    <string name="income_confirm_yes">Evet, yattı</string>
+    <string name="income_confirm_other">Farklı tutar</string>
+    <string name="income_confirm_snooze">Henüz değil</string>
+    <string name="income_confirm_extra">+ Prim / ek ödeme ekle</string>
+    <!-- %1$d = kartta gösterilmeyen bekleyen gelir sayısı -->
+    <string name="income_confirm_more">+%1$d gelir daha bekliyor</string>
+
+    <string name="income_other_amount_title">Bu ay kaç yattı?</string>
+    <string name="income_other_amount_hint">Sadece bu ayın geliri bu tutarla kaydedilir; her ay gelen tutar değişmez.</string>
+    <string name="income_extra_title">Ek ödeme ekle</string>
+    <string name="income_extra_hint">Maaşın yanında gelen ayrı bir ödeme olarak eklenir; maaş sorusu kartta kalır.</string>
+    <string name="income_extra_add">+ Ek ödeme</string>
+
+    <string-array name="income_presets_extra">
+        <item>Prim</item>
+        <item>İkramiye</item>
+        <item>Mesai</item>
+        <item>Yol/yemek</item>
+    </string-array>
+</resources>

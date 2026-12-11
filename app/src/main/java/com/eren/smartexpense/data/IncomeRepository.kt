@@ -3,7 +3,7 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Gelirle ilgili her işin sözleşmesi (IncomeRepository arayüzü) ve onun Room ile çalışan hali
- *   (RoomIncomeRepository). addDue: günü gelmiş her düzenli geliri bu ayın geliri olarak bir kez ekler.
+ *   (RoomIncomeRepository). Düzenli gelir artık sessizce eklenmez: confirm (onayla), snooze (ertele), addExtra (ek ödeme).
  *
  * Ne işe yarar:
  *   Ekranlar (ViewModel'ler) veritabanını bilmeden sadece arayüzle konuşur; testte sahte depo verilebilir.
@@ -11,17 +11,15 @@
  *
  * Kullandığı dosyalar:
  *   - data/local/ExpenseDatabase.kt, data/local/IncomeDao.kt -> tablolar ve withTransaction
- *   - data/income/IncomeMath.kt                              -> isIncomeDue
  *   - data/subscriptions/SubscriptionCharging.kt             -> chargeDateIn
  *
  * Bu dosyayı kullananlar:
- *   - AppContainer.kt (incomeRepository), MainViewModel.kt (açılışta addDue, Tüm verileri sil),
- *     notifications/SubscriptionReminderWorker.kt (günlük addDue), ui/income/..., ui/home/HomeViewModel.kt
+ *   - AppContainer.kt (incomeRepository), MainViewModel.kt (Tüm verileri sil),
+ *     ui/income/..., ui/home/HomeViewModel.kt (onay kartı)
  */
 package com.eren.smartexpense.data
 
 import androidx.room.withTransaction
-import com.eren.smartexpense.data.income.isIncomeDue
 import com.eren.smartexpense.data.local.ExpenseDatabase
 import com.eren.smartexpense.data.model.Income
 import com.eren.smartexpense.data.model.RecurringIncome
@@ -41,19 +39,27 @@ interface IncomeRepository {
     suspend fun updateOneTime(i: Income)
     suspend fun deleteOneTime(i: Income)
 
-    // Şablonu ekler, sonra addDue(today): günü bu ay geçtiyse bu ayın geliri hemen eklenir.
+    // Şablonu ekler. Gelir SESSİZCE eklenmez: günü geldiyse ana sayfadaki "yattı mı?" kartı sorar.
+    // Geçen ay "cevaplandı" yazılır ki yeni şablon için geçen ay da sorulmasın.
     suspend fun addRecurring(r: RecurringIncome, today: LocalDate)
 
-    // Şablonun adını, tutarını ve gününü değiştirir. Bu ay zaten eklendiyse bu ayın gelir satırı da düzeltilir
-    // (yanlış yazılan maaş tutarı düzelsin); geçmiş aylar değişmez. Gün bu ay geçtiyse ve henüz eklenmediyse eklenir.
+    // Şablonun adını, tutarını ve gününü değiştirir. Bu ay zaten onaylandıysa bu ayın ASIL gelir satırı da düzeltilir
+    // (yanlış yazılan maaş tutarı düzelsin; ek ödemeye ve geçmiş aylara dokunulmaz).
     suspend fun updateRecurring(r: RecurringIncome, today: LocalDate)
 
-    // Şablonu siler. Geçmiş aylarda eklenmiş gelirler KALIR; bu ayın otomatik eklenmiş satırı silinir
-    // (o satır listede ayrıca görünmediği için başka türlü silinemezdi).
+    // Şablonu siler. Geçmiş aylarda eklenmiş gelirler ve ek ödemeler KALIR; bu ayın otomatik eklenmiş asıl satırı
+    // silinir (o satır listede ayrıca görünmediği için başka türlü silinemezdi).
     suspend fun deleteRecurring(r: RecurringIncome, today: LocalDate)
 
-    // Günü gelmiş, bu ay henüz eklenmemiş her düzenli gelir için bir gelir satırı ekler.
-    suspend fun addDue(today: LocalDate)
+    // "Evet, yattı": o ayın gelirini (şablon tutarı ya da yazılan farklı tutar) gelir gününe ekler ve ayı cevaplandı
+    // sayar. Tek işlem; aynı ay ikinci kez eklenmez.
+    suspend fun confirm(recurringId: Long, month: YearMonth, amountInKurus: Long? = null)
+
+    // "Henüz değil": kart yarına kadar gizlenir (snoozedUntil = bugün + 1).
+    suspend fun snooze(recurringId: Long, today: LocalDate)
+
+    // "+ Prim / ek ödeme": şablonla aynı recurringId'li, ayrı bir tek seferlik gelir satırı. Ana gelirin cevabını etkilemez.
+    suspend fun addExtra(recurringId: Long, name: String, amountInKurus: Long, date: LocalDate)
 
     // Ayarlar > Tüm verileri sil.
     suspend fun deleteAll()
@@ -73,25 +79,24 @@ class RoomIncomeRepository(private val database: ExpenseDatabase) : IncomeReposi
     override suspend fun updateOneTime(i: Income) = dao.updateIncome(i)
     override suspend fun deleteOneTime(i: Income) = dao.deleteIncome(i)
 
-    // Abonelikten farkı: gelir günü bu ay geçtiyse para zaten gelmiştir, o yüzden bu ay da eklenir.
     override suspend fun addRecurring(r: RecurringIncome, today: LocalDate) {
-        dao.insertRecurring(r.copy(lastAddedMonth = null))
-        addDue(today)
+        val previous = YearMonth.from(today).minusMonths(1).toString()
+        dao.insertRecurring(r.copy(lastAddedMonth = previous, snoozedUntil = null))
     }
 
-    // "Bu ay eklendi mi" bilgisi (lastAddedMonth) formdaki kopyadan DEĞİL veritabanındaki güncel satırdan alınır:
-    // form açıkken arka planda maaş eklenmiş olabilir; eski kopyayı yazarsak aynı ay ikinci kez eklenirdi.
+    // "Cevaplandı" (lastAddedMonth) ve erteleme bilgisi formdaki kopyadan DEĞİL veritabanındaki güncel satırdan alınır:
+    // form açıkken kart onaylanmış olabilir; eski kopyayı yazarsak aynı ay ikinci kez sorulurdu.
     override suspend fun updateRecurring(r: RecurringIncome, today: LocalDate) {
         val thisMonth = YearMonth.from(today).toString()
         database.withTransaction {
             val current = dao.getRecurringById(r.id) ?: return@withTransaction
-            dao.updateRecurring(r.copy(lastAddedMonth = current.lastAddedMonth))
+            dao.updateRecurring(r.copy(lastAddedMonth = current.lastAddedMonth, snoozedUntil = current.snoozedUntil))
             if (current.lastAddedMonth == thisMonth) {
                 dao.updateAddedInMonth(r.id, r.name, r.amountInKurus, thisMonth)
             }
         }
-        addDue(today)
     }
+
     override suspend fun deleteRecurring(r: RecurringIncome, today: LocalDate) {
         database.withTransaction {
             dao.deleteAddedInMonth(r.id, YearMonth.from(today).toString())
@@ -99,23 +104,37 @@ class RoomIncomeRepository(private val database: ExpenseDatabase) : IncomeReposi
         }
     }
 
-    // Tek işlem (transaction): okuma, gelirlerin eklenmesi ve "bu ay eklendi" işaretleri birlikte yazılır;
-    // yarıda kalırsa hiçbiri yazılmaz, aynı ay iki kez gelir eklenmez.
-    override suspend fun addDue(today: LocalDate) {
-        val thisMonth = YearMonth.from(today)
+    // Tek işlem (transaction): şablonu o anki haliyle oku, cevaplandıysa çık, değilse gelir satırını ve "cevaplandı"
+    // işaretini birlikte yaz; yarıda kalırsa hiçbiri yazılmaz, çift dokunuşta iki satır oluşmaz.
+    override suspend fun confirm(recurringId: Long, month: YearMonth, amountInKurus: Long?) {
         database.withTransaction {
-            for (r in dao.getRecurringOnce()) {
-                if (!isIncomeDue(r, today)) continue
-                dao.insertIncome(
-                    Income(
-                        name = r.name,
-                        amountInKurus = r.amountInKurus,
-                        date = chargeDateIn(thisMonth, r.dayOfMonth),
-                        recurringId = r.id,
-                    ),
-                )
-                dao.updateRecurring(r.copy(lastAddedMonth = thisMonth.toString()))
-            }
+            val r = dao.getRecurringById(recurringId) ?: return@withTransaction
+            if (r.lastAddedMonth != null && r.lastAddedMonth >= month.toString()) return@withTransaction
+            dao.insertIncome(
+                Income(
+                    name = r.name,
+                    amountInKurus = amountInKurus ?: r.amountInKurus,
+                    date = chargeDateIn(month, r.dayOfMonth),
+                    recurringId = r.id,
+                ),
+            )
+            dao.updateRecurring(r.copy(lastAddedMonth = month.toString()))
+        }
+    }
+
+    override suspend fun snooze(recurringId: Long, today: LocalDate) {
+        database.withTransaction {
+            val r = dao.getRecurringById(recurringId) ?: return@withTransaction
+            dao.updateRecurring(r.copy(snoozedUntil = today.plusDays(1)))
+        }
+    }
+
+    override suspend fun addExtra(recurringId: Long, name: String, amountInKurus: Long, date: LocalDate) {
+        database.withTransaction {
+            if (dao.getRecurringById(recurringId) == null) return@withTransaction
+            dao.insertIncome(
+                Income(name = name, amountInKurus = amountInKurus, date = date, recurringId = recurringId, isExtra = true),
+            )
         }
     }
 

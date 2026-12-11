@@ -51,7 +51,8 @@ fun buildIncomeUiState(incomes: List<Income>, recurring: List<RecurringIncome>, 
     val month = YearMonth.from(today)
     return IncomeUiState(
         recurring = recurring,
-        oneTimeThisMonth = incomes.filter { it.recurringId == null && YearMonth.from(it.date) == month },
+        // Ek ödemeler (prim, mesai...) de burada görünür: kendi başlarına düzenlenip silinebilsin.
+        oneTimeThisMonth = incomes.filter { (it.recurringId == null || it.isExtra) && YearMonth.from(it.date) == month },
         monthTotalInKurus = incomeInMonth(incomes, month),
     )
 }
@@ -70,6 +71,11 @@ class IncomeViewModel(private val repository: IncomeRepository) : ViewModel() {
         viewModelScope.launch {
             if (r.id == 0L) repository.addRecurring(r, LocalDate.now()) else repository.updateRecurring(r, LocalDate.now())
         }
+    }
+
+    // "+ Ek ödeme" (Gelirlerim satırı): bugünün tarihiyle ayrı bir gelir satırı ekler.
+    fun addExtra(recurringId: Long, name: String, amountInKurus: Long) {
+        viewModelScope.launch { repository.addExtra(recurringId, name, amountInKurus, LocalDate.now()) }
     }
 
     fun saveOneTime(i: Income) {

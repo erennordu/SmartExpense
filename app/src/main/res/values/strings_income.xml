@@ -32,7 +32,7 @@
     <string name="income_error_amount">0\'dan büyük bir tutar yaz</string>
     <string name="income_error_day">1 ile 31 arasında bir gün yaz</string>
     <!-- %1$d = gün, %2$s = tutar -->
-    <string name="income_summary_recurring">Her ayın %1$d. günü %2$s eklenecek</string>
+    <string name="income_summary_recurring">Her ayın %1$d. günü %2$s yattı mı diye soracağız</string>
     <string name="income_save">Kaydet</string>
     <string name="income_cancel">Vazgeç</string>
     <string name="income_delete">Sil</string>

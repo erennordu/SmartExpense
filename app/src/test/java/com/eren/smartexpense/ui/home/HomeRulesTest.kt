@@ -81,4 +81,17 @@ class HomeRulesTest {
         assertEquals(false, closed.topRowExpanded)
         assertEquals(false, closed.bottomRowExpanded)
     }
+
+    @Test
+    fun turkishYourForm_followsVowelHarmony() {
+        assertEquals("Maaşın", turkishYourForm("Maaş"))
+        assertEquals("Kira gelirin", turkishYourForm("Kira geliri"))
+        assertEquals("Bursun", turkishYourForm("Burs"))
+        assertEquals("Primin", turkishYourForm("Prim"))
+        assertEquals("Harçlığın", turkishYourForm("Harçlık"))
+        assertEquals("Emekli maaşın", turkishYourForm("Emekli maaşı"))
+        assertEquals("Kiran", turkishYourForm("Kira"))
+        assertEquals("Ek işin", turkishYourForm("Ek iş"))
+        assertEquals("", turkishYourForm("  "))
+    }
 }

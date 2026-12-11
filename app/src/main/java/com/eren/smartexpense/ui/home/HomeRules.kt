@@ -42,3 +42,24 @@ fun shouldShowEndOfMonth(leftInKurus: Long, estimateInKurus: Long): Boolean = le
 // Karşılaştıracak geçen ay yoksa yüzdeler anlamsız olur.
 fun shouldShowTopChanges(topChanges: List<CategoryTotal>, previousTotalInKurus: Long): Boolean =
     topChanges.isNotEmpty() && previousTotalInKurus > 0L
+
+// Türkçede "senin" eki: Maaş -> Maaşın, Kira geliri -> Kira gelirin, Burs -> Bursun, Harçlık -> Harçlığın.
+// Kural: ad ünlüyle bitiyorsa sadece "n"; ünsüzle bitiyorsa son ünlüye göre ı/i/u/ü + "n" (büyük ünlü uyumu).
+// Birden çok heceli ve "k" ile biten sözcüklerde k -> ğ yumuşar. Ünlüsüz ya da ünlü tanınmayan adlarda ad olduğu gibi kalır.
+fun turkishYourForm(name: String): String {
+    val trimmed = name.trim()
+    if (trimmed.isEmpty()) return trimmed
+    val vowels = "aeıioöuü"
+    val lower = trimmed.lowercase(java.util.Locale.forLanguageTag("tr-TR"))
+    val lastVowel = lower.lastOrNull { it in vowels } ?: return trimmed
+    if (lower.last() in vowels) return trimmed + "n"
+    val suffixVowel = when (lastVowel) {
+        'a', 'ı' -> 'ı'
+        'e', 'i' -> 'i'
+        'o', 'u' -> 'u'
+        else -> 'ü'
+    }
+    val softened = lower.last() == 'k' && lower.count { it in vowels } > 1
+    val stem = if (softened) trimmed.dropLast(1) + "ğ" else trimmed
+    return stem + suffixVowel + "n"
+}

@@ -24,7 +24,7 @@
     <string name="income_error_name">Name cannot be empty</string>
     <string name="income_error_amount">Enter an amount above 0</string>
     <string name="income_error_day">Enter a day from 1 to 31</string>
-    <string name="income_summary_recurring">%2$s will be added on day %1$d of each month</string>
+    <string name="income_summary_recurring">On day %1$d of each month we will ask if %2$s arrived</string>
     <string name="income_save">Save</string>
     <string name="income_cancel">Cancel</string>
     <string name="income_delete">Delete</string>

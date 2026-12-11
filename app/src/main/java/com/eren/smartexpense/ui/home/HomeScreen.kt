@@ -108,6 +108,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 // Bizim dosyalarımız
 import com.eren.smartexpense.R
+import com.eren.smartexpense.data.income.PendingIncome
 import com.eren.smartexpense.data.income.suggestedBudgetInKurus
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
@@ -168,6 +169,10 @@ fun HomeScreen(
     // Satır başlıklarındaki ok düğmeleri: durumu tersine çevir (HomeViewModel -> ayarlar, atomik).
     onToggleTopRow: () -> Unit = {},
     onToggleBottomRow: () -> Unit = {},
+    // "Maaşın yattı mı?" kartı: Evet, yattı (tutar null) / Farklı tutar (yazılan tutar), Henüz değil, ek ödeme (ad, tutar).
+    onConfirmIncome: (PendingIncome, Long?) -> Unit = { _, _ -> },
+    onSnoozeIncome: (PendingIncome) -> Unit = {},
+    onAddIncomeExtra: (PendingIncome, String, Long) -> Unit = { _, _, _ -> },
 ) {
     // Ana sayfadaki "Abonelik ekle" penceresi açık mı? (Kartın kendisi durumsuz; pencereyi ekran tutar.)
     var showSubscriptionDialog by rememberSaveable { mutableStateOf(false) }
@@ -189,6 +194,11 @@ fun HomeScreen(
 
         if (uiState.hasPendingReceipt) {
             PendingReceiptCard(onReadPendingReceipt = onReadPendingReceipt)
+        }
+
+        // Boş durumda da görünür: maaşı olup henüz harcaması olmayan biri de "yattı mı?" sorusunu görsün.
+        if (!uiState.hasExpensesThisMonth) {
+            IncomeConfirmSection(uiState, onConfirmIncome, onSnoozeIncome, onAddIncomeExtra, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
 
         if (!uiState.hasExpensesThisMonth) {
@@ -222,6 +232,9 @@ fun HomeScreen(
             // boşluk olmasaydı en alttaki satır butonun altında kalırdı.
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // En üstte: günü gelmiş, cevaplanmamış gelirler için "Maaşın yattı mı?" kartları (yoksa yer kaplamaz).
+            IncomeConfirmSection(uiState, onConfirmIncome, onSnoozeIncome, onAddIncomeExtra)
+
             // İki satır: üstte Gelir – Gider + Bütçe, altta Borçlarım + Abonelikler (HomeGrid aşağıda).
             HomeGrid(
                 topExpanded = uiState.topRowExpanded,
@@ -303,6 +316,26 @@ fun HomeScreen(
             onDismiss = { showSubscriptionDialog = false },
         )
     }
+}
+
+// Onay kartlarını HomeUiState'ten besler; kartın kendisi HomeIncomeConfirmCard.kt'de.
+@Composable
+private fun IncomeConfirmSection(
+    uiState: HomeUiState,
+    onConfirm: (PendingIncome, Long?) -> Unit,
+    onSnooze: (PendingIncome) -> Unit,
+    onAddExtra: (PendingIncome, String, Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    HomeIncomeConfirmSection(
+        pending = uiState.pendingIncomes,
+        thisMonth = uiState.month,
+        amountsHidden = uiState.amountsHidden,
+        onConfirm = onConfirm,
+        onSnooze = onSnooze,
+        onAddExtra = onAddExtra,
+        modifier = modifier,
+    )
 }
 
 // İki satırlı düzen. Her satır: başlık (küçük etiket + ▾ oku) ve altında iki kutu. Kutular Row(height(IntrinsicSize.Min))

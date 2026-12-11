@@ -36,23 +36,23 @@ interface IncomeDao {
     @Query("SELECT * FROM recurring_incomes ORDER BY name COLLATE NOCASE")
     fun getRecurring(): Flow<List<RecurringIncome>>
 
-    // Bir kez oku (günü gelmiş gelirleri eklemek için).
+    // Bir kez oku.
     @Query("SELECT * FROM recurring_incomes")
     suspend fun getRecurringOnce(): List<RecurringIncome>
 
     @Query("SELECT * FROM recurring_incomes WHERE id = :id")
     suspend fun getRecurringById(id: Long): RecurringIncome?
 
-    // Bir şablondan belli bir ayda eklenmiş gelir satır(lar)ının adını ve tutarını değiştirir.
+    // Bir şablondan belli bir ayda eklenmiş ASIL gelir satırının (ek ödeme değil: isExtra = 0) adını ve tutarını değiştirir.
     // monthPrefix "2026-12": tarih "2026-12-05" gibi yazıyla saklandığı için LIKE '2026-12%' o ayı seçer.
     @Query(
         "UPDATE incomes SET name = :name, amountInKurus = :amountInKurus " +
-            "WHERE recurringId = :recurringId AND date LIKE :monthPrefix || '%'",
+            "WHERE recurringId = :recurringId AND isExtra = 0 AND date LIKE :monthPrefix || '%'",
     )
     suspend fun updateAddedInMonth(recurringId: Long, name: String, amountInKurus: Long, monthPrefix: String)
 
-    // Bir şablondan belli bir ayda eklenmiş gelir satır(lar)ını siler (geçmiş aylara dokunmaz).
-    @Query("DELETE FROM incomes WHERE recurringId = :recurringId AND date LIKE :monthPrefix || '%'")
+    // Bir şablondan belli bir ayda eklenmiş ASIL gelir satırını siler (ek ödemeler kalır; geçmiş aylara dokunmaz).
+    @Query("DELETE FROM incomes WHERE recurringId = :recurringId AND isExtra = 0 AND date LIKE :monthPrefix || '%'")
     suspend fun deleteAddedInMonth(recurringId: Long, monthPrefix: String)
 
     @Insert

@@ -7,8 +7,8 @@
  *
  * Ne işe yarar:
  *   Kullanıcı maaşını bir kez girer; uygulama her ay o gün gelince bunu "incomes" tablosuna o ayın geliri
- *   olarak ekler (aboneliklerin harcama olarak eklenmesiyle aynı mantık). lastAddedMonth "bu ay eklendi mi?"
- *   sorusunun cevabıdır: aynı ay iki kez eklenmesin diye.
+ *   olarak EKLEMEZ; günü gelince ana sayfada "Maaşın yattı mı?" kartı çıkar, kullanıcı onaylayınca eklenir.
+ *   lastAddedMonth "hangi aya kadar cevaplandı?" bilgisidir; snoozedUntil "Henüz değil" ertelemesidir.
  *
  * Kullandığı dosyalar:
  *   - (yok; sadece Room etiketleri)
@@ -20,6 +20,7 @@ package com.eren.smartexpense.data.model
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import java.time.LocalDate
 
 @Entity(tableName = "recurring_incomes")
 data class RecurringIncome(
@@ -32,4 +33,6 @@ data class RecurringIncome(
     val dayOfMonth: Int,
     // En son hangi ay için gelir eklendi: "2026-12" biçiminde. Hiç eklenmediyse null.
     val lastAddedMonth: String? = null,
+    // "Henüz değil" denince: bu tarihe kadar (o gün dahil DEĞİL) onay kartı gizlenir. Yarın = bugün + 1. Yoksa null.
+    val snoozedUntil: LocalDate? = null,
 )

@@ -110,19 +110,30 @@ val MIGRATION_5_6: Migration = object : Migration(5, 6) {
     }
 }
 
+// MIGRATION_6_7: sürüm 6'dan 7'ye ("Maaşın yattı mı?" kartı). İki sütun eklenir, veriler aynen kalır:
+//   recurring_incomes.snoozedUntil -> "Henüz değil" ertelemesi (boş = ertelenmemiş)
+//   incomes.isExtra                -> ek ödeme mi (varsayılan 0 = hayır; eski satırların hepsi asıl gelir)
+val MIGRATION_6_7: Migration = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE recurring_incomes ADD COLUMN snoozedUntil TEXT")
+        db.execSQL("ALTER TABLE incomes ADD COLUMN isExtra INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 // @Database:
 //   entities = [Expense::class, Subscription::class] -> bu veritabanındaki tablolar: Expense ("expenses")
 //                  ve Subscription ("subscriptions").
 //   version = 3 -> tablo yapısının sürümü. Sürüm 1'de fromReceipt sütunu yoktu; eklenince 2 oldu (MIGRATION_1_2).
 //                  Abonelikler gelince 3 oldu (MIGRATION_2_3), taksit sütunu gelince 4 (MIGRATION_3_4),
-//                  Borçlarım gelince 5 (MIGRATION_4_5), Gelirlerim gelince 6 (MIGRATION_5_6).
+//                  Borçlarım gelince 5 (MIGRATION_4_5), Gelirlerim gelince 6 (MIGRATION_5_6),
+//                  gelir onay kartı gelince 7 (MIGRATION_6_7).
 //   exportSchema = false -> tablo yapısını ayrıca bir JSON dosyasına yazma. Yayından önce
 //                  migration'ları test etmek için true yapılabilir; şimdilik gerek yok.
 // @TypeConverters (sonu s'li): "bu veritabanında Converters sınıfındaki çeviricileri kullan".
 //   Böylece Room, Expense.date (LocalDate) alanını nasıl saklayacağını öğrenir.
 @Database(
     entities = [Expense::class, Subscription::class, Income::class, RecurringIncome::class],
-    version = 6,
+    version = 7,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -161,7 +172,7 @@ abstract class ExpenseDatabase : RoomDatabase() {
                     "smart_expense.db",           // telefondaki dosyanın adı
                 )
                     // addMigrations: eski sürümdeki dosyayı açarken kullanılacak göçler.
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .build()
                     .also { instance = it }       // also: oluşanı instance'a da koy, sonra döndür
             }

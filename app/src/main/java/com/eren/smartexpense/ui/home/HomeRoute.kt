@@ -92,6 +92,9 @@ fun HomeRoute(
         onOpenIncome = onOpenIncome,
         onToggleTopRow = homeViewModel::toggleTopRow,
         onToggleBottomRow = homeViewModel::toggleBottomRow,
+        onConfirmIncome = { p, amount -> homeViewModel.confirmIncome(p.recurring.id, p.month, amount) },
+        onSnoozeIncome = { p -> homeViewModel.snoozeIncome(p.recurring.id) },
+        onAddIncomeExtra = { p, name, kurus -> homeViewModel.addIncomeExtra(p.recurring.id, name, kurus, p.payday) },
         onSaveSubscription = { subscription ->
             val wasEmpty = uiState.subscriptions.isEmpty()
             homeViewModel.addSubscription(subscription)

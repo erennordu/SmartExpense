@@ -93,7 +93,7 @@ class MigrationTest {
         //    göç çalışmazsa test hata verir. Veritabanı artık sürüm 4: sürüm 1 dosyası 1->2->3->4 zinciriyle açılır
         //    (uygulama da AppContainer'da ikisini birlikte veriyor).
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             .build()
         try {
             val rows = database.expenseDao().getAll().first()
@@ -136,7 +136,7 @@ class MigrationTest {
         v2.close()
 
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             .build()
         try {
             // Eski satır aynen duruyor; yeni subscriptionId null.
@@ -199,7 +199,7 @@ class MigrationTest {
         v3.close()
 
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             .build()
         try {
             val sub = database.subscriptionDao().getAllOnce().single()
@@ -249,7 +249,7 @@ class MigrationTest {
         v4.close()
 
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             .build()
         try {
             val subs = database.subscriptionDao().getAllOnce().associateBy { it.id }
@@ -299,7 +299,7 @@ class MigrationTest {
         v5.close()
 
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             .build()
         try {
             assertEquals(12550L, database.expenseDao().getAll().first().single().amountInKurus)
@@ -310,6 +310,59 @@ class MigrationTest {
             assertEquals(3_500_000L, dao.getIncomes().first().single().amountInKurus)
             assertNull(dao.getIncomes().first().single().recurringId)
             assertEquals(1, dao.getRecurringOnce().single().dayOfMonth)
+        } finally {
+            database.close()
+        }
+    }
+
+    // Sürüm 6 dosyası (snoozedUntil ve isExtra YOK) -> MIGRATION_6_7. Eski satırlar kalır, yeni sütunlar boş/0 gelir.
+    @Test
+    fun migrate6to7_addsSnoozeAndExtraColumns() = runBlocking {
+        val file = context.getDatabasePath(dbName)
+        file.parentFile?.mkdirs()
+        val v6 = SQLiteDatabase.openOrCreateDatabase(file, null)
+        v6.execSQL(
+            "CREATE TABLE IF NOT EXISTS `expenses` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`storeName` TEXT NOT NULL, `amountInKurus` INTEGER NOT NULL, `date` TEXT NOT NULL, " +
+                "`category` TEXT NOT NULL, `note` TEXT, `fromReceipt` INTEGER NOT NULL DEFAULT 0, " +
+                "`subscriptionId` INTEGER)",
+        )
+        v6.execSQL(
+            "CREATE TABLE IF NOT EXISTS `subscriptions` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `amountInKurus` INTEGER NOT NULL, `category` TEXT NOT NULL, " +
+                "`dayOfMonth` INTEGER NOT NULL, `icon` TEXT NOT NULL, `lastChargedMonth` TEXT, " +
+                "`remainingInstallments` INTEGER, `kind` TEXT NOT NULL DEFAULT 'SUBSCRIPTION', " +
+                "`totalInstallments` INTEGER, `totalPriceInKurus` INTEGER)",
+        )
+        v6.execSQL(
+            "CREATE TABLE IF NOT EXISTS `incomes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `amountInKurus` INTEGER NOT NULL, `date` TEXT NOT NULL, `recurringId` INTEGER)",
+        )
+        v6.execSQL(
+            "CREATE TABLE IF NOT EXISTS `recurring_incomes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `amountInKurus` INTEGER NOT NULL, `dayOfMonth` INTEGER NOT NULL, " +
+                "`lastAddedMonth` TEXT)",
+        )
+        v6.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+        v6.execSQL("INSERT INTO incomes (id, name, amountInKurus, date, recurringId) VALUES (1, 'Maaş', 3500000, '2026-12-01', 5)")
+        v6.execSQL("INSERT INTO recurring_incomes (id, name, amountInKurus, dayOfMonth, lastAddedMonth) VALUES (5, 'Maaş', 3500000, 1, '2026-12')")
+        v6.version = 6
+        v6.close()
+
+        val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            .build()
+        try {
+            val dao = database.incomeDao()
+            val income = dao.getIncomes().first().single()
+            assertEquals(3_500_000L, income.amountInKurus)
+            assertEquals(false, income.isExtra)
+            val template = dao.getRecurringOnce().single()
+            assertEquals("2026-12", template.lastAddedMonth)
+            assertNull(template.snoozedUntil)
+            // Yeni sütunlar yazılıp okunabiliyor mu?
+            dao.updateRecurring(template.copy(snoozedUntil = LocalDate.of(2026, 12, 13)))
+            assertEquals(LocalDate.of(2026, 12, 13), dao.getRecurringById(5)!!.snoozedUntil)
         } finally {
             database.close()
         }
