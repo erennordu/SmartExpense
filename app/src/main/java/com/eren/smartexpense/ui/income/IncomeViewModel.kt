@@ -51,8 +51,9 @@ fun buildIncomeUiState(incomes: List<Income>, recurring: List<RecurringIncome>, 
     val month = YearMonth.from(today)
     return IncomeUiState(
         recurring = recurring,
-        // Ek ödemeler (prim, mesai...) de burada görünür: kendi başlarına düzenlenip silinebilsin.
-        oneTimeThisMonth = incomes.filter { (it.recurringId == null || it.isExtra) && YearMonth.from(it.date) == month },
+        // Bu ayki bütün gelir satırları (onaylanmış maaşlar ve ek ödemeler dahil) burada görünür: yanlış onay düzeltilebilsin ya da
+        // silinip (geri alınıp) yeniden sorulsun.
+        oneTimeThisMonth = incomes.filter { YearMonth.from(it.date) == month },
         monthTotalInKurus = incomeInMonth(incomes, month),
     )
 }

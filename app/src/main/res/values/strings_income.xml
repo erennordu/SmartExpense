@@ -12,12 +12,12 @@
     <string name="income_empty_message">Maaşını ve diğer gelirlerini ekle; ay sonunda cebinde ne kalacağını ana sayfada gör.</string>
     <string name="income_month_total_label">Bu ay toplam gelir</string>
     <string name="income_section_recurring">Düzenli gelirler</string>
-    <string name="income_section_one_time">Bu ayki tek seferlik</string>
+    <string name="income_section_one_time">Bu ayki diğer gelirler</string>
     <!-- %1$s = tutar, %2$d = ayın günü -->
     <string name="income_row_recurring">%1$s · her ayın %2$d. günü</string>
     <!-- %1$s = tutar, %2$s = tarih -->
     <string name="income_row_one_time">%1$s · %2$s</string>
-    <string name="income_none_one_time">Bu ay tek seferlik gelir yok.</string>
+    <string name="income_none_one_time">Bu ay başka gelir yok.</string>
 
     <!-- Form -->
     <string name="income_form_title_add">Gelir ekle</string>

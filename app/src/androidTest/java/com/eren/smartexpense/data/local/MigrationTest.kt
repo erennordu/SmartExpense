@@ -346,6 +346,8 @@ class MigrationTest {
         v6.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
         v6.execSQL("INSERT INTO incomes (id, name, amountInKurus, date, recurringId) VALUES (1, 'Maaş', 3500000, '2026-12-01', 5)")
         v6.execSQL("INSERT INTO recurring_incomes (id, name, amountInKurus, dayOfMonth, lastAddedMonth) VALUES (5, 'Maaş', 3500000, 1, '2026-12')")
+        // lastAddedMonth boş eski şablon: göçten sonra "geçen aya kadar cevaplandı" olmalı (olmayan ay sorulmasın).
+        v6.execSQL("INSERT INTO recurring_incomes (id, name, amountInKurus, dayOfMonth, lastAddedMonth) VALUES (6, 'Kira', 1000000, 20, NULL)")
         v6.version = 6
         v6.close()
 
@@ -357,9 +359,11 @@ class MigrationTest {
             val income = dao.getIncomes().first().single()
             assertEquals(3_500_000L, income.amountInKurus)
             assertEquals(false, income.isExtra)
-            val template = dao.getRecurringOnce().single()
+            val template = dao.getRecurringById(5)!!
             assertEquals("2026-12", template.lastAddedMonth)
             assertNull(template.snoozedUntil)
+            val lastMonth = java.time.YearMonth.now().minusMonths(1).toString()
+            assertEquals(lastMonth, dao.getRecurringById(6)!!.lastAddedMonth)
             // Yeni sütunlar yazılıp okunabiliyor mu?
             dao.updateRecurring(template.copy(snoozedUntil = LocalDate.of(2026, 12, 13)))
             assertEquals(LocalDate.of(2026, 12, 13), dao.getRecurringById(5)!!.snoozedUntil)

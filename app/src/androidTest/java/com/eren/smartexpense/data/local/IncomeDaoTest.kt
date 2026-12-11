@@ -191,4 +191,38 @@ class IncomeDaoTest {
         assertTrue(repo.incomes.first().isEmpty())
         assertEquals(1, pendingIncomes(repo.recurring.first(), today).size)
     }
+
+    // Denetçi bulgusu: "Farklı tutar"la onaylanan ay, şablon sadece yeniden adlandırılınca eski şablon tutarına dönmemeli.
+    @Test
+    fun updateRecurring_keepsDifferentAmountOfConfirmedMonth() = runBlocking {
+        val today = LocalDate.of(2026, 12, 11)
+        repo.addRecurring(salary, today)
+        repo.confirm(template().id, YearMonth.of(2026, 12), amountInKurus = 3_500_000)
+        repo.updateRecurring(template().copy(name = "Maaş 2"), today)
+        val row = repo.incomes.first().single()
+        assertEquals(3_500_000L, row.amountInKurus)
+        assertEquals("Maaş 2", row.name)
+    }
+
+    // Denetçi bulgusu (geri alma): onaylanmış asıl satırı silmek ayı yeniden "bekleyen" yapar.
+    @Test
+    fun deleteConfirmedMainRow_makesMonthPendingAgain() = runBlocking {
+        val today = LocalDate.of(2026, 12, 11)
+        repo.addRecurring(salary, today)
+        repo.confirm(template().id, YearMonth.of(2026, 12))
+        repo.deleteOneTime(repo.incomes.first().single())
+        assertTrue(repo.incomes.first().isEmpty())
+        assertEquals(1, pendingIncomes(repo.recurring.first(), today).size)
+    }
+
+    // Ek ödemeyi silmek ana gelirin cevabını bozmaz.
+    @Test
+    fun deleteExtra_doesNotReopenMonth() = runBlocking {
+        val today = LocalDate.of(2026, 12, 11)
+        repo.addRecurring(salary, today)
+        repo.confirm(template().id, YearMonth.of(2026, 12))
+        repo.addExtra(template().id, "Prim", 100_000, LocalDate.of(2026, 12, 5))
+        repo.deleteOneTime(repo.incomes.first().single { it.isExtra })
+        assertTrue(pendingIncomes(repo.recurring.first(), today).isEmpty())
+    }
 }

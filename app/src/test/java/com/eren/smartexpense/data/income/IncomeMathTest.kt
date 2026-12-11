@@ -72,10 +72,13 @@ class IncomeMathTest {
         assertEquals(listOf(YearMonth.of(2026, 11)), result.map { it.month })
     }
 
+    // Aynı şablon için en eski bekleyen ay sorulur; cevaplanınca sıradaki ay görünür (yoksa yeni ay eskiyi örterdi).
     @Test
-    fun pending_bothMonths_oldestFirst() {
+    fun pending_bothMonths_onlyOldestPerTemplate() {
         val result = pending(listOf(salary(1, last = "2026-10")), LocalDate.of(2026, 12, 5))
-        assertEquals(listOf(YearMonth.of(2026, 11), YearMonth.of(2026, 12)), result.map { it.month })
+        assertEquals(listOf(YearMonth.of(2026, 11)), result.map { it.month })
+        val after = pending(listOf(salary(1, last = "2026-11")), LocalDate.of(2026, 12, 5))
+        assertEquals(listOf(YearMonth.of(2026, 12)), after.map { it.month })
     }
 
     @Test
@@ -113,7 +116,7 @@ class IncomeMathTest {
     fun pending_neverAnswered_newTemplateGuard_notRelevantHere() {
         // lastAddedMonth = null: ikisi de sorulur. (Yeni şablonu geçen aya "cevaplandı" yazmak depoya ait: IncomeDaoTest.)
         val result = pending(listOf(salary(1)), LocalDate.of(2026, 12, 5))
-        assertEquals(2, result.size)
+        assertEquals(listOf(YearMonth.of(2026, 11)), result.map { it.month })
     }
 
     @Test

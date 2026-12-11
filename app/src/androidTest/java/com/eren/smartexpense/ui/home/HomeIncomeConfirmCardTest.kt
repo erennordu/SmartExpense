@@ -20,6 +20,7 @@ package com.eren.smartexpense.ui.home
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -135,6 +136,15 @@ class HomeIncomeConfirmCardTest {
         show(listOf(salary), hidden = true)
         rule.onAllNodesWithText(formatAmount(3_200_000), substring = true).assertCountEquals(0)
         rule.onNodeWithTag("income_confirm_amount").assertIsDisplayed()
+    }
+
+    // Denetçi bulgusu: gizliyken "Farklı tutar" penceresi gerçek tutarla dolu açılmamalı.
+    @Test
+    fun amountsHidden_otherAmountDialogStartsEmpty() {
+        show(listOf(salary), hidden = true)
+        rule.onNodeWithTag("income_confirm_other").performClick()
+        rule.onAllNodesWithText("32000,00", substring = true).assertCountEquals(0)
+        rule.onNodeWithTag("income_other_amount_save").assertIsNotEnabled()
     }
 
     @Test

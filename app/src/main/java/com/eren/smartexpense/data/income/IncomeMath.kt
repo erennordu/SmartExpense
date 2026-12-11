@@ -45,14 +45,16 @@ data class PendingIncome(
 //   (2) o ay henüz cevaplanmadı: lastAddedMonth o aydan küçük (yazı olarak "2026-11" < "2026-12" doğru sıralanır),
 //   (3) ertelenmemiş: snoozedUntil yok ya da bugün o tarihe ulaştı.
 // Sadece bu ay ve GEÇEN ay bakılır (30'unda yatan maaş ayın 2'sinde de sorulsun); daha eskisi sorulmaz.
+// Aynı şablon için sadece EN ESKİ bekleyen ay döner: o cevaplanınca sıradaki ay görünür. (Yoksa yeni ayı onaylamak
+// "cevaplandı" işaretini ileri alıp eski ayı sessizce yutardı.)
 // Sonuç: önce eski ay, aynı ayda ada göre.
 fun pendingIncomes(recurring: List<RecurringIncome>, today: LocalDate): List<PendingIncome> {
     val thisMonth = YearMonth.from(today)
     val months = listOf(thisMonth.minusMonths(1), thisMonth)
     return recurring
         .filter { it.snoozedUntil == null || !today.isBefore(it.snoozedUntil) }
-        .flatMap { r ->
-            months.mapNotNull { month ->
+        .mapNotNull { r ->
+            months.firstNotNullOfOrNull { month ->
                 val payday = chargeDateIn(month, r.dayOfMonth)
                 val answered = r.lastAddedMonth != null && r.lastAddedMonth >= month.toString()
                 if (today.isBefore(payday) || answered) null else PendingIncome(r, month, payday)

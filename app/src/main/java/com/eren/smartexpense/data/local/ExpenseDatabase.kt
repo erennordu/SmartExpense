@@ -117,6 +117,12 @@ val MIGRATION_6_7: Migration = object : Migration(6, 7) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE recurring_incomes ADD COLUMN snoozedUntil TEXT")
         db.execSQL("ALTER TABLE incomes ADD COLUMN isExtra INTEGER NOT NULL DEFAULT 0")
+        // Eski sürümde "bu ay eklendi" boşsa yeni kural bunu "hiç sorulmadı" sayıp olmayan geçen ayı sorardı:
+        // boş olanları "geçen aya kadar cevaplandı" yaparız.
+        db.execSQL(
+            "UPDATE recurring_incomes SET lastAddedMonth = strftime('%Y-%m', 'now', 'localtime', 'start of month', '-1 month') " +
+                "WHERE lastAddedMonth IS NULL",
+        )
     }
 }
 

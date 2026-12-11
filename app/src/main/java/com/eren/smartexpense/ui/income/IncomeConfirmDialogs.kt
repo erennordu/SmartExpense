@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.eren.smartexpense.R
+import com.eren.smartexpense.ui.components.LocalAmountsHidden
 import com.eren.smartexpense.ui.theme.extraColors
 import com.eren.smartexpense.ui.util.formatAmountForInput
 import com.eren.smartexpense.ui.util.parseAmountToKurus
@@ -49,7 +50,9 @@ import com.eren.smartexpense.ui.util.parseAmountToKurus
 // "Farklı tutar": initialKurus şablon tutarı, kutu bununla dolu açılır. Kaydet sadece tutar > 0 iken açık.
 @Composable
 fun IncomeOtherAmountDialog(initialKurus: Long, onSave: (Long) -> Unit, onDismiss: () -> Unit) {
-    var amountText by rememberSaveable { mutableStateOf(formatAmountForInput(initialKurus)) }
+    // Tutarlar gizliyken (göz açık) maaş yazıyla ve ekran okuyucuyla ifşa olmasın: kutu boş başlar.
+    val hidden = LocalAmountsHidden.current
+    var amountText by rememberSaveable { mutableStateOf(if (hidden) "" else formatAmountForInput(initialKurus)) }
     val amount = parseAmountToKurus(amountText)
     val amountOk = amount != null && amount > 0
     AlertDialog(

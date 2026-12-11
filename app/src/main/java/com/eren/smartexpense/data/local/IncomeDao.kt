@@ -44,12 +44,20 @@ interface IncomeDao {
     suspend fun getRecurringById(id: Long): RecurringIncome?
 
     // Bir şablondan belli bir ayda eklenmiş ASIL gelir satırının (ek ödeme değil: isExtra = 0) adını ve tutarını değiştirir.
+    // Tutar yalnız satırda hâlâ ESKİ şablon tutarı yazıyorsa değişir: "Farklı tutar"la girilen gerçek tutar ezilmez.
     // monthPrefix "2026-12": tarih "2026-12-05" gibi yazıyla saklandığı için LIKE '2026-12%' o ayı seçer.
     @Query(
-        "UPDATE incomes SET name = :name, amountInKurus = :amountInKurus " +
+        "UPDATE incomes SET name = :name, " +
+            "amountInKurus = CASE WHEN amountInKurus = :oldAmountInKurus THEN :amountInKurus ELSE amountInKurus END " +
             "WHERE recurringId = :recurringId AND isExtra = 0 AND date LIKE :monthPrefix || '%'",
     )
-    suspend fun updateAddedInMonth(recurringId: Long, name: String, amountInKurus: Long, monthPrefix: String)
+    suspend fun updateAddedInMonth(
+        recurringId: Long,
+        name: String,
+        oldAmountInKurus: Long,
+        amountInKurus: Long,
+        monthPrefix: String,
+    )
 
     // Bir şablondan belli bir ayda eklenmiş ASIL gelir satırını siler (ek ödemeler kalır; geçmiş aylara dokunmaz).
     @Query("DELETE FROM incomes WHERE recurringId = :recurringId AND isExtra = 0 AND date LIKE :monthPrefix || '%'")

@@ -77,7 +77,21 @@ class RoomIncomeRepository(private val database: ExpenseDatabase) : IncomeReposi
     }
 
     override suspend fun updateOneTime(i: Income) = dao.updateIncome(i)
-    override suspend fun deleteOneTime(i: Income) = dao.deleteIncome(i)
+    // Onaylanmış ASIL maaş satırı silinirse (yanlış "Evet, yattı" geri alınır) o ay yeniden "bekleyen" olur:
+    // şablonun cevap işareti o aydan önceye çekilir. Ek ödeme ve tek seferlik gelir cevabı etkilemez.
+    override suspend fun deleteOneTime(i: Income) {
+        database.withTransaction {
+            dao.deleteIncome(i)
+            val id = i.recurringId
+            if (id != null && !i.isExtra) {
+                val r = dao.getRecurringById(id) ?: return@withTransaction
+                val month = YearMonth.from(i.date)
+                if (r.lastAddedMonth != null && r.lastAddedMonth >= month.toString()) {
+                    dao.updateRecurring(r.copy(lastAddedMonth = month.minusMonths(1).toString()))
+                }
+            }
+        }
+    }
 
     override suspend fun addRecurring(r: RecurringIncome, today: LocalDate) {
         val previous = YearMonth.from(today).minusMonths(1).toString()
@@ -92,7 +106,7 @@ class RoomIncomeRepository(private val database: ExpenseDatabase) : IncomeReposi
             val current = dao.getRecurringById(r.id) ?: return@withTransaction
             dao.updateRecurring(r.copy(lastAddedMonth = current.lastAddedMonth, snoozedUntil = current.snoozedUntil))
             if (current.lastAddedMonth == thisMonth) {
-                dao.updateAddedInMonth(r.id, r.name, r.amountInKurus, thisMonth)
+                dao.updateAddedInMonth(r.id, r.name, current.amountInKurus, r.amountInKurus, thisMonth)
             }
         }
     }
