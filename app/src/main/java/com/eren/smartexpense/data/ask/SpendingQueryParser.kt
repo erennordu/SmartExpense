@@ -51,7 +51,13 @@ fun parseSpendingQueryJson(json: String): SpendingQuery? {
     // Bilinmeyen kategori null olur (OTHER değil): kullanıcı "Diğer" demedi, filtre hiç uygulanmamalı.
     val category = tree.textField("category")?.let { name -> Category.entries.find { it.name == name } }
 
-    val (from, to) = orderedRange(tree.dateField("from"), tree.dateField("to"))
+    // ADD_EXPENSE'te harcamanın TEK bir günü vardır: ham from alınır, to yok sayılır. orderedRange'e sokarsak
+    // from > to gelince yer değiştirir ve harcama yanlış güne düşerdi. Diğer türlerde aralık sıralanır.
+    val (from, to) = if (type == QueryType.ADD_EXPENSE) {
+        Pair(tree.dateField("from"), null)
+    } else {
+        orderedRange(tree.dateField("from"), tree.dateField("to"))
+    }
     val (compareFrom, compareTo) = orderedRange(tree.dateField("compareFrom"), tree.dateField("compareTo"))
 
     // COMPARE'in karşılaştıracağı bir dönem yoksa "bütün zamanlarla" kıyaslamak anlamsız olurdu;
@@ -66,17 +72,26 @@ fun parseSpendingQueryJson(json: String): SpendingQuery? {
         to = to,
         compareFrom = compareFrom,
         compareTo = compareTo,
-        amountInKurus = tree.positiveIntegerField("amountInKurus"),
-        note = tree.textField("note"),
+        // Üst sınırın üstündeki tutar okunamamış sayılır (null): kart çıkmaz, kullanıcıya sorulur.
+        amountInKurus = tree.positiveIntegerField("amountInKurus")?.takeIf { it <= MAX_AMOUNT_IN_KURUS },
+        // Not en fazla 200 karakter: aşırı uzun bir metin karta ve veritabanına girmesin.
+        note = tree.textField("note")?.take(MAX_NOTE_LENGTH),
         // asBoolean(false): alan yoksa ya da boolean değilse false. Yalnızca gerçek "true" true sayılır.
         needsClarification = tree.get("needsClarification")?.takeIf { it.isBoolean }?.asBoolean(false) ?: false,
     )
 }
 
+// Eklenecek bir harcamanın kabul edilen en büyük tutarı: 100.000.000 kuruş = 1.000.000 TL. Daha büyüğü okunamamıştır.
+private const val MAX_AMOUNT_IN_KURUS = 100_000_000L
+
+// Notun en uzun hali (karakter).
+private const val MAX_NOTE_LENGTH = 200
+
 // Tam sayı ve 0'dan büyük değilse null: "250.5" (ondalık), "250" (yazı), -500 ve 0 tutar sayılmaz.
-// isIntegralNumber: JSON'daki sayı ondalıksız mı? asLong: Long olarak oku.
+// isIntegralNumber: JSON'daki sayı ondalıksız mı? canConvertToLong: Long'a SIĞIYOR mu? Sığmayan çok büyük bir
+// sayıda asLong() sessizce "sarar" (taşan kısmı atar) ve küçük, geçerli görünen bir tutar üretirdi; o yüzden önce sorarız.
 private fun JsonNode.positiveIntegerField(name: String): Long? =
-    get(name)?.takeIf { it.isIntegralNumber && it.asLong() > 0 }?.asLong()
+    get(name)?.takeIf { it.isIntegralNumber && it.canConvertToLong() && it.asLong() > 0 }?.asLong()
 
 // İki ucu da doluysa ve başlangıç bitişten sonraysa ikisinin yerini değiştirir. Biri null ise dokunmaz.
 // Pair: iki değeri bir arada taşıyan küçük kalıp; çağıran "val (a, b) = ..." ile ikisini ayırır.

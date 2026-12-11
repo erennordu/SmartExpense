@@ -39,6 +39,7 @@
     <string name="assistant_suggestion_saved">Kaydedildi</string>
     <string name="assistant_suggestion_undo">Geri al</string>
     <string name="assistant_suggestion_undone">Geri alındı, kayıt silindi</string>
+    <string name="assistant_suggestion_handed_off">Düzenlemek için forma gönderildi</string>
     <!-- Harcama ekleme: tutar, mağaza ya da tarih eksik/geçersizse kart çıkmaz, bu yönlendirme çıkar. -->
     <string name="assistant_add_needs_details">Harcamayı kaydedebilmem için mağaza ve tutar lazım. Örneğin: dün Migros\'a 250 TL ekle</string>
     <!-- Alt sayfadaki satırın ikinci satırı: %1$s = kategori adı, %2$s = tarih. -->

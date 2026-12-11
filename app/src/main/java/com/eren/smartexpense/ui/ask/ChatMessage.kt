@@ -4,7 +4,7 @@
  * Ne yapar:
  *   Soru ekranındaki sohbetin "verisini" tarif eder:
  *     ChatMessage -> tek bir balonun türü (Question, Thinking, Answer, ExpenseSuggestion, Error)
- *     SuggestionStatus -> harcama öneri kartının aşaması (Pending, Saving, Saved, Undone)
+ *     SuggestionStatus -> harcama öneri kartının aşaması (Pending, Saving, Saved, Undone, HandedOff)
  *     AskUiState  -> ekranın tek paketi: balonların listesi + şu an bir soru cevaplanıyor mu
  *
  * Ne işe yarar:
@@ -58,12 +58,15 @@ sealed interface ChatMessage {
  *   Pending -> Kaydet / Düzenle    Saving -> kayıt sürüyor (tekrar basış yok sayılır)
  *   Saved   -> "Kaydedildi" + Geri al (expenseId: Geri al'ın hangi kaydı sileceği)
  *   Undone  -> "Geri alındı"
+ *   HandedOff -> "Düzenle"ye basıldı, iş harcama formuna devredildi; kart düz yazıdır, düğmesi yok
+ *                (yoksa formda kaydedip geri dönünce karttaki Kaydet aynı harcamayı ikinci kez yazardı)
  */
 sealed interface SuggestionStatus {
     data object Pending : SuggestionStatus
     data object Saving : SuggestionStatus
     data class Saved(val expenseId: Long) : SuggestionStatus
     data object Undone : SuggestionStatus
+    data object HandedOff : SuggestionStatus
 }
 
 /**

@@ -137,6 +137,50 @@ class SpendingQueryParserTest {
     }
 
     @Test
+    fun `add expense keeps the raw from date and ignores to`() {
+        // from > to olsa bile ADD_EXPENSE'te tek bir gün vardır: orderedRange yer değiştirmemeli.
+        val json = """{"type":"ADD_EXPENSE","store":"Migros","amountInKurus":25000,"from":"2026-12-10","to":"2026-12-01"}"""
+        val query = parseSpendingQueryJson(json)
+        assertEquals(LocalDate.of(2026, 12, 10), query?.from)
+        assertNull(query?.to)
+    }
+
+    @Test
+    fun `reversed range is still swapped for other types`() {
+        val query = parseSpendingQueryJson("""{"type":"TOTAL","from":"2026-12-31","to":"2026-12-01"}""")
+        assertEquals(LocalDate.of(2026, 12, 1), query?.from)
+        assertEquals(LocalDate.of(2026, 12, 31), query?.to)
+    }
+
+    @Test
+    fun `amount above the cap is unreadable and becomes null`() {
+        val atCap = parseSpendingQueryJson("""{"type":"ADD_EXPENSE","store":"Migros","amountInKurus":100000000}""")
+        val aboveCap = parseSpendingQueryJson("""{"type":"ADD_EXPENSE","store":"Migros","amountInKurus":100000001}""")
+        assertEquals(100_000_000L, atCap?.amountInKurus)
+        assertNull(aboveCap?.amountInKurus)
+    }
+
+    @Test
+    fun `amount too large for a Long becomes null without wrapping`() {
+        // 2^64 + 5: asLong() sessizce 5'e sarardı. canConvertToLong kontrolü bunu null yapmalı.
+        val json = """{"type":"ADD_EXPENSE","store":"Migros","amountInKurus":18446744073709551621}"""
+        assertNull(parseSpendingQueryJson(json)?.amountInKurus)
+    }
+
+    @Test
+    fun `note is capped at 200 characters`() {
+        val longNote = "a".repeat(300)
+        val query = parseSpendingQueryJson("""{"type":"ADD_EXPENSE","store":"Migros","amountInKurus":100,"note":"$longNote"}""")
+        assertEquals(200, query?.note?.length)
+    }
+
+    @Test
+    fun `short note is kept as is`() {
+        val query = parseSpendingQueryJson("""{"type":"ADD_EXPENSE","store":"Migros","amountInKurus":100,"note":"doğum günü"}""")
+        assertEquals("doğum günü", query?.note)
+    }
+
+    @Test
     fun `existing total query keeps needsClarification false and null amount`() {
         val query = parseSpendingQueryJson("""{"type":"TOTAL","category":"FOOD"}""")
         assertEquals(false, query?.needsClarification)

@@ -49,7 +49,9 @@ fun AskRoute(
         // ::confirmSuggestion: ViewModel'deki fonksiyonu çağırmadan "kendisi" olarak verir; ekran basılınca çağırır.
         onConfirmSuggestion = askViewModel::confirmSuggestion,
         onUndoSuggestion = askViewModel::undoSuggestion,
-        onEditSuggestion = onEditDraft,
+        // Düzenle: önce ViewModel kartı devreder (HandedOff) ve taslağı verir; taslak varsa form açılır.
+        // ?.let: null ise (kart zaten kaydedilmiş/devredilmiş) hiçbir şey yapma.
+        onEditSuggestion = { id -> askViewModel.editSuggestion(id)?.let(onEditDraft) },
         modifier = Modifier.fillMaxSize(),
     )
 }

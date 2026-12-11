@@ -374,8 +374,6 @@ class MainActivity : AppCompatActivity() {
             // her değiştiğinde onu okuyan yerler yeniden çizilir; uygulama arka plandayken dinleme durur.
             val expenses by mainViewModel.expenses.collectAsStateWithLifecycle()
             val recentCategories by mainViewModel.recentCategories.collectAsStateWithLifecycle()
-            // Asistanın "Düzenle" ile gönderdiği taslak (yoksa null); harcama formu bunu dolu açar.
-            val draftExpense by mainViewModel.draftExpense.collectAsStateWithLifecycle()
             val settings by mainViewModel.settings.collectAsStateWithLifecycle()
 
             // Koyu tema mı? Kullanıcının seçimine (Telefonun ayarı / Açık / Koyu) bakılır. Ayarlar henüz
@@ -732,6 +730,11 @@ class MainActivity : AppCompatActivity() {
 
                             // ---------- Harcama ekleme formu ----------
                             composable(Routes.ADD_EXPENSE) {
+                                // Asistanın "Düzenle" ile gönderdiği taslak (yoksa null). Formun GİRİŞİNDE, ViewModel'den
+                                // doğrudan okunur ve remember ile sabitlenir: collectAsStateWithLifecycle'ın değeri form
+                                // ilk çizilirken henüz eski (null) olabilir ve form boş açılırdı. Form kapanırken taslak
+                                // temizlense de bu kopya kalır, çıkış animasyonunda boş form parlamaz.
+                                val prefill = remember { mainViewModel.draftExpense.value }
                                 // Formdan çıkış (geri tuşu ya da "Vazgeç"): tarama sonucunu da sil; yoksa bir sonraki
                                 // "Elle gir"de eski fişin bilgileri görünürdü. DisposableEffect yerine BackHandler:
                                 // ekran döndürülünce de "dispose" çalışır ve devam eden taramayı yanlışlıkla silerdi.
@@ -746,7 +749,7 @@ class MainActivity : AppCompatActivity() {
                                 ExpenseFormRoute(
                                     existing = null,
                                     // Asistandan geldiyse form taslakla dolu açılır (yeni harcama modunda); yoksa null = boş form.
-                                    prefill = draftExpense,
+                                    prefill = prefill,
                                     // Tarama durumu: Loading / Success / Error'a göre form kendini doldurur ya da uyarı gösterir.
                                     scanState = scanState,
                                     recentCategories = recentCategories,

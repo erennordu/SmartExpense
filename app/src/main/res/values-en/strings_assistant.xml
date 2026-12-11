@@ -26,6 +26,7 @@
     <string name="assistant_suggestion_saved">Saved</string>
     <string name="assistant_suggestion_undo">Undo</string>
     <string name="assistant_suggestion_undone">Undone, the expense was deleted</string>
+    <string name="assistant_suggestion_handed_off">Sent to the form for editing</string>
     <string name="assistant_add_needs_details">I need a store and an amount to save an expense. For example: add 250 TL at Migros yesterday</string>
     <string name="assistant_basis_row_subtitle">%1$s · %2$s</string>
     <string name="assistant_bar_description">%1$s: %2$s</string>

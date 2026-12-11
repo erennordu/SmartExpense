@@ -10,7 +10,9 @@
  *   Durum AskUiState olarak uiState'ten akar.
  *   Soru yerine "dün Migros'a 250 TL ekle" gibi bir KAYIT isteği gelirse (ADD_EXPENSE): buildExpenseDraft taslağı
  *   doğrular; hazırsa sohbette "Şunu kaydedeyim mi?" kartı çıkar. Kayıt ancak kullanıcı Kaydet'e basınca
- *   confirmSuggestion ile yazılır; undoSuggestion ("Geri al") kaydı siler. Düzenle ekranın işidir (formu açar).
+ *   confirmSuggestion ile yazılır; undoSuggestion ("Geri al") kaydı siler.
+ *   editSuggestion ("Düzenle") kartı forma devreder (HandedOff) ve taslağı verir; böylece formda kaydedip
+ *   dönünce karttaki Kaydet aynı harcamayı ikinci kez yazmaz.
  *   Ek dosyalar: data/ask/ExpenseDraft.kt (doğrulama), data/ExpenseRepository.kt (saveExpense/deleteExpense'in gerçek karşılığı).
  *
  * Ne işe yarar:
@@ -46,6 +48,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.eren.smartexpense.R
 import com.eren.smartexpense.SmartExpenseApplication
 import com.eren.smartexpense.data.ask.DraftResult
+import com.eren.smartexpense.data.ask.ExpenseDraft
 import com.eren.smartexpense.data.ask.QueryType
 import com.eren.smartexpense.data.ask.QuestionParser
 import com.eren.smartexpense.data.ask.answerQuery
@@ -186,6 +189,27 @@ class AskViewModel(
                 _uiState.update { it.withStatus(messageId, SuggestionStatus.Pending) }
             }
         }
+    }
+
+    /**
+     * "Düzenle"ye basıldı. Yalnızca kart Pending ise çalışır: kartı HEMEN HandedOff yapar ve formda açılacak
+     * taslağı döndürür. Kart Pending değilse (zaten kaydedildi, geri alındı, devredildi) null döner ve form açılmaz.
+     * Çağıran (AskRoute) taslağı alıp formu açar. Kart devredildiği için karttaki Kaydet artık çalışmaz;
+     * böylece formda kaydedip geri dönünce aynı harcama ikinci kez yazılmaz.
+     */
+    fun editSuggestion(messageId: Long): ExpenseDraft? {
+        var handedOff: ExpenseDraft? = null
+        _uiState.update { state ->
+            handedOff = null
+            val card = state.suggestion(messageId)
+            if (card != null && card.status == SuggestionStatus.Pending) {
+                handedOff = card.draft
+                state.withStatus(messageId, SuggestionStatus.HandedOff)
+            } else {
+                state
+            }
+        }
+        return handedOff
     }
 
     /**

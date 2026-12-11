@@ -119,7 +119,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.eren.smartexpense.R
-import com.eren.smartexpense.data.ask.ExpenseDraft
 import com.eren.smartexpense.data.ask.SpendingAnswer
 import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.ui.components.AmountText
@@ -145,7 +144,7 @@ fun AskScreen(
     onConfirmSuggestion: (Long) -> Unit = {},
     onUndoSuggestion: (Long) -> Unit = {},
     // "Düzenle": formu bu taslakla dolu açmak için AskRoute -> MainActivity'ye iletilir.
-    onEditSuggestion: (ExpenseDraft) -> Unit = {},
+    onEditSuggestion: (Long) -> Unit = {},
 ) {
     // Açık "Dayandığı harcamalar" alt sayfasının hangi mesaja ait olduğu (mesajın listedeki sırası); null = kapalı.
     // Harcama listesini değil sırayı saklıyoruz: Int rememberSaveable ile döndürmede kalır, liste kalmazdı.
@@ -451,7 +450,7 @@ private fun MessageBubble(
     onShowBasis: () -> Unit,
     onConfirmSuggestion: (Long) -> Unit,
     onUndoSuggestion: (Long) -> Unit,
-    onEditSuggestion: (ExpenseDraft) -> Unit,
+    onEditSuggestion: (Long) -> Unit,
 ) {
     val isQuestion = message is ChatMessage.Question
     val aiMarkerDescription = stringResource(R.string.assistant_ai_marker_description)
@@ -497,7 +496,7 @@ private fun AssistantBubbleContent(
     onShowBasis: () -> Unit,
     onConfirmSuggestion: (Long) -> Unit,
     onUndoSuggestion: (Long) -> Unit,
-    onEditSuggestion: (ExpenseDraft) -> Unit,
+    onEditSuggestion: (Long) -> Unit,
 ) {
     when (message) {
         is ChatMessage.Question -> Text(text = message.text)
@@ -506,7 +505,7 @@ private fun AssistantBubbleContent(
             message = message,
             onConfirm = { onConfirmSuggestion(message.id) },
             onUndo = { onUndoSuggestion(message.id) },
-            onEdit = { onEditSuggestion(message.draft) },
+            onEdit = { onEditSuggestion(message.id) },
         )
 
         ChatMessage.Thinking -> Row(
@@ -620,6 +619,12 @@ private fun ExpenseSuggestionCard(
 
             SuggestionStatus.Undone -> Text(
                 text = stringResource(R.string.assistant_suggestion_undone),
+                color = MaterialTheme.extraColors.text2,
+            )
+
+            // Düzenle'ye basıldı: iş forma devredildi. Düz yazı, düğme yok (kartın Kaydet'i ikinci kayıt yapardı).
+            SuggestionStatus.HandedOff -> Text(
+                text = stringResource(R.string.assistant_suggestion_handed_off),
                 color = MaterialTheme.extraColors.text2,
             )
         }

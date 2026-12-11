@@ -231,6 +231,76 @@ class AskViewModelTest {
     }
 
     @Test
+    fun `edit hands the card off and returns its draft`() {
+        val store = FakeStore()
+        val vm = viewModel(FakeParser(addQuery), store)
+        vm.ask("dün Migros'a 250 TL ekle")
+        val card = vm.lastSuggestion()
+
+        val handedDraft = vm.editSuggestion(card.id)
+
+        assertEquals(card.draft, handedDraft)
+        assertEquals(SuggestionStatus.HandedOff, vm.lastSuggestion().status)
+        assertTrue("Düzenle kaydetmez, formu açar", store.saved.isEmpty())
+    }
+
+    @Test
+    fun `confirm after edit saves nothing`() {
+        // Düzenle → formda Kaydet → Asistan sekmesine dönüş → karttaki Kaydet: ikinci kayıt olmamalı.
+        val store = FakeStore()
+        val vm = viewModel(FakeParser(addQuery), store)
+        vm.ask("dün Migros'a 250 TL ekle")
+        val id = vm.lastSuggestion().id
+        vm.editSuggestion(id)
+
+        vm.confirmSuggestion(id)
+
+        assertTrue(store.saved.isEmpty())
+        assertEquals(SuggestionStatus.HandedOff, vm.lastSuggestion().status)
+    }
+
+    @Test
+    fun `edit twice hands off only once`() {
+        val vm = viewModel(FakeParser(addQuery), FakeStore())
+        vm.ask("dün Migros'a 250 TL ekle")
+        val id = vm.lastSuggestion().id
+
+        val first = vm.editSuggestion(id)
+        val second = vm.editSuggestion(id)
+
+        assertTrue(first != null)
+        assertEquals(null, second)
+    }
+
+    @Test
+    fun `edit after confirm does nothing`() {
+        val store = FakeStore()
+        val vm = viewModel(FakeParser(addQuery), store)
+        vm.ask("dün Migros'a 250 TL ekle")
+        val id = vm.lastSuggestion().id
+        vm.confirmSuggestion(id)
+
+        val result = vm.editSuggestion(id)
+
+        assertEquals(null, result)
+        assertEquals(SuggestionStatus.Saved(77L), vm.lastSuggestion().status)
+    }
+
+    @Test
+    fun `undo after edit does nothing`() {
+        val store = FakeStore()
+        val vm = viewModel(FakeParser(addQuery), store)
+        vm.ask("dün Migros'a 250 TL ekle")
+        val id = vm.lastSuggestion().id
+        vm.editSuggestion(id)
+
+        vm.undoSuggestion(id)
+
+        assertTrue(store.deleted.isEmpty())
+        assertEquals(SuggestionStatus.HandedOff, vm.lastSuggestion().status)
+    }
+
+    @Test
     fun `total question still produces an answer`() {
         val totalQuery = SpendingQuery(type = QueryType.TOTAL, category = Category.GROCERY)
         val vm = viewModel(FakeParser(totalQuery), FakeStore())
