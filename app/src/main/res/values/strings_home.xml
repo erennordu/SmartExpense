@@ -65,6 +65,8 @@
     <!-- Ana sayfa satırları: küçük etiket + aç/kapa oku -->
     <string name="home_row_top_toggle_description">Para durumu kartlarını aç/kapat</string>
     <string name="home_row_bottom_toggle_description">Düzenli ödeme kartlarını aç/kapat</string>
+    <string name="home_row_state_open">Açık</string>
+    <string name="home_row_state_closed">Kapalı</string>
     <!-- Sarı nokta: kartın acil bir durumu var (bütçe aşıldı / ödeme bugün ya da yarın) -->
     <string name="home_urgent_description">Dikkat gerekiyor</string>
     <!-- Bütçe kartı: büyük yüzde. %%%1$d = "%20" -->

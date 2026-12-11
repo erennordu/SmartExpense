@@ -48,8 +48,8 @@ fun HomeRoute(
     onAddManually: () -> Unit,
     onReadPendingReceipt: () -> Unit,
     onHowItWorks: () -> Unit,
-    // Boş durumun (ekran 7) görünüp görünmediğini MainActivity'ye bildirir. Tasarımda boş durumda sağ alttaki
-    // "Fiş tara" yüzen butonu yok (ekranın ortasında zaten "İlk fişini tara" var); MainActivity butonu buna göre gizler.
+    // Boş durumun (ekran 7) görünüp görünmediğini dışarıya bildirir. Eskiden yüzen "Fiş tara" butonunu gizlemek
+    // için kullanılıyordu; o buton alt çubuğun ortasına taşındı, şu an bu bilgiyi kullanan yok (varsayılan: hiçbir şey yapma).
     onEmptyStateChange: (Boolean) -> Unit = {},
     // "Abonelikler > Tümü ›": Harcamalar sekmesini Abonelikler görünümüyle açar.
     onOpenSubscriptions: () -> Unit = {},

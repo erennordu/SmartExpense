@@ -19,6 +19,9 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.test.platform.app.InstrumentationRegistry
+import com.eren.smartexpense.R
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
@@ -184,6 +187,17 @@ class HomeGridTest {
             .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick))
             .performClick()
         assertTrue(toggled == 1)
+    }
+
+    // Satır başlığı kalkınca TalkBack satırın açık mı kapalı mı olduğunu oktan duymalı (stateDescription).
+    @Test
+    fun arrow_announcesOpenOrClosedState() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        show(state().copy(topRowExpanded = true, bottomRowExpanded = false))
+        rule.onNodeWithTag("home_top_row_toggle")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, ctx.getString(R.string.home_row_state_open)))
+        rule.onNodeWithTag("home_bottom_row_toggle")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, ctx.getString(R.string.home_row_state_closed)))
     }
 
     @Test

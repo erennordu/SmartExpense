@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -194,9 +195,14 @@ fun HomeRowToggle(expanded: Boolean, onToggle: () -> Unit, tag: String, descript
         animationSpec = tween(ARROW_MS, easing = EaseInOut),
         label = "homeRowChip",
     )
+    // stateDescription: TalkBack adın ardından satırın şu anki durumunu da okur ("… aç/kapat, Açık").
+    val state = stringResource(if (expanded) R.string.home_row_state_open else R.string.home_row_state_closed)
     IconButton(
         onClick = onToggle,
-        modifier = Modifier.testTag(tag).semantics { contentDescription = description },
+        modifier = Modifier.testTag(tag).semantics {
+            contentDescription = description
+            stateDescription = state
+        },
     ) {
         Box(
             contentAlignment = Alignment.Center,

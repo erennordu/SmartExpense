@@ -90,8 +90,8 @@ fun EmptyStateView(
     modifier: Modifier = Modifier,
 ) {
     // verticalScroll: küçük ekranda ya da büyük yazı boyutunda içerik sığmazsa kaydırılabilsin.
-    // Alt boşluk FabContentBottomPadding: Ana sayfa ve Harcamalar'da sağ altta "Fiş tara" butonu yüzüyor;
-    // en alta kaydırınca bile son buton ya da not (footer) onun altında kalmasın.
+    // Alt boşluk FabContentBottomPadding: son buton ya da not (footer) alt çubuğa yapışmasın, arada küçük bir
+    // nefes payı kalsın (bkz. ui/components/FabSpacing.kt).
     Column(
         modifier = modifier
             .fillMaxSize()

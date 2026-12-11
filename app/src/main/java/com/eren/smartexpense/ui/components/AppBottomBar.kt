@@ -72,6 +72,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eren.smartexpense.R
@@ -103,6 +107,26 @@ fun AppBottomBar(
     modifier: Modifier = Modifier,
 ) {
     require(tabs.size == 4) { "AppBottomBar tam 4 sekme ister" }
+    // Çok büyük yazı ölçeğinde (ör. 2.0) emoji + yazı 60 dp'lik çubuğa sığmaz ve kesilir. Çubuğun içinde yazı
+    // ölçeği en fazla 1.3'e sınırlanır; uygulamanın geri kalanı kullanıcının seçtiği ölçeği kullanmaya devam eder.
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(MaxBarFontScale)),
+    ) {
+        AppBottomBarContent(tabs, currentRoute, onSelect, onScan, modifier)
+    }
+}
+
+private const val MaxBarFontScale = 1.3f
+
+@Composable
+private fun AppBottomBarContent(
+    tabs: List<BottomBarTab>,
+    currentRoute: String?,
+    onSelect: (String) -> Unit,
+    onScan: () -> Unit,
+    modifier: Modifier,
+) {
     // Dış kutu: kapsül + üstüne taşan düğmenin yeri. Taşan yarı üst boşlukta durur (dokunma alanı kutunun içinde kalsın).
     Box(
         modifier = modifier
@@ -140,7 +164,9 @@ fun AppBottomBar(
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
-                        .offset(x = pillX)
+                        // Konum yalnızca yerleşim (layout) aşamasında okunur: kayarken bütün çubuk her karede yeniden
+                        // oluşturulmaz (recomposition), sadece hap yer değiştirir.
+                        .offset { IntOffset(pillX.roundToPx(), 0) }
                         .width(pillW.coerceAtLeast(0.dp))
                         .height(46.dp)
                         .clip(RoundedCornerShape(23.dp))
@@ -182,6 +208,10 @@ private fun BottomBarItem(tab: BottomBarTab, selected: Boolean, onClick: () -> U
         if (selected && !wasSelected) {
             bounce.snapTo(0f)
             bounce.animateTo(1f, tween(350))
+        } else if (!selected) {
+            // Hızlı geçişte zıplama yarıda kesilebilir (sekme seçili olmaktan çıkınca bu etki iptal olur):
+            // ikon büyümüş halde donmasın diye başa döndürülür.
+            bounce.snapTo(0f)
         }
         wasSelected = selected
     }
@@ -225,6 +255,7 @@ private fun BottomBarItem(tab: BottomBarTab, selected: Boolean, onClick: () -> U
                 color = labelColor,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis, // sığmazsa harf ortadan kesilmesin, "…" ile bitsin
             )
         }
     }

@@ -4,12 +4,12 @@
  * Ne yapar:
  *   Uygulama simgesine dokunulduğunda Android'in ilk başlattığı yer burası.
  *   onCreate içinde temayı kuruyor ve uygulamanın iskeletini çiziyor:
- *     - Scaffold: alt gezinme çubuğu (4 sekme: Ana sayfa, Harcamalar, Analiz, Asistan),
- *       "📷 Fiş tara" butonu (sadece Ana sayfa ve Harcamalar'da) ve snackbar (alttaki kısa bildirim)
+ *     - Scaffold: yüzen alt çubuk (ui/components/AppBottomBar.kt: 4 sekme Ana sayfa, Harcamalar, Analiz, Asistan
+ *       ve ortada fiş ekleme menüsünü açan tarama düğmesi) ve snackbar (alttaki kısa bildirim)
  *     - NavHost: adresleri (route) birbirine bağlar. Sekmeler: home, expenses, analysis, ask.
  *       Diğerleri: add_expense (yeni harcama formu), edit_expense/{expenseId} (düzenleme formu),
  *       camera_intro (kamera ilk kez açılmadan önceki tanıtım)
- *     - "Fiş tara"nın açtığı 3 seçenekli alt menü (Fotoğraf çek / Galeriden seç / Elle gir), Ayarlar penceresi
+ *     - ortadaki tarama düğmesinin açtığı 3 seçenekli alt menü (ui/components/AddReceiptSheet.kt) (Fotoğraf çek / Galeriden seç / Elle gir), Ayarlar penceresi
  *       (Dil ve Görünüm pencerelerine açılan kapı),
  *       fiş okunamayınca formun üstünde açılan hata sayfası (ScanErrorSheet)
  *
@@ -68,7 +68,7 @@
  *
  * Gezinme:   alt çubuktaki sekme -> navigateToTab(adres): Ana sayfanın üstündeki her şey kapanır, seçilen sekme açılır
  *            (sekmenin eski durumu saklanıp geri getirilir). Sekmede geri tuşu -> Ana sayfa; Ana sayfada geri -> çıkış.
- * Fiş tara:  "📷 Fiş tara" -> alttan 3 seçenekli menü açılır:
+ * Fiş ekle:  alt çubuğun ortasındaki tarama düğmesi -> alttan 3 seçenekli menü açılır:
  *              "Elle gir"      -> scanViewModel.reset() -> navigate("add_expense") -> boş form
  *              "Galeriden seç" -> galeri açılır -> fotoğraf seçilince scanViewModel.scan(uri) -> navigate("add_expense")
  *              "Fotoğraf çek"  -> tanıtım daha görülmediyse navigate("camera_intro"); "Kamerayı aç" ->
@@ -140,49 +140,32 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -279,7 +262,7 @@ private val BarTabs = Tab.entries.map {
     BottomBarTab(route = it.route, emoji = it.emoji, labelRes = it.shortLabelRes, fullLabelRes = it.labelRes)
 }
 
-// Sekmeye geçiş. NavigationBar ile birlikte kullanılan standart kalıp:
+// Sekmeye geçiş. Alt sekme çubuklarıyla birlikte kullanılan standart kalıp:
 //   popUpTo(HOME) { saveState = true } -> Ana sayfanın üstündeki her şeyi kapat, ama kapananların durumunu sakla
 //                                         (ör. Analiz'de seçili ay, Asistan'daki sohbet)
 //   launchSingleTop = true             -> zaten o sekmedeysek ikinci bir kopyasını açma
@@ -361,9 +344,6 @@ private fun preparePendingReceipt(context: Context, uri: Uri): String {
 // bu yüzden res/values/themes.xml'in parent'ı Theme.AppCompat.DayNight.NoActionBar oldu.
 class MainActivity : AppCompatActivity() {
 
-    // @OptIn: ModalBottomSheet Material 3'te "deneysel" işaretli. Bunu bilerek kullandığımızı söylüyoruz;
-    // yoksa derleyici hata verir.
-    @OptIn(ExperimentalMaterial3Api::class)
 
     // onCreate: ekran ilk oluşturulduğunda Android bu fonksiyonu kendisi çağırır.
     // override: üst sınıftaki (AppCompatActivity, o da bir ComponentActivity) aynı isimli fonksiyonu kendimize göre yeniden yazıyoruz.
@@ -435,7 +415,7 @@ class MainActivity : AppCompatActivity() {
             // remember'lı versiyonu: Compose setContent'i tekrar çalıştırınca geçmiş sıfırlanmasın diye.
             val navController = rememberNavController()
             // currentBackStackEntryAsState: geçmişin en üstündeki kayıt, Compose durumu olarak. Adres değişince
-            // yeniden çizim olur; alt çubuğun ve "Fiş tara" butonunun görünüp görünmeyeceği buna bakıyor.
+            // yeniden çizim olur; alt çubuğun (ve ortasındaki tarama düğmesinin) görünüp görünmeyeceği buna bakıyor.
             val currentEntry by navController.currentBackStackEntryAsState()
             val currentRoute = currentEntry?.destination?.route
 
@@ -443,8 +423,6 @@ class MainActivity : AppCompatActivity() {
             // aynı nesne kalsın. rememberCoroutineScope: snackbar'ı göstermek suspend bir iş; butonlardan
             // coroutine başlatmak için bu ekrana bağlı bir alan.
             val snackbarHostState = remember { SnackbarHostState() }
-            // Ana sayfa şu an boş durumu mu gösteriyor? HomeRoute haber verir; yüzen "Fiş tara" butonu buna göre gizlenir.
-            var homeShowsEmptyState by remember { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
             // LocalResources: o anki dilin metinleri. Coroutine içinde metin okumak için (stringResource orada çalışmaz).
             val resources = LocalResources.current
@@ -623,12 +601,9 @@ class MainActivity : AppCompatActivity() {
                     LocalAmountsHidden provides (settings?.amountsHidden ?: true),
                     LocalAppSnackbar provides snackbarHostState,
                 ) {
-                    // Scaffold: ekranın iskeleti. Yuvaları (slot): bottomBar (alt çubuk), floatingActionButton
-                    // (sağ alttaki yüzen buton), snackbarHost (bildirimin çizileceği yer) ve içerik.
-                    // Tasarımda (ekran 4) bildirim alt çubuğun hemen üstünde, "Fiş tara" butonu da bildirimin ÜSTÜNDE durur
-                    // (bildirim görünürken buton yukarı kayar, üst üste binmez). Scaffold'un kendi snackbarHost yuvası
-                    // bildirimi butonun üstüne koyduğu için bildirimi alt çubuk yuvasına, gezinme çubuğunun üstüne koyuyoruz:
-                    // Scaffold butonu her zaman bottomBar'ın üstüne yerleştirir, böylece buton bildirimle birlikte yukarı kalkar.
+                    // Scaffold: ekranın iskeleti. Yuvaları (slot): bottomBar (alt çubuk), snackbarHost (bildirimin
+                    // çizileceği yer) ve içerik. Bildirimi alt çubuk yuvasına, yüzen kapsül çubuğun (ve ortadaki yükselmiş
+                    // tarama düğmesinin) hemen üstüne koyuyoruz: böylece bildirim düğmenin altında kalmaz.
                     // Tek bir Scaffold bütün adreslerin dışında: alt çubuk ekran değişirken titreşmeden yerinde kalır.
                     // İlk açılış tanıtımı: hiç görülmediyse uygulamanın yerine tanıtım çizilir. Ayarlar okunana kadar
                     // (settings == null) açılış ekranı (splash) ekranda kaldığı için ana sayfa bir an görünüp kaybolmaz.
@@ -698,7 +673,6 @@ class MainActivity : AppCompatActivity() {
                                     onAddManually = openManualForm,
                                     onReadPendingReceipt = readPendingReceipt,
                                     onHowItWorks = openHowItWorks,
-                                    onEmptyStateChange = { homeShowsEmptyState = it },
                                     onOpenSubscriptions = {
                                         ExpensesViewRequest.showSubscriptions = true
                                         navController.navigateToTab(Routes.EXPENSES)
@@ -992,7 +966,7 @@ class MainActivity : AppCompatActivity() {
                         }
 
                         // ModalBottomSheet: ekranın altından kayarak açılan menü. Dışına dokunulunca
-                        // ya da aşağı çekilince onDismissRequest çalışır. "Fiş tara" butonu açar.
+                        // ya da aşağı çekilince onDismiss çalışır. Alt çubuğun ortasındaki tarama düğmesi açar.
                         if (showAddSheet) {
                             AddReceiptSheet(
                                 onDismiss = { showAddSheet = false },

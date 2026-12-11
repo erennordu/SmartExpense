@@ -49,6 +49,8 @@
     <!-- Home rows: small label + expand/collapse arrow -->
     <string name="home_row_top_toggle_description">Expand or collapse the money cards</string>
     <string name="home_row_bottom_toggle_description">Expand or collapse the regular payment cards</string>
+    <string name="home_row_state_open">Expanded</string>
+    <string name="home_row_state_closed">Collapsed</string>
     <!-- Yellow dot: urgent (budget exceeded / payment due today or tomorrow) -->
     <string name="home_urgent_description">Needs attention</string>
     <!-- Budget card: big percent. %1$d%% = "85%" -->
