@@ -37,6 +37,9 @@
     <string name="home_budget_dialog_save">Kaydet</string>
     <string name="home_budget_dialog_cancel">Vazgeç</string>
     <string name="home_budget_dialog_remove">Bütçeyi kaldır</string>
+    <string name="home_budget_dialog_income">Aylık gelirin: %1$s</string>
+    <string name="home_budget_dialog_suggest">Gelirinin %%80\'i: %1$s</string>
+    <string name="home_budget_dialog_over_income">Bu bütçe aylık gelirinden fazla</string>
 
     <!-- Bölüm başlıkları ve bağlantıları (› işareti metnin içinde) -->
     <string name="home_section_top_changes">En çok değişenler</string>

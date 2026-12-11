@@ -31,6 +31,7 @@ package com.eren.smartexpense.ui.home
 
 import com.eren.smartexpense.data.income.endOfMonthEstimate
 import com.eren.smartexpense.data.income.incomeInMonth
+import com.eren.smartexpense.data.income.monthlyIncomeForBudget
 import com.eren.smartexpense.data.income.upcomingPaymentsInKurus
 import com.eren.smartexpense.data.income.upcomingRecurringInKurus
 import com.eren.smartexpense.data.model.Expense
@@ -69,6 +70,7 @@ data class HomeUiState(
     val leftInKurus: Long = 0,                       // Kalan = Gelen − Giden (eksi olabilir)
     val endOfMonthEstimateInKurus: Long = 0,         // Ay sonu tahmini (eksi olabilir)
     val hasAnyIncome: Boolean = false,               // hiç gelir/düzenli gelir yoksa kart "Gelir ekle" der
+    val monthlyIncomeInKurus: Long? = null,          // bütçe penceresindeki gelir ipucu; null = gelir yok (IncomeMath.kt)
 )
 
 // Bütçe çubuğunun sayıları.
@@ -145,5 +147,6 @@ fun buildHomeUiState(
             upcomingPayments = upcomingPaymentsInKurus(subscriptions, today),
         ),
         hasAnyIncome = incomes.isNotEmpty() || recurringIncomes.isNotEmpty(),
+        monthlyIncomeInKurus = monthlyIncomeForBudget(recurringIncomes, incomes, month),
     )
 }

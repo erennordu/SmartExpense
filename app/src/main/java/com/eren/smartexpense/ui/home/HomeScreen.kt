@@ -76,6 +76,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -106,6 +107,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 // Bizim dosyalarımız
 import com.eren.smartexpense.R
+import com.eren.smartexpense.data.income.suggestedBudgetInKurus
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.data.model.Subscription
@@ -391,12 +393,15 @@ private fun HomeTopRow(
 
 // internal: Ayarlar sayfası da aynı pencereyi kullanır (aynı modül içinden erişilebilir).
 // Bütçe penceresi: tutar kutusu, Kaydet, Vazgeç ve (bütçe varsa) "Bütçeyi kaldır".
+// monthlyIncomeInKurus: aylık gelir (data/income/IncomeMath.kt -> monthlyIncomeForBudget). Doluysa pencere
+// "Aylık gelirin", "%80'i" çipi ve gerekirse "gelirinden fazla" uyarısını da gösterir; null ise eskisi gibidir.
 @Composable
 internal fun BudgetDialog(
     initialText: String,
     hasBudget: Boolean,
     onSave: (Long?) -> Unit,
     onDismiss: () -> Unit,
+    monthlyIncomeInKurus: Long? = null,
 ) {
     // Kutudaki yazı sadece bu pencereyi ilgilendiren geçici durum; rememberSaveable ile yan çevirmede kalır.
     var text by rememberSaveable { mutableStateOf(initialText) }
@@ -409,19 +414,44 @@ internal fun BudgetDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.home_budget_dialog_title)) },
         text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                label = { Text(stringResource(R.string.home_budget_dialog_label)) },
-                singleLine = true,
-                isError = showError,
-                supportingText = if (showError) {
-                    { Text(stringResource(R.string.home_budget_dialog_error)) }
-                } else {
-                    null
-                },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            )
+            Column {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text(stringResource(R.string.home_budget_dialog_label)) },
+                    singleLine = true,
+                    isError = showError,
+                    supportingText = if (showError) {
+                        { Text(stringResource(R.string.home_budget_dialog_error)) }
+                    } else {
+                        null
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                )
+                // Gelir bilinmiyorsa (null) bu blok hiç çizilmez: pencere eskisiyle aynı kalır.
+                if (monthlyIncomeInKurus != null) {
+                    Text(
+                        text = stringResource(R.string.home_budget_dialog_income, formatAmount(monthlyIncomeInKurus)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    val suggested = suggestedBudgetInKurus(monthlyIncomeInKurus)
+                    // AssistChip: Material 3'ün küçük, dokunulabilir hap biçimli düğmesi. Dokununca kutuya
+                    // önerilen tutar yazılır (formatAmountForInput: 2_800_000 -> "28000").
+                    AssistChip(
+                        onClick = { text = formatAmountForInput(suggested) },
+                        label = { Text(stringResource(R.string.home_budget_dialog_suggest, formatAmount(suggested))) },
+                    )
+                    // Uyarı sadece bilgi verir; Kaydet yine basılabilir.
+                    if (parsed != null && parsed > monthlyIncomeInKurus) {
+                        Text(
+                            text = stringResource(R.string.home_budget_dialog_over_income),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.extraColors.up,
+                        )
+                    }
+                }
+            }
         },
         confirmButton = {
             // enabled = parsed != null: geçerli tutar yokken Kaydet basılamaz.

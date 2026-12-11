@@ -95,6 +95,7 @@ fun SettingsScreen(
     onExportCsv: suspend (Uri) -> Boolean, // true = dosya yazıldı
     onDeleteAllData: () -> Unit,
     onShowOnboarding: () -> Unit,
+    monthlyIncomeInKurus: Long? = null, // bütçe penceresindeki gelir ipucu (MainViewModel.monthlyIncomeInKurus)
 ) {
     // Hangi pencere açık? rememberSaveable: telefon yan çevrilince pencere kapanmasın (remember çevirmede sıfırlanır).
     var showThemeDialog by rememberSaveable { mutableStateOf(false) }
@@ -238,6 +239,8 @@ fun SettingsScreen(
                 showBudgetDialog = false
             },
             onDismiss = { showBudgetDialog = false },
+            // Tutarlar gizliyse gelir de gösterilmez (Ana sayfadaki kural).
+            monthlyIncomeInKurus = if (settings.amountsHidden) null else monthlyIncomeInKurus,
         )
     }
     if (showDeleteDialog) {

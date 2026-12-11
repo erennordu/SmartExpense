@@ -103,6 +103,8 @@ fun HomeBudgetCard(uiState: HomeUiState, onSaveBudget: (Long?) -> Unit, modifier
                 showBudgetDialog = false
             },
             onDismiss = { showBudgetDialog = false },
+            // Gizli tutar kuralı gelir için de geçerli: tutarlar gizliyse gelir ipucu gösterilmez.
+            monthlyIncomeInKurus = if (uiState.amountsHidden) null else uiState.monthlyIncomeInKurus,
         )
     }
 }

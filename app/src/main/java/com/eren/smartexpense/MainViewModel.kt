@@ -22,6 +22,7 @@
  *   - data/ExpenseRepository.kt            -> harcama akışı, ekle / güncelle / sil
  *   - data/settings/SettingsRepository.kt  -> ayar akışı ve ayar değiştirme
  *   - data/SubscriptionRepository.kt       -> açılışta ödeme günü gelen abonelikleri harcamaya çevirir (chargeDue)
+ *   - data/IncomeRepository.kt             -> gelir akışları (Ayarlar'daki bütçe penceresine aylık gelir)
  *   - SmartExpenseApplication.kt / AppContainer.kt -> Factory, iki depoyu buradan alır
  *
  * Bu dosyayı kullananlar:
@@ -45,6 +46,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.eren.smartexpense.data.ExpenseRepository
 import com.eren.smartexpense.data.IncomeRepository
+import com.eren.smartexpense.data.income.monthlyIncomeForBudget
 import com.eren.smartexpense.data.SubscriptionRepository
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
@@ -53,11 +55,13 @@ import com.eren.smartexpense.data.settings.SettingsRepository
 import com.eren.smartexpense.data.settings.ThemeMode
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.YearMonth
 
 // Son kullanılan kategoriler: listedeki ilk 5 harcama (liste en yeni üstte geldiği için "son 5"),
 // kategorileri, tekrarsız. distinct(): aynı kategori ikinci kez geçerse atar, ilk görülme sırası kalır.
@@ -95,6 +99,12 @@ class MainViewModel(
     // bir kullanıcının tutarları açılışta bir an görünürdü. MainActivity null iken tutarları gizli sayar.
     val settings: StateFlow<AppSettings?> = settingsRepository.settings
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    // Ayarlar sayfasındaki bütçe penceresi için aylık gelir (null = gelir yok). Gelirler ya da düzenli gelirler
+    // değişince combine yeniden hesaplar; kural data/income/IncomeMath.kt -> monthlyIncomeForBudget'ta.
+    val monthlyIncomeInKurus: StateFlow<Long?> = combine(incomeRepository.incomes, incomeRepository.recurring) { incomes, recurring ->
+        monthlyIncomeForBudget(recurring, incomes, YearMonth.now())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // suspend + async/await: kayıt işi viewModelScope'ta çalışır (ekran kapansa bile yarıda kalmaz),
     // çağıran ise sonucu (yeni id'yi) bekleyip alır. async: sonuç döndüren bir coroutine başlatır;

@@ -25,6 +25,9 @@
     <string name="home_budget_dialog_save">Save</string>
     <string name="home_budget_dialog_cancel">Cancel</string>
     <string name="home_budget_dialog_remove">Remove budget</string>
+    <string name="home_budget_dialog_income">Your monthly income: %1$s</string>
+    <string name="home_budget_dialog_suggest">80%% of your income: %1$s</string>
+    <string name="home_budget_dialog_over_income">This budget is more than your monthly income</string>
 
     <string name="home_section_top_changes">Biggest changes</string>
     <string name="home_link_analysis">Analysis ›</string>

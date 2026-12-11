@@ -841,6 +841,8 @@ class MainActivity : AppCompatActivity() {
                                 popExitTransition = { slideOutHorizontally { it } },
                             ) {
                                 val current = settings ?: AppSettings()
+                                // Aylık gelir yalnız bu sayfada dinlenir (bütçe penceresinin gelir ipucu).
+                                val monthlyIncome by mainViewModel.monthlyIncomeInKurus.collectAsStateWithLifecycle()
                                 SettingsScreen(
                                     settings = current,
                                     currentLanguage = languageOptionFromTags(
@@ -870,6 +872,7 @@ class MainActivity : AppCompatActivity() {
                                     },
                                     onDeleteAllData = mainViewModel::deleteAllData,
                                     onShowOnboarding = { navController.navigate(Routes.ONBOARDING) { launchSingleTop = true } },
+                                    monthlyIncomeInKurus = monthlyIncome,
                                 )
                             }
                             composable(
