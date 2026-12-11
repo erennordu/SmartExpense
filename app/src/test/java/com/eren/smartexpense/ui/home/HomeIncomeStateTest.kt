@@ -61,4 +61,35 @@ class HomeIncomeStateTest {
         assertFalse(state.hasAnyIncome)
         assertEquals(0L, state.incomeInKurus)
     }
+
+    // Onay bekleyen gelir ana sayfa paketine girer ve ay sonu tahmininde beklenen gelir olarak sayılmaya devam eder.
+    @Test
+    fun pendingIncome_isInState_andStillCountedInEstimate() {
+        val state = buildHomeUiState(
+            expenses = emptyList(),
+            settings = AppSettings(),
+            today = today,
+            recurringIncomes = listOf(
+                RecurringIncome(id = 1, name = "Maaş", amountInKurus = 3_500_000, dayOfMonth = 1, lastAddedMonth = "2026-11"),
+            ),
+        )
+        assertEquals(1, state.pendingIncomes.size)
+        assertEquals(3_500_000L, state.endOfMonthEstimateInKurus)
+    }
+
+    @Test
+    fun snoozedIncome_notInState() {
+        val state = buildHomeUiState(
+            expenses = emptyList(),
+            settings = AppSettings(),
+            today = today,
+            recurringIncomes = listOf(
+                RecurringIncome(
+                    id = 1, name = "Maaş", amountInKurus = 3_500_000, dayOfMonth = 1, lastAddedMonth = "2026-11",
+                    snoozedUntil = today.plusDays(1),
+                ),
+            ),
+        )
+        assertTrue(state.pendingIncomes.isEmpty())
+    }
 }

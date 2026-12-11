@@ -8,10 +8,10 @@
     <string name="income_empty_message">Add your salary and other income; see on the home page what will be left at the end of the month.</string>
     <string name="income_month_total_label">Total income this month</string>
     <string name="income_section_recurring">Recurring income</string>
-    <string name="income_section_one_time">One-time this month</string>
+    <string name="income_section_one_time">Other income this month</string>
     <string name="income_row_recurring">%1$s · day %2$d of each month</string>
     <string name="income_row_one_time">%1$s · %2$s</string>
-    <string name="income_none_one_time">No one-time income this month.</string>
+    <string name="income_none_one_time">No other income this month.</string>
 
     <string name="income_form_title_add">Add income</string>
     <string name="income_form_title_edit">Edit income</string>
@@ -24,7 +24,7 @@
     <string name="income_error_name">Name cannot be empty</string>
     <string name="income_error_amount">Enter an amount above 0</string>
     <string name="income_error_day">Enter a day from 1 to 31</string>
-    <string name="income_summary_recurring">%2$s will be added on day %1$d of each month</string>
+    <string name="income_summary_recurring">On day %1$d of each month we will ask if %2$s arrived</string>
     <string name="income_save">Save</string>
     <string name="income_cancel">Cancel</string>
     <string name="income_delete">Delete</string>

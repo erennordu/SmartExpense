@@ -31,7 +31,9 @@ package com.eren.smartexpense.ui.home
 
 import com.eren.smartexpense.data.income.endOfMonthEstimate
 import com.eren.smartexpense.data.income.incomeInMonth
+import com.eren.smartexpense.data.income.PendingIncome
 import com.eren.smartexpense.data.income.monthlyIncomeForBudget
+import com.eren.smartexpense.data.income.pendingIncomes
 import com.eren.smartexpense.data.income.upcomingPaymentsInKurus
 import com.eren.smartexpense.data.income.upcomingRecurringInKurus
 import com.eren.smartexpense.data.model.Expense
@@ -71,6 +73,7 @@ data class HomeUiState(
     val endOfMonthEstimateInKurus: Long = 0,         // Ay sonu tahmini (eksi olabilir)
     val hasAnyIncome: Boolean = false,               // hiç gelir/düzenli gelir yoksa kart "Gelir ekle" der
     val monthlyIncomeInKurus: Long? = null,          // bütçe penceresindeki gelir ipucu; null = gelir yok (IncomeMath.kt)
+    val pendingIncomes: List<PendingIncome> = emptyList(), // "Maaşın yattı mı?" kartında sorulacak gelirler (en üstte)
     val topRowExpanded: Boolean = true,              // üst satır (Gelir–Gider + Bütçe) açık mı (ayarlardan)
     val bottomRowExpanded: Boolean = true,           // alt satır (Borçlarım + Abonelikler) açık mı (ayarlardan)
 )
@@ -150,6 +153,7 @@ fun buildHomeUiState(
         ),
         hasAnyIncome = incomes.isNotEmpty() || recurringIncomes.isNotEmpty(),
         monthlyIncomeInKurus = monthlyIncomeForBudget(recurringIncomes, incomes, month),
+        pendingIncomes = pendingIncomes(recurringIncomes, today),
         topRowExpanded = settings.homeTopRowExpanded,
         bottomRowExpanded = settings.homeBottomRowExpanded,
     )

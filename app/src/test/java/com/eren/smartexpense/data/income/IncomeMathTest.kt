@@ -42,24 +42,81 @@ class IncomeMathTest {
         remainingInstallments = remaining,
     )
 
+    // ---- pendingIncomes: "Maaşın yattı mı?" kartında sorulacak gelirler ----
+    private fun pending(list: List<RecurringIncome>, today: LocalDate) = pendingIncomes(list, today)
+
     @Test
-    fun isIncomeDue_dayReached_notAddedThisMonth_true() {
-        assertTrue(isIncomeDue(salary(15, last = "2026-11"), LocalDate.of(2026, 12, 15)))
+    fun pending_dayReached_isPending() {
+        val result = pending(listOf(salary(15, last = "2026-11")), LocalDate.of(2026, 12, 15))
+        assertEquals(1, result.size)
+        assertEquals(YearMonth.of(2026, 12), result.single().month)
+        assertEquals(LocalDate.of(2026, 12, 15), result.single().payday)
     }
 
     @Test
-    fun isIncomeDue_alreadyAddedThisMonth_false() {
-        assertFalse(isIncomeDue(salary(15, last = "2026-12"), LocalDate.of(2026, 12, 20)))
+    fun pending_dayNotReached_isNotPending() {
+        assertTrue(pending(listOf(salary(15, last = "2026-11")), LocalDate.of(2026, 12, 14)).isEmpty())
+    }
+
+    // 30'unda yatan maaş ayın 2'sinde de sorulur (geçen ay).
+    @Test
+    fun pending_previousMonth_stillAsked() {
+        val result = pending(listOf(salary(30, last = "2026-10")), LocalDate.of(2026, 12, 2))
+        assertEquals(listOf(YearMonth.of(2026, 11)), result.map { it.month })
+    }
+
+    // İki ay geriye gidilmez: Ekim sorulmaz.
+    @Test
+    fun pending_twoMonthsBack_notAsked() {
+        val result = pending(listOf(salary(30, last = "2026-09")), LocalDate.of(2026, 12, 2))
+        assertEquals(listOf(YearMonth.of(2026, 11)), result.map { it.month })
+    }
+
+    // Aynı şablon için en eski bekleyen ay sorulur; cevaplanınca sıradaki ay görünür (yoksa yeni ay eskiyi örterdi).
+    @Test
+    fun pending_bothMonths_onlyOldestPerTemplate() {
+        val result = pending(listOf(salary(1, last = "2026-10")), LocalDate.of(2026, 12, 5))
+        assertEquals(listOf(YearMonth.of(2026, 11)), result.map { it.month })
+        val after = pending(listOf(salary(1, last = "2026-11")), LocalDate.of(2026, 12, 5))
+        assertEquals(listOf(YearMonth.of(2026, 12)), after.map { it.month })
     }
 
     @Test
-    fun isIncomeDue_dayNotReached_false() {
-        assertFalse(isIncomeDue(salary(15), LocalDate.of(2026, 12, 14)))
+    fun pending_alreadyAnswered_notPending() {
+        assertTrue(pending(listOf(salary(15, last = "2026-12")), LocalDate.of(2026, 12, 20)).isEmpty())
+    }
+
+    // Bu ay cevaplandıysa geçen ay da cevaplanmış sayılır (lastAddedMonth "şu aya kadar" demektir).
+    @Test
+    fun pending_thisMonthAnswered_previousNotAskedAgain() {
+        assertTrue(pending(listOf(salary(1, last = "2026-12")), LocalDate.of(2026, 12, 5)).isEmpty())
     }
 
     @Test
-    fun isIncomeDue_day31_inFebruary_dueOn28th() {
-        assertTrue(isIncomeDue(salary(31, last = "2027-01"), LocalDate.of(2027, 2, 28)))
+    fun pending_snoozedUntilTomorrow_hiddenToday() {
+        val s = salary(5, last = "2026-11").copy(snoozedUntil = LocalDate.of(2026, 12, 11))
+        assertTrue(pending(listOf(s), LocalDate.of(2026, 12, 10)).isEmpty())
+    }
+
+    @Test
+    fun pending_snoozeEnds_shownAgainTomorrow() {
+        val s = salary(5, last = "2026-11").copy(snoozedUntil = LocalDate.of(2026, 12, 11))
+        assertEquals(1, pending(listOf(s), LocalDate.of(2026, 12, 11)).size)
+    }
+
+    @Test
+    fun pending_day31_inFebruary_pendingOn28th() {
+        val s = salary(31, last = "2027-01")
+        assertTrue(pending(listOf(s), LocalDate.of(2027, 2, 27)).isEmpty())
+        val result = pending(listOf(s), LocalDate.of(2027, 2, 28))
+        assertEquals(LocalDate.of(2027, 2, 28), result.single().payday)
+    }
+
+    @Test
+    fun pending_neverAnswered_newTemplateGuard_notRelevantHere() {
+        // lastAddedMonth = null: ikisi de sorulur. (Yeni şablonu geçen aya "cevaplandı" yazmak depoya ait: IncomeDaoTest.)
+        val result = pending(listOf(salary(1)), LocalDate.of(2026, 12, 5))
+        assertEquals(listOf(YearMonth.of(2026, 11)), result.map { it.month })
     }
 
     @Test

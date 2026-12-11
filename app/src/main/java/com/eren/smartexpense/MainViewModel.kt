@@ -82,8 +82,7 @@ class MainViewModel(
     // Ödeme günü gelmiş abonelikleri bu ayın harcaması olarak ekler (aynı ay en fazla bir kez).
     init {
         viewModelScope.launch { subscriptionRepository.chargeDue(LocalDate.now()) }
-        // Günü gelmiş düzenli gelirleri (maaş gibi) bu ayın geliri olarak ekler (aynı ay en fazla bir kez).
-        viewModelScope.launch { incomeRepository.addDue(LocalDate.now()) }
+        // Düzenli gelirler (maaş gibi) artık sessizce eklenmez: ana sayfadaki "yattı mı?" kartı sorar.
     }
 
     // Asistanın önerdiği, formda "Düzenle" ile açılacak harcama taslağı (yoksa null). Ekranlar arası taşınır:

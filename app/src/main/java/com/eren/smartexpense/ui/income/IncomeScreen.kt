@@ -37,6 +37,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -78,10 +79,14 @@ fun IncomeScreen(
     onDeleteRecurring: (RecurringIncome) -> Unit,
     onDeleteOneTime: (Income) -> Unit,
     onBack: () -> Unit,
+    // "+ Ek ödeme" (düzenli gelir satırında): şablonun id'si, ad, tutar.
+    onAddExtra: (recurringId: Long, name: String, amountInKurus: Long) -> Unit = { _, _, _ -> },
 ) {
     CompositionLocalProvider(LocalAmountsHidden provides amountsHidden) {
         var form by rememberSaveable { mutableStateOf(FORM_NONE) }
         var editingId by rememberSaveable { mutableLongStateOf(0L) }
+        // Ek ödeme penceresi hangi düzenli gelir için açık (0 = kapalı).
+        var extraForId by rememberSaveable { mutableLongStateOf(0L) }
         val openAdd = {
             editingId = 0L
             form = FORM_NEW
@@ -109,6 +114,7 @@ fun IncomeScreen(
                                 IncomeRow(
                                     name = r.name,
                                     detail = stringResource(R.string.income_row_recurring, maskedAmount(r.amountInKurus), r.dayOfMonth),
+                                    onExtra = { extraForId = r.id },
                                 ) {
                                     editingId = r.id
                                     form = FORM_EDIT_RECURRING
@@ -147,6 +153,13 @@ fun IncomeScreen(
                     }
                 }
             }
+        }
+
+        if (extraForId != 0L) {
+            IncomeExtraDialog(
+                onSave = { name, kurus -> onAddExtra(extraForId, name, kurus); extraForId = 0L },
+                onDismiss = { extraForId = 0L },
+            )
         }
 
         val close = { form = FORM_NONE }
@@ -222,7 +235,7 @@ private fun SectionHeader(text: String) {
 
 // Tek satır: para emojisi, ad, ayrıntı (tutar + gün/tarih).
 @Composable
-private fun IncomeRow(name: String, detail: String, onClick: () -> Unit) {
+private fun IncomeRow(name: String, detail: String, onExtra: (() -> Unit)? = null, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -238,6 +251,12 @@ private fun IncomeRow(name: String, detail: String, onClick: () -> Unit) {
         Column(modifier = Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             Text(text = detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.extraColors.text2)
+        }
+        // Sadece düzenli gelir satırlarında: maaşın yanına prim/ek ödeme ekler.
+        if (onExtra != null) {
+            TextButton(onClick = onExtra, modifier = Modifier.testTag("income_extra_button")) {
+                Text(stringResource(R.string.income_extra_add))
+            }
         }
     }
 }

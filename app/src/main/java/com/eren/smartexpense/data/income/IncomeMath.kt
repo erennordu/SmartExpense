@@ -3,7 +3,7 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Gelirle ilgili saf (Android'siz) hesaplar:
- *     isIncomeDue               -> her ay gelen gelir BUGÜN bu ayın geliri olarak eklenmeli mi?
+ *     pendingIncomes            -> onay kartında sorulacak (günü gelmiş, cevaplanmamış, ertelenmemiş) gelirler
  *     incomeInMonth             -> bir aydaki gelirlerin toplamı
  *     upcomingRecurringInKurus  -> bu ay henüz eklenmemiş düzenli gelirlerin toplamı
  *     upcomingPaymentsInKurus   -> bu ay henüz harcama olarak düşmemiş abonelik/taksit/kredi toplamı
@@ -19,7 +19,7 @@
  *   - data/model/Income.kt, RecurringIncome.kt, Subscription.kt, PaymentKind.kt
  *
  * Bu dosyayı kullananlar:
- *   - data/IncomeRepository.kt (addDue), ui/income/IncomeViewModel.kt, ui/home/HomeUiState.kt
+ *   - data/IncomeRepository.kt, ui/income/IncomeViewModel.kt, ui/home/HomeUiState.kt (onay kartı)
  *   - ui/home/HomeBudgetCard.kt, ui/settings/SettingsScreen.kt (bütçe penceresine gelir ipucu)
  *   - test/.../IncomeMathTest.kt, test/.../BudgetIncomeTest.kt
  */
@@ -33,11 +33,34 @@ import com.eren.smartexpense.data.subscriptions.chargeDateIn
 import java.time.LocalDate
 import java.time.YearMonth
 
-// İki şart: (1) bu ayın gelir günü geldi ya da geçti, (2) bu ay için henüz eklenmedi.
-// Sadece içinde bulunulan aya bakılır: uygulama aylarca açılmazsa geçmiş aylar geriye dönük eklenmez.
-fun isIncomeDue(r: RecurringIncome, today: LocalDate): Boolean {
+// Onay kartında sorulacak bir gelir: hangi şablon, hangi ay için, para hangi gün gelmeliydi.
+data class PendingIncome(
+    val recurring: RecurringIncome,
+    val month: YearMonth,
+    val payday: LocalDate,
+)
+
+// "Maaşın yattı mı?" kartı için bekleyen gelirler. Bir şablon bir ay için bekleyendir, eğer:
+//   (1) o ayın gelir günü geldi ya da geçti (chargeDateIn: 31 çekmeyen ayda son gün),
+//   (2) o ay henüz cevaplanmadı: lastAddedMonth o aydan küçük (yazı olarak "2026-11" < "2026-12" doğru sıralanır),
+//   (3) ertelenmemiş: snoozedUntil yok ya da bugün o tarihe ulaştı.
+// Sadece bu ay ve GEÇEN ay bakılır (30'unda yatan maaş ayın 2'sinde de sorulsun); daha eskisi sorulmaz.
+// Aynı şablon için sadece EN ESKİ bekleyen ay döner: o cevaplanınca sıradaki ay görünür. (Yoksa yeni ayı onaylamak
+// "cevaplandı" işaretini ileri alıp eski ayı sessizce yutardı.)
+// Sonuç: önce eski ay, aynı ayda ada göre.
+fun pendingIncomes(recurring: List<RecurringIncome>, today: LocalDate): List<PendingIncome> {
     val thisMonth = YearMonth.from(today)
-    return !today.isBefore(chargeDateIn(thisMonth, r.dayOfMonth)) && r.lastAddedMonth != thisMonth.toString()
+    val months = listOf(thisMonth.minusMonths(1), thisMonth)
+    return recurring
+        .filter { it.snoozedUntil == null || !today.isBefore(it.snoozedUntil) }
+        .mapNotNull { r ->
+            months.firstNotNullOfOrNull { month ->
+                val payday = chargeDateIn(month, r.dayOfMonth)
+                val answered = r.lastAddedMonth != null && r.lastAddedMonth >= month.toString()
+                if (today.isBefore(payday) || answered) null else PendingIncome(r, month, payday)
+            }
+        }
+        .sortedWith(compareBy<PendingIncome> { it.month }.thenBy { it.recurring.name.lowercase() })
 }
 
 // YearMonth.from(date) == month: gelirin tarihi o ayın içinde mi?

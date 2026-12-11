@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English version of values/strings_income_confirm.xml -->
+<resources>
+    <!-- %1$s = income name -->
+    <string name="income_confirm_question">Did your %1$s arrive?</string>
+    <!-- Previous month. %1$s = month name (November), %2$s = lowercase income name -->
+    <string name="income_confirm_question_previous">Did your %1$s %2$s arrive?</string>
+    <string name="income_confirm_yes">Yes, it arrived</string>
+    <string name="income_confirm_other">Different amount</string>
+    <string name="income_confirm_snooze">Not yet</string>
+    <string name="income_confirm_extra">+ Add bonus / extra payment</string>
+    <!-- %1$d = number of waiting incomes not shown on the card -->
+    <string name="income_confirm_more">+%1$d more income waiting</string>
+
+    <string name="income_other_amount_title">How much arrived this month?</string>
+    <!-- %1$s = month name (November) -->
+    <string name="income_other_amount_title_month">How much arrived in %1$s?</string>
+    <string name="income_other_amount_hint">Only this period\'s income is saved with this amount; the monthly amount stays the same.</string>
+    <string name="income_extra_title">Add extra payment</string>
+    <string name="income_extra_hint">Added as a separate payment next to your salary; the salary question stays on the card.</string>
+    <string name="income_extra_add">+ Extra payment</string>
+
+    <string-array name="income_presets_extra">
+        <item>Bonus</item>
+        <item>Year-end bonus</item>
+        <item>Overtime</item>
+        <item>Commute/meal</item>
+    </string-array>
+</resources>

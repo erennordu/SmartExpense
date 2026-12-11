@@ -34,5 +34,6 @@ fun IncomeRoute(onBack: () -> Unit) {
         onDeleteRecurring = viewModel::deleteRecurring,
         onDeleteOneTime = viewModel::deleteOneTime,
         onBack = onBack,
+        onAddExtra = viewModel::addExtra,
     )
 }
