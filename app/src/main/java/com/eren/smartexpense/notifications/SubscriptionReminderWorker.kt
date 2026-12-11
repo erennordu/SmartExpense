@@ -59,6 +59,8 @@ class SubscriptionReminderWorker(
 
         // 1) Önce vakti gelenleri harcama olarak ekle (uygulama açılışındaki işin aynısı).
         container.subscriptionRepository.chargeDue(today)
+        // Günü gelmiş düzenli gelirleri de ekle (uygulama hiç açılmasa bile maaş o gün görünsün).
+        container.incomeRepository.addDue(today)
 
         // 2) Bugün zaten bildirim gönderdiysek tekrar etme (iş elle ya da yeniden denemeyle iki kez çalışabilir).
         val prefs = applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

@@ -44,6 +44,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.eren.smartexpense.data.ExpenseRepository
+import com.eren.smartexpense.data.IncomeRepository
 import com.eren.smartexpense.data.SubscriptionRepository
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
@@ -68,12 +69,15 @@ class MainViewModel(
     private val expenseRepository: ExpenseRepository,
     private val settingsRepository: SettingsRepository,
     private val subscriptionRepository: SubscriptionRepository,
+    private val incomeRepository: IncomeRepository,
 ) : ViewModel() {
 
     // init: ViewModel oluşur oluşmaz (uygulama açılışında) bir kez çalışır.
     // Ödeme günü gelmiş abonelikleri bu ayın harcaması olarak ekler (aynı ay en fazla bir kez).
     init {
         viewModelScope.launch { subscriptionRepository.chargeDue(LocalDate.now()) }
+        // Günü gelmiş düzenli gelirleri (maaş gibi) bu ayın geliri olarak ekler (aynı ay en fazla bir kez).
+        viewModelScope.launch { incomeRepository.addDue(LocalDate.now()) }
     }
 
     // stateIn: akışı "her zaman bir şu anki değeri olan" StateFlow'a çevirir (HomeViewModel'deki gibi).
@@ -165,9 +169,10 @@ class MainViewModel(
             runCatching { writeExpensesCsv(resolver, uri, expenses, labels) }.isSuccess
         }.await()
 
-    // Ayarlar > Tüm verileri sil (onaydan sonra): harcamalar ve abonelikler silinir, ayarlar kalır.
+    // Ayarlar > Tüm verileri sil (onaydan sonra): harcamalar, abonelikler ve gelirler silinir, ayarlar kalır.
     fun deleteAllData() {
         viewModelScope.launch {
+            incomeRepository.deleteAll()
             subscriptionRepository.deleteAll()
             expenseRepository.deleteAll()
         }
@@ -182,6 +187,7 @@ class MainViewModel(
                     expenseRepository = application.container.expenseRepository,
                     settingsRepository = application.container.settingsRepository,
                     subscriptionRepository = application.container.subscriptionRepository,
+                    incomeRepository = application.container.incomeRepository,
                 )
             }
         }

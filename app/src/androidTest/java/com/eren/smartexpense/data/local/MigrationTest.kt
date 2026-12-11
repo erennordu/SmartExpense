@@ -31,6 +31,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.model.Income
+import com.eren.smartexpense.data.model.RecurringIncome
 import com.eren.smartexpense.data.model.PaymentKind
 import com.eren.smartexpense.data.model.Subscription
 import com.eren.smartexpense.data.model.SubscriptionIcon
@@ -91,7 +93,7 @@ class MigrationTest {
         //    göç çalışmazsa test hata verir. Veritabanı artık sürüm 4: sürüm 1 dosyası 1->2->3->4 zinciriyle açılır
         //    (uygulama da AppContainer'da ikisini birlikte veriyor).
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
         try {
             val rows = database.expenseDao().getAll().first()
@@ -134,7 +136,7 @@ class MigrationTest {
         v2.close()
 
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
         try {
             // Eski satır aynen duruyor; yeni subscriptionId null.
@@ -197,7 +199,7 @@ class MigrationTest {
         v3.close()
 
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
         try {
             val sub = database.subscriptionDao().getAllOnce().single()
@@ -247,7 +249,7 @@ class MigrationTest {
         v4.close()
 
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
         try {
             val subs = database.subscriptionDao().getAllOnce().associateBy { it.id }
@@ -264,6 +266,50 @@ class MigrationTest {
             val netflix = subs.getValue(2)
             assertEquals(PaymentKind.SUBSCRIPTION, netflix.kind)
             assertEquals(Category.FOOD, netflix.category)
+        } finally {
+            database.close()
+        }
+    }
+
+    // Sürüm 5 dosyası (gelir tabloları YOK) -> MIGRATION_5_6. Eski satırlar aynen kalır, iki yeni tablo çalışır.
+    @Test
+    fun migrate5to6_createsIncomeTables() = runBlocking {
+        val file = context.getDatabasePath(dbName)
+        file.parentFile?.mkdirs()
+        val v5 = SQLiteDatabase.openOrCreateDatabase(file, null)
+        v5.execSQL(
+            "CREATE TABLE IF NOT EXISTS `expenses` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`storeName` TEXT NOT NULL, `amountInKurus` INTEGER NOT NULL, `date` TEXT NOT NULL, " +
+                "`category` TEXT NOT NULL, `note` TEXT, `fromReceipt` INTEGER NOT NULL DEFAULT 0, " +
+                "`subscriptionId` INTEGER)",
+        )
+        v5.execSQL(
+            "CREATE TABLE IF NOT EXISTS `subscriptions` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `amountInKurus` INTEGER NOT NULL, `category` TEXT NOT NULL, " +
+                "`dayOfMonth` INTEGER NOT NULL, `icon` TEXT NOT NULL, `lastChargedMonth` TEXT, " +
+                "`remainingInstallments` INTEGER, `kind` TEXT NOT NULL DEFAULT 'SUBSCRIPTION', " +
+                "`totalInstallments` INTEGER, `totalPriceInKurus` INTEGER)",
+        )
+        v5.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+        v5.execSQL(
+            "INSERT INTO expenses (id, storeName, amountInKurus, date, category, note, fromReceipt, subscriptionId) " +
+                "VALUES (7, 'Migros', 12550, '2026-12-02', 'FOOD', NULL, 0, NULL)",
+        )
+        v5.version = 5
+        v5.close()
+
+        val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            .build()
+        try {
+            assertEquals(12550L, database.expenseDao().getAll().first().single().amountInKurus)
+
+            val dao = database.incomeDao()
+            dao.insertIncome(Income(name = "Maaş", amountInKurus = 3_500_000, date = LocalDate.of(2026, 12, 1)))
+            dao.insertRecurring(RecurringIncome(name = "Maaş", amountInKurus = 3_500_000, dayOfMonth = 1))
+            assertEquals(3_500_000L, dao.getIncomes().first().single().amountInKurus)
+            assertNull(dao.getIncomes().first().single().recurringId)
+            assertEquals(1, dao.getRecurringOnce().single().dayOfMonth)
         } finally {
             database.close()
         }

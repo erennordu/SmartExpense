@@ -32,6 +32,8 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.model.Income
+import com.eren.smartexpense.data.model.RecurringIncome
 import com.eren.smartexpense.data.model.Subscription
 
 // Göç (migration): veritabanının YAPISI değiştiğinde (ör. yeni sütun) telefondaki eski dosyayı yeni yapıya
@@ -90,17 +92,39 @@ val MIGRATION_4_5: Migration = object : Migration(4, 5) {
     }
 }
 
+// MIGRATION_5_6: sürüm 5'ten 6'ya ("Gelirlerim"). Sadece iki YENİ tablo oluşturur; mevcut tablolara ve verilere
+// dokunmaz. CREATE TABLE satırları Room'un Income ve RecurringIncome sınıflarından ürettiği SQL'in birebir kopyası.
+//   incomes           -> gerçekleşmiş gelirler (tek seferlik + her ay eklenenler)
+//   recurring_incomes -> her ay gelen gelir şablonları (maaş gibi)
+val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `incomes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `amountInKurus` INTEGER NOT NULL, `date` TEXT NOT NULL, `recurringId` INTEGER)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `recurring_incomes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `amountInKurus` INTEGER NOT NULL, `dayOfMonth` INTEGER NOT NULL, " +
+                "`lastAddedMonth` TEXT)",
+        )
+    }
+}
+
 // @Database:
 //   entities = [Expense::class, Subscription::class] -> bu veritabanındaki tablolar: Expense ("expenses")
 //                  ve Subscription ("subscriptions").
 //   version = 3 -> tablo yapısının sürümü. Sürüm 1'de fromReceipt sütunu yoktu; eklenince 2 oldu (MIGRATION_1_2).
 //                  Abonelikler gelince 3 oldu (MIGRATION_2_3), taksit sütunu gelince 4 (MIGRATION_3_4),
-//                  Borçlarım gelince 5 (MIGRATION_4_5).
+//                  Borçlarım gelince 5 (MIGRATION_4_5), Gelirlerim gelince 6 (MIGRATION_5_6).
 //   exportSchema = false -> tablo yapısını ayrıca bir JSON dosyasına yazma. Yayından önce
 //                  migration'ları test etmek için true yapılabilir; şimdilik gerek yok.
 // @TypeConverters (sonu s'li): "bu veritabanında Converters sınıfındaki çeviricileri kullan".
 //   Böylece Room, Expense.date (LocalDate) alanını nasıl saklayacağını öğrenir.
-@Database(entities = [Expense::class, Subscription::class], version = 5, exportSchema = false)
+@Database(
+    entities = [Expense::class, Subscription::class, Income::class, RecurringIncome::class],
+    version = 6,
+    exportSchema = false,
+)
 @TypeConverters(Converters::class)
 // abstract class: bazı fonksiyonlarının gövdesi yok (expenseDao); gövdeyi KSP yazıyor.
 // : RoomDatabase() -> Room'un hazır veritabanı sınıfından kalıtım (MainActivity : AppCompatActivity() gibi).
@@ -110,6 +134,8 @@ abstract class ExpenseDatabase : RoomDatabase() {
     abstract fun expenseDao(): ExpenseDao
 
     abstract fun subscriptionDao(): SubscriptionDao
+
+    abstract fun incomeDao(): IncomeDao
 
     // companion object: sınıfın kendisine ait, nesne oluşturmadan çağrılabilen kısım.
     // Bu sayede ExpenseDatabase.getDatabase(context) diye çağrılabiliyor.
@@ -135,7 +161,7 @@ abstract class ExpenseDatabase : RoomDatabase() {
                     "smart_expense.db",           // telefondaki dosyanın adı
                 )
                     // addMigrations: eski sürümdeki dosyayı açarken kullanılacak göçler.
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { instance = it }       // also: oluşanı instance'a da koy, sonra döndür
             }
