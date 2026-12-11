@@ -13,7 +13,9 @@
     <string name="income_confirm_more">+%1$d more income waiting</string>
 
     <string name="income_other_amount_title">How much arrived this month?</string>
-    <string name="income_other_amount_hint">Only this month\'s income is saved with this amount; the monthly amount stays the same.</string>
+    <!-- %1$s = month name (November) -->
+    <string name="income_other_amount_title_month">How much arrived in %1$s?</string>
+    <string name="income_other_amount_hint">Only this period\'s income is saved with this amount; the monthly amount stays the same.</string>
     <string name="income_extra_title">Add extra payment</string>
     <string name="income_extra_hint">Added as a separate payment next to your salary; the salary question stays on the card.</string>
     <string name="income_extra_add">+ Extra payment</string>

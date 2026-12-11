@@ -147,6 +147,43 @@ class HomeIncomeConfirmCardTest {
         rule.onNodeWithTag("income_other_amount_save").assertIsNotEnabled()
     }
 
+
+    // Çift dokunuş: Kaydet'e art arda basılınca callback bir kez çalışır (pencere kapanmasa bile).
+    @Test
+    fun extraDialog_doubleTapSave_callsOnce() {
+        var calls = 0
+        rule.setContent {
+            SmartExpenseTheme { com.eren.smartexpense.ui.income.IncomeExtraDialog(onSave = { _, _ -> calls++ }, onDismiss = {}) }
+        }
+        rule.onNodeWithTag("income_extra_amount").performTextInput("5000")
+        rule.onNodeWithTag("income_extra_save").performClick()
+        rule.onNodeWithTag("income_extra_save").performClick()
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun otherAmountDialog_doubleTapSave_callsOnce() {
+        var calls = 0
+        rule.setContent {
+            SmartExpenseTheme {
+                com.eren.smartexpense.ui.income.IncomeOtherAmountDialog(
+                    initialKurus = 3_200_000, monthLabel = null, onSave = { calls++ }, onDismiss = {},
+                )
+            }
+        }
+        rule.onNodeWithTag("income_other_amount_save").performClick()
+        rule.onNodeWithTag("income_other_amount_save").performClick()
+        assertEquals(1, calls)
+    }
+
+    // Geçen ay için pencere başlığında ay adı yazar, "Bu ay" değil.
+    @Test
+    fun otherAmountDialog_previousMonth_titleUsesMonthName() {
+        show(listOf(pending(1, "Maaş", 3_200_000, YearMonth.of(2026, 11))))
+        rule.onNodeWithTag("income_confirm_other").performClick()
+        rule.onNodeWithText("Kasım ayında kaç yattı?").assertIsDisplayed()
+    }
+
     @Test
     fun noPending_drawsNoCard() {
         show(emptyList())

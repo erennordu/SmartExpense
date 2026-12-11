@@ -17,7 +17,9 @@
     <string name="income_confirm_more">+%1$d gelir daha bekliyor</string>
 
     <string name="income_other_amount_title">Bu ay kaç yattı?</string>
-    <string name="income_other_amount_hint">Sadece bu ayın geliri bu tutarla kaydedilir; her ay gelen tutar değişmez.</string>
+    <!-- %1$s = ay adı (Kasım) -->
+    <string name="income_other_amount_title_month">%1$s ayında kaç yattı?</string>
+    <string name="income_other_amount_hint">Sadece bu dönemin geliri bu tutarla kaydedilir; her ay gelen tutar değişmez.</string>
     <string name="income_extra_title">Ek ödeme ekle</string>
     <string name="income_extra_hint">Maaşın yanında gelen ayrı bir ödeme olarak eklenir; maaş sorusu kartta kalır.</string>
     <string name="income_extra_add">+ Ek ödeme</string>

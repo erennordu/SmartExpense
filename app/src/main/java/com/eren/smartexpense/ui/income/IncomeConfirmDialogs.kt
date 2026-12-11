@@ -33,6 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -48,8 +49,11 @@ import com.eren.smartexpense.ui.util.formatAmountForInput
 import com.eren.smartexpense.ui.util.parseAmountToKurus
 
 // "Farklı tutar": initialKurus şablon tutarı, kutu bununla dolu açılır. Kaydet sadece tutar > 0 iken açık.
+// monthLabel: geçen ayın adı ("Kasım"); null = bu ay.
 @Composable
-fun IncomeOtherAmountDialog(initialKurus: Long, onSave: (Long) -> Unit, onDismiss: () -> Unit) {
+fun IncomeOtherAmountDialog(initialKurus: Long, monthLabel: String?, onSave: (Long) -> Unit, onDismiss: () -> Unit) {
+    // Çift dokunuş koruması: ilk Kaydet'ten sonra ikincisi yok sayılır (durum aynı karede hemen görünür).
+    var submitted by remember { mutableStateOf(false) }
     // Tutarlar gizliyken (göz açık) maaş yazıyla ve ekran okuyucuyla ifşa olmasın: kutu boş başlar.
     val hidden = LocalAmountsHidden.current
     var amountText by rememberSaveable { mutableStateOf(if (hidden) "" else formatAmountForInput(initialKurus)) }
@@ -57,7 +61,12 @@ fun IncomeOtherAmountDialog(initialKurus: Long, onSave: (Long) -> Unit, onDismis
     val amountOk = amount != null && amount > 0
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.income_other_amount_title)) },
+        title = {
+            Text(
+                if (monthLabel == null) stringResource(R.string.income_other_amount_title)
+                else stringResource(R.string.income_other_amount_title_month, monthLabel),
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
@@ -70,7 +79,11 @@ fun IncomeOtherAmountDialog(initialKurus: Long, onSave: (Long) -> Unit, onDismis
         },
         confirmButton = {
             TextButton(
-                onClick = { amount?.let(onSave) },
+                onClick = {
+                    if (!submitted) {
+                        amount?.let { submitted = true; onSave(it) }
+                    }
+                },
                 enabled = amountOk,
                 modifier = Modifier.testTag("income_other_amount_save"),
             ) { Text(stringResource(R.string.income_save)) }
@@ -83,6 +96,7 @@ fun IncomeOtherAmountDialog(initialKurus: Long, onSave: (Long) -> Unit, onDismis
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun IncomeExtraDialog(onSave: (name: String, amountInKurus: Long) -> Unit, onDismiss: () -> Unit) {
+    var submitted by remember { mutableStateOf(false) } // çift dokunuş koruması
     val presets = stringArrayResource(R.array.income_presets_extra)
     var name by rememberSaveable { mutableStateOf(presets.first()) }
     var amountText by rememberSaveable { mutableStateOf("") }
@@ -120,7 +134,11 @@ fun IncomeExtraDialog(onSave: (name: String, amountInKurus: Long) -> Unit, onDis
         },
         confirmButton = {
             TextButton(
-                onClick = { amount?.let { onSave(name.trim(), it) } },
+                onClick = {
+                    if (!submitted) {
+                        amount?.let { submitted = true; onSave(name.trim(), it) }
+                    }
+                },
                 enabled = amountOk && nameOk,
                 modifier = Modifier.testTag("income_extra_save"),
             ) { Text(stringResource(R.string.income_save)) }

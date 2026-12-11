@@ -194,6 +194,7 @@ fun HomeIncomeConfirmSection(
         pending.firstOrNull { keyOf(it) == otherKey }?.let { p ->
             IncomeOtherAmountDialog(
                 initialKurus = p.recurring.amountInKurus,
+                monthLabel = if (p.month == thisMonth) null else p.month.month.getDisplayName(TextStyle.FULL_STANDALONE, appLocale()),
                 onSave = { otherKey = null; onConfirm(p, it) },
                 onDismiss = { otherKey = null },
             )
