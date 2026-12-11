@@ -57,13 +57,13 @@ data class IncomeUiState(
     val monthTotalInKurus: Long,
     val expensesThisMonth: List<Expense> = emptyList(),
     val expenseTotalInKurus: Long = 0,
-    val expenseByCategory: List<CategoryTotal> = emptyList(),
+    val expenseByCategory: List<CategorySpend> = emptyList(),
     val expenseShareOfIncome: Double? = null,
     val leftInKurus: Long = monthTotalInKurus - expenseTotalInKurus,
 )
 
 // Bir kategorinin bu ayki toplam harcaması ("🛒 Market ₺201,00").
-data class CategoryTotal(val category: Category, val amountInKurus: Long)
+data class CategorySpend(val category: Category, val amountInKurus: Long)
 
 // Saf fonksiyon: Android'siz, birim testle denenebilir.
 fun buildIncomeUiState(
@@ -82,7 +82,7 @@ fun buildIncomeUiState(
     // groupBy: kategoriye göre gruplar; her grubun tutarları toplanır, sonra büyükten küçüğe dizilir.
     val byCategory = monthExpenses
         .groupBy { it.category }
-        .map { (category, list) -> CategoryTotal(category, list.sumOf { it.amountInKurus }) }
+        .map { (category, list) -> CategorySpend(category, list.sumOf { it.amountInKurus }) }
         .sortedByDescending { it.amountInKurus }
     return IncomeUiState(
         expensesThisMonth = monthExpenses,

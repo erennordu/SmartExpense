@@ -582,8 +582,11 @@ class MainActivity : AppCompatActivity() {
             // çalıştırır (anahtar aynı kaldıkça tekrar çalışmaz).
             //   - Sekme olmayan bir adres (form, kamera tanıtımı): "GERİ AL" şeridi formun alttaki butonlarının üstüne binmesin.
             //   - Asistan sekmesi: şerit, ekranın altındaki soru yazma kutusunu örtmesin.
+            //   - İstisna: Gelir – Gider sayfası. Oradan bir gider düzenlenip kaydedilince sayfaya geri dönülür ve
+            //     "… güncellendi" bildirimi gösterilir; kural onu hemen silmesin.
             LaunchedEffect(currentRoute) {
-                if (currentRoute != null && (currentRoute !in Routes.TABS || currentRoute == Routes.ASK)) {
+                val keepsSnackbar = currentRoute in Routes.TABS && currentRoute != Routes.ASK || currentRoute == Routes.INCOME
+                if (currentRoute != null && !keepsSnackbar) {
                     snackbarHostState.currentSnackbarData?.dismiss()
                 }
             }

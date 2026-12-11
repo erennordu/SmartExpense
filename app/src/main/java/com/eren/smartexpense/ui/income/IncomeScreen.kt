@@ -379,7 +379,8 @@ private fun ExpenseTotalCard(state: IncomeUiState) {
                     stringResource(R.string.expense_no_income_this_month)
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.extraColors.text2,
+                // Gider geliri aştıysa (kalan eksi) ana sayfadaki gibi kırmızı.
+                color = if (share != null && state.leftInKurus < 0) MaterialTheme.extraColors.up else MaterialTheme.extraColors.text2,
                 modifier = Modifier.testTag("expense_share"),
             )
         }
@@ -388,7 +389,7 @@ private fun ExpenseTotalCard(state: IncomeUiState) {
 
 // Kategori satırı: "🛒 Market   ₺201,00 · %100" ve altında kategorinin renginde ince bir çubuk (payı kadar dolu).
 @Composable
-private fun CategoryShareRow(total: CategoryTotal, grandTotalInKurus: Long) {
+private fun CategoryShareRow(total: CategorySpend, grandTotalInKurus: Long) {
     val fraction = if (grandTotalInKurus > 0) total.amountInKurus.toFloat() / grandTotalInKurus else 0f
     Column(
         modifier = Modifier
@@ -398,13 +399,13 @@ private fun CategoryShareRow(total: CategoryTotal, grandTotalInKurus: Long) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = total.category.emoji() + " " + stringResource(total.category.labelRes),
+                text = stringResource(R.string.expense_category_label, total.category.emoji(), stringResource(total.category.labelRes)),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )
             AmountText(amountInKurus = total.amountInKurus, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             Text(
-                text = " · " + formatPercent(fraction.toDouble()),
+                text = stringResource(R.string.expense_category_share, formatPercent(fraction.toDouble())),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.extraColors.text2,
             )
@@ -437,7 +438,8 @@ private fun ExpenseSummaryRow(expense: Expense, onClick: () -> Unit) {
             .testTag("expense_row")
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            // onClickLabel: TalkBack "düzenlemek için iki kez dokunun" der (Harcamalar listesindeki satırla aynı).
+            .clickable(onClickLabel = stringResource(R.string.expenses_menu_edit), onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

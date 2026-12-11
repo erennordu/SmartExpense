@@ -14,7 +14,7 @@
  *   bilgisayarda hızlıca denenir (test/ klasörü, emülatör gerekmez).
  *
  * Kullandığı dosyalar:
- *   - main/.../ui/income/IncomeViewModel.kt -> buildIncomeUiState, IncomeUiState, CategoryTotal
+ *   - main/.../ui/income/IncomeViewModel.kt -> buildIncomeUiState, IncomeUiState, CategorySpend
  */
 package com.eren.smartexpense.ui.income
 
@@ -66,9 +66,9 @@ class IncomeExpenseSummaryTest {
         )
         assertEquals(
             listOf(
-                CategoryTotal(Category.GROCERY, 5_000),
-                CategoryTotal(Category.FOOD, 3_000),
-                CategoryTotal(Category.TRANSPORT, 500),
+                CategorySpend(Category.GROCERY, 5_000),
+                CategorySpend(Category.FOOD, 3_000),
+                CategorySpend(Category.TRANSPORT, 500),
             ),
             state.expenseByCategory,
         )
