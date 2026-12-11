@@ -66,6 +66,7 @@ fun HomeSubscriptionsCard(
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
     expanded: Boolean = true,
+    toggle: (@Composable () -> Unit)? = null,
 ) {
     // Taksiti bitenler ne toplama ne sayıya girer.
     val active = subscriptions.filterNot { it.isFinished }
@@ -76,18 +77,22 @@ fun HomeSubscriptionsCard(
         expanded = expanded,
         onClick = onSeeAll,
         modifier = modifier,
+        toggle = toggle,
     ) {
         if (active.isEmpty()) {
             // Boşken tek satır: dokununca ekleme penceresi açılır.
-            TextButton(onClick = onAdd, modifier = Modifier.testTag("home_subscriptions_add")) {
+            TextButton(onClick = onAdd, modifier = Modifier.staggerLine(0, 1).testTag("home_subscriptions_add")) {
                 Text(stringResource(R.string.home_subs_add))
             }
         } else {
+            val upcoming = upcomingPayments(subscriptions, today).firstOrNull()
+            val lineCount = if (upcoming != null) 2 else 1
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
+                    modifier = Modifier.staggerLine(0, lineCount),
                     text = stringResource(
                         R.string.home_subs_summary,
                         maskedAmount(active.sumOf { it.amountInKurus }),
@@ -97,7 +102,7 @@ fun HomeSubscriptionsCard(
                     color = MaterialTheme.extraColors.text2,
                 )
                 // firstOrNull: en yakın tek ödeme (liste zaten tarihe göre sıralı gelir).
-                upcomingPayments(subscriptions, today).firstOrNull()?.let { NextPaymentRow(it) }
+                upcoming?.let { NextPaymentRow(it, Modifier.staggerLine(1, lineCount)) }
             }
         }
     }
@@ -105,9 +110,9 @@ fun HomeSubscriptionsCard(
 
 // En yakın ödeme, dar kutuya sığsın diye iki satır: "simge ad" ve altında "tutar + etiket".
 @Composable
-private fun NextPaymentRow(payment: UpcomingPayment) {
+private fun NextPaymentRow(payment: UpcomingPayment, modifier: Modifier = Modifier) {
     val sub = payment.subscription
-    Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("home_upcoming_row")) {
+    Column(modifier = modifier.fillMaxWidth().padding(top = 4.dp).testTag("home_upcoming_row")) {
         Text(
             text = sub.icon.emoji + " " + sub.name,
             style = MaterialTheme.typography.bodyMedium,

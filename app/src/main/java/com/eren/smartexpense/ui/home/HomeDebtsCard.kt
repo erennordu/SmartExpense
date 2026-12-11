@@ -73,6 +73,7 @@ fun HomeDebtsCard(
     onOpenDebts: () -> Unit,
     modifier: Modifier = Modifier,
     expanded: Boolean = true,
+    toggle: (@Composable () -> Unit)? = null,
 ) {
     // Biten krediler ve taksitler ne toplama ne listeye girer.
     val active = debts.filterNot { it.isFinished }
@@ -85,10 +86,11 @@ fun HomeDebtsCard(
             expanded = expanded,
             onClick = onOpenDebts,
             modifier = modifier,
+            toggle = toggle,
         ) {
             if (active.isEmpty()) {
                 // Boşken tek satır: dokununca Borçlarım sayfası (orada ekleme var).
-                TextButton(onClick = onOpenDebts, modifier = Modifier.testTag("home_debts_add")) {
+                TextButton(onClick = onOpenDebts, modifier = Modifier.staggerLine(0, 1).testTag("home_debts_add")) {
                     Text(stringResource(R.string.home_debts_add))
                 }
             } else {
@@ -98,16 +100,22 @@ fun HomeDebtsCard(
                 ) {
                     val remaining = remainingDebtInKurus(active)
                     val monthly = monthlyDebtInKurus(active)
+                    val showSummary = remaining > 0L || monthly > 0L
+                    val upcoming = upcomingPayments(active, today).firstOrNull()
+                    val lineCount = (if (showSummary) 1 else 0) + (if (upcoming != null) 1 else 0)
                     // Sadece kart ekstresi varsa toplanacak bir şey yok; "₺0 · ₺0" yazmayalım.
-                    if (remaining > 0L || monthly > 0L) {
+                    if (showSummary) {
                         Text(
                             text = stringResource(R.string.home_debts_summary, maskedAmount(remaining), maskedAmount(monthly)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.extraColors.text2,
+                            modifier = Modifier.staggerLine(0, lineCount),
                         )
                     }
                     // firstOrNull: en yakın tek ödeme (liste zaten tarihe göre sıralı gelir).
-                    upcomingPayments(active, today).firstOrNull()?.let { DebtUpcomingRow(it) }
+                    upcoming?.let {
+                        DebtUpcomingRow(it, Modifier.staggerLine(if (showSummary) 1 else 0, lineCount))
+                    }
                 }
             }
         }
@@ -124,11 +132,11 @@ private fun kindEmoji(kind: PaymentKind): String = when (kind) {
 
 // En yakın borç ödemesi, dar kutuya sığsın diye alt alta: "emoji ad", alt yazı, "tutar + etiket".
 @Composable
-private fun DebtUpcomingRow(payment: UpcomingPayment) {
+private fun DebtUpcomingRow(payment: UpcomingPayment, modifier: Modifier = Modifier) {
     val debt = payment.subscription
     val remaining = debt.remainingInstallments
     val total = debt.totalInstallments
-    Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("home_debt_row")) {
+    Column(modifier = modifier.fillMaxWidth().padding(top = 4.dp).testTag("home_debt_row")) {
         Text(
             text = kindEmoji(debt.kind) + " " + debt.name,
             style = MaterialTheme.typography.bodyMedium,

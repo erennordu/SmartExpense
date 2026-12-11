@@ -56,6 +56,7 @@ fun HomeIncomeCard(
     onOpenIncome: () -> Unit,
     modifier: Modifier = Modifier,
     expanded: Boolean = true,
+    toggle: (@Composable () -> Unit)? = null,
 ) {
     HomeCardShell(
         tag = "home_income_card",
@@ -64,6 +65,7 @@ fun HomeIncomeCard(
         expanded = expanded,
         onClick = onOpenIncome,
         modifier = modifier,
+        toggle = toggle,
     ) {
         // Açıkken kutunun içi de dokunulabilir: Gelirlerim'e gider.
         Column(
@@ -71,9 +73,12 @@ fun HomeIncomeCard(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (uiState.hasAnyIncome) {
+                // Kademeli animasyon için satır sayısı: Kalan, "+gelir · −gider" ve (varsa) ay sonu tahmini.
+                val showEstimate = shouldShowEndOfMonth(uiState.leftInKurus, uiState.endOfMonthEstimateInKurus)
+                val lineCount = if (showEstimate) 3 else 2
                 // Büyük sayı: Kalan. Eksiyse kırmızı (bu uygulamada "up" = kırmızı).
                 val leftColor = if (uiState.leftInKurus < 0) MaterialTheme.extraColors.up else Color.Unspecified
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.staggerLine(0, lineCount)) {
                     Text(
                         text = stringResource(R.string.home_income_left),
                         style = MaterialTheme.typography.bodySmall,
@@ -101,19 +106,19 @@ fun HomeIncomeCard(
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.extraColors.text2,
-                    modifier = Modifier.testTag("home_income_line").spokenAs(hiddenAmountDescription(plainLine)),
+                    modifier = Modifier.staggerLine(1, lineCount).testTag("home_income_line").spokenAs(hiddenAmountDescription(plainLine)),
                 )
-                if (shouldShowEndOfMonth(uiState.leftInKurus, uiState.endOfMonthEstimateInKurus)) {
+                if (showEstimate) {
                     Text(
                         text = stringResource(R.string.home_income_estimate, maskedAmount(uiState.endOfMonthEstimateInKurus)),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (uiState.endOfMonthEstimateInKurus < 0) MaterialTheme.extraColors.up else MaterialTheme.extraColors.text2,
-                        modifier = Modifier.testTag("home_income_estimate"),
+                        modifier = Modifier.staggerLine(2, lineCount).testTag("home_income_estimate"),
                     )
                 }
             } else {
                 // Gelir yok: sadece Giden ve "Gelir ekle".
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.staggerLine(0, 2)) {
                     Text(
                         text = stringResource(R.string.home_income_out),
                         style = MaterialTheme.typography.bodySmall,
@@ -127,7 +132,7 @@ fun HomeIncomeCard(
                         modifier = Modifier.testTag("home_income_out"),
                     )
                 }
-                TextButton(onClick = onOpenIncome, modifier = Modifier.testTag("home_income_add")) {
+                TextButton(onClick = onOpenIncome, modifier = Modifier.staggerLine(1, 2).testTag("home_income_add")) {
                     Text(stringResource(R.string.home_income_add))
                 }
             }

@@ -20,7 +20,7 @@
  * İçindeki parçalar:
  *   - HomeScreen          -> sayfanın tamamı (dışarıdan çağrılan bu)
  *   - HomeTopRow          -> ay çipi + göz + ☰ menü
- *   - HomeGrid            -> iki satırı (başlık + iki kutu) dizer, büyük yazıda kutular alt alta; kutular HomeIncomeCard.kt,
+ *   - HomeGrid            -> iki satırı (her biri iki kutu; ok sağ kutunun köşesinde) dizer, büyük yazıda kutular alt alta; kutular HomeIncomeCard.kt,
  *                            HomeBudgetCard.kt, HomeDebtsCard.kt, HomeSubscriptionsCard.kt dosyalarında
  *   - BudgetDialog        -> bütçeyi yazma / kaldırma penceresi
  *   - SectionHeader       -> "En çok değişenler  Analiz ›" gibi başlık satırı
@@ -244,8 +244,14 @@ fun HomeScreen(
                 first = { m ->
                     HomeIncomeCard(uiState = uiState, onOpenIncome = onOpenIncome, modifier = m, expanded = uiState.topRowExpanded)
                 },
-                second = { m ->
-                    HomeBudgetCard(uiState = uiState, onSaveBudget = onSaveBudget, modifier = m, expanded = uiState.topRowExpanded)
+                second = { m, toggle ->
+                    HomeBudgetCard(
+                        uiState = uiState,
+                        onSaveBudget = onSaveBudget,
+                        modifier = m,
+                        expanded = uiState.topRowExpanded,
+                        toggle = toggle,
+                    )
                 },
                 third = { m ->
                     HomeDebtsCard(
@@ -257,7 +263,7 @@ fun HomeScreen(
                         expanded = uiState.bottomRowExpanded,
                     )
                 },
-                fourth = { m ->
+                fourth = { m, toggle ->
                     HomeSubscriptionsCard(
                         subscriptions = uiState.subscriptions,
                         today = uiState.today,
@@ -265,6 +271,7 @@ fun HomeScreen(
                         onAdd = { showSubscriptionDialog = true },
                         modifier = m,
                         expanded = uiState.bottomRowExpanded,
+                        toggle = toggle,
                     )
                 },
             )
@@ -338,10 +345,12 @@ private fun IncomeConfirmSection(
     )
 }
 
-// İki satırlı düzen. Her satır: başlık (küçük etiket + ▾ oku) ve altında iki kutu. Kutular Row(height(IntrinsicSize.Min))
-// içinde weight(1f).fillMaxHeight() ile eşit genişlik ve yükseklik alır.
-// Büyük yazı tipinde (sistem yazı ölçeği >= 1.3) yan yana kutular sığmaz: her satırın kutuları alt alta dizilir.
+// İki satırlı düzen. Her satır iki kutudur (başlık satırı YOK); satırı açıp kapatan ▾ oku sağ kutunun sağ üst köşesindedir.
+// Kutular Row(height(IntrinsicSize.Min)) içinde weight(1f).fillMaxHeight() ile eşit genişlik ve yükseklik alır; aralar 8 dp.
+// Büyük yazı tipinde (sistem yazı ölçeği >= 1.3) yan yana kutular sığmaz: her satırın kutuları alt alta dizilir,
+// ok yine ikinci kutuda (Bütçe / Abonelikler) kalır.
 // first..fourth: kutuyu çizen fonksiyonlar; aldıkları Modifier boyutu söyler (yan yanayken weight, alt altayken tam genişlik).
+// second ve fourth ayrıca ok düğmesini (toggle) alır ve kutunun köşesine koyar.
 @Composable
 private fun HomeGrid(
     topExpanded: Boolean,
@@ -349,27 +358,36 @@ private fun HomeGrid(
     onToggleTop: () -> Unit,
     onToggleBottom: () -> Unit,
     first: @Composable (Modifier) -> Unit,
-    second: @Composable (Modifier) -> Unit,
+    second: @Composable (Modifier, @Composable () -> Unit) -> Unit,
     third: @Composable (Modifier) -> Unit,
-    fourth: @Composable (Modifier) -> Unit,
+    fourth: @Composable (Modifier, @Composable () -> Unit) -> Unit,
 ) {
     val singleColumn = LocalDensity.current.fontScale >= 1.3f
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val topToggle: @Composable () -> Unit = {
+        HomeRowToggle(
+            expanded = topExpanded,
+            onToggle = onToggleTop,
+            tag = "home_top_row_toggle",
+            description = stringResource(R.string.home_row_top_toggle_description),
+        )
+    }
+    val bottomToggle: @Composable () -> Unit = {
+        HomeRowToggle(
+            expanded = bottomExpanded,
+            onToggle = onToggleBottom,
+            tag = "home_bottom_row_toggle",
+            description = stringResource(R.string.home_row_bottom_toggle_description),
+        )
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(
-            Triple(Triple(R.string.home_row_top_label, topExpanded, onToggleTop), first, second),
-            Triple(Triple(R.string.home_row_bottom_label, bottomExpanded, onToggleBottom), third, fourth),
-        ).forEachIndexed { index, (header, left, right) ->
-            val (labelRes, expanded, onToggle) = header
-            HomeRowHeader(
-                label = stringResource(labelRes),
-                expanded = expanded,
-                onToggle = onToggle,
-                tag = if (index == 0) "home_top_row_toggle" else "home_bottom_row_toggle",
-            )
+            Triple(first, second, topToggle),
+            Triple(third, fourth, bottomToggle),
+        ).forEach { (left, right, toggle) ->
             if (singleColumn) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     left(Modifier.fillMaxWidth())
-                    right(Modifier.fillMaxWidth())
+                    right(Modifier.fillMaxWidth(), toggle)
                 }
             } else {
                 Row(
@@ -377,7 +395,7 @@ private fun HomeGrid(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     left(Modifier.weight(1f).fillMaxHeight())
-                    right(Modifier.weight(1f).fillMaxHeight())
+                    right(Modifier.weight(1f).fillMaxHeight(), toggle)
                 }
             }
         }

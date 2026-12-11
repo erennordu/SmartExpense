@@ -62,6 +62,7 @@ fun HomeBudgetCard(
     onSaveBudget: (Long?) -> Unit,
     modifier: Modifier = Modifier,
     expanded: Boolean = true,
+    toggle: (@Composable () -> Unit)? = null,
 ) {
     // Bütçe penceresi açık mı? rememberSaveable: telefon yan çevrilince pencere kapanmasın.
     var showBudgetDialog by rememberSaveable { mutableStateOf(false) }
@@ -74,13 +75,15 @@ fun HomeBudgetCard(
         expanded = expanded,
         onClick = { showBudgetDialog = true },
         modifier = modifier,
+        toggle = toggle,
     ) {
         if (progress == null) {
-            TextButton(onClick = { showBudgetDialog = true }) {
+            TextButton(onClick = { showBudgetDialog = true }, modifier = Modifier.staggerLine(0, 1)) {
                 Text(stringResource(R.string.home_budget_set))
             }
         } else {
-            BudgetBar(progress = progress)
+            // Çubuk tek parça olarak kayıp solar: yüzde + çubuk + yazı birlikte.
+            BudgetBar(progress = progress, modifier = Modifier.staggerLine(0, 1))
         }
     }
 
@@ -106,7 +109,7 @@ fun HomeBudgetCard(
 
 // Büyük yüzde, çubuk ve "kaldı / aştın" yazısı (dar kutuya sığsın diye alt alta). Bütün alan dokunulabilir.
 @Composable
-private fun BudgetBar(progress: BudgetProgress) {
+private fun BudgetBar(progress: BudgetProgress, modifier: Modifier = Modifier) {
     val up = MaterialTheme.extraColors.up
     // Aşıldıysa çubuk tam dolu ve kırmızı; değilse temanın ana rengi.
     val barColor = if (progress.isOver) up else MaterialTheme.colorScheme.primary
@@ -116,10 +119,9 @@ private fun BudgetBar(progress: BudgetProgress) {
         animatedFraction.animateTo(progress.fraction, tween(durationMillis = 700, easing = FastOutSlowInEasing))
     }
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            ,
+            .heightIn(min = 48.dp),
     ) {
         Text(
             text = stringResource(R.string.home_budget_percent, progress.percentUsed),

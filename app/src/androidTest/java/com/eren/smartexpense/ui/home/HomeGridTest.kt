@@ -12,16 +12,23 @@ package com.eren.smartexpense.ui.home
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import com.eren.smartexpense.data.model.Category
@@ -185,6 +192,53 @@ class HomeGridTest {
         show(state(), onOpenIncome = { opened = true })
         rule.onNodeWithText("💰 " + rule.activity.getString(com.eren.smartexpense.R.string.home_income_title)).performClick()
         assertTrue(opened)
+    }
+
+    // --- ok sağ kutunun köşesinde, satır başlıkları yok ---
+
+    @Test
+    fun rowHeaders_areGone() {
+        show(state())
+        rule.onAllNodesWithText("Para durumu").assertCountEquals(0)
+        rule.onAllNodesWithText("Düzenli ödemeler").assertCountEquals(0)
+    }
+
+    @Test
+    fun arrows_liveInsideTheRightHandCards() {
+        show(state())
+        rule.onNode(hasTestTag("home_top_row_toggle") and hasAnyAncestor(hasTestTag("home_budget_card"))).assertExists()
+        rule.onNode(hasTestTag("home_bottom_row_toggle") and hasAnyAncestor(hasTestTag("home_subscriptions_card"))).assertExists()
+    }
+
+    @Test
+    fun arrow_togglesDetails_andNeverOpensThePage() {
+        var incomeOpened = false
+        var expanded by mutableStateOf(true)
+        rule.setContent {
+            SmartExpenseTheme {
+                HomeScreen(
+                    uiState = state().copy(topRowExpanded = expanded),
+                    onOpenAnalysis = {}, onOpenExpenses = {}, onOpenMenu = {}, onEditExpense = {},
+                    onScanReceipt = {}, onAddManually = {}, onReadPendingReceipt = {}, onHowItWorks = {},
+                    onToggleAmountsHidden = {}, onSaveBudget = {},
+                    onOpenIncome = { incomeOpened = true },
+                    onToggleTopRow = { expanded = !expanded },
+                )
+            }
+        }
+        rule.onNodeWithTag("home_top_row_toggle").performClick()
+        rule.waitUntil(3_000) {
+            rule.onAllNodes(hasTestTag("home_income_left"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() &&
+                rule.onAllNodes(hasTestTag("home_budget_percent"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
+        }
+        // Bütçe penceresi de açılmamalı (ok kutunun tıklamasına geçmemeli).
+        rule.onNodeWithText(rule.activity.getString(com.eren.smartexpense.R.string.home_budget_dialog_title)).assertDoesNotExist()
+        assertTrue(!incomeOpened)
+        rule.onNodeWithTag("home_top_row_toggle").performClick()
+        rule.waitUntil(3_000) {
+            rule.onAllNodes(hasTestTag("home_income_left"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() &&
+                rule.onAllNodes(hasTestTag("home_budget_percent"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     // --- sarı nokta ---
