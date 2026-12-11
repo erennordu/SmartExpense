@@ -31,6 +31,16 @@
     <string name="assistant_basis_title">Dayandığı harcamalar (%1$d)</string>
     <!-- "Sonraki soru" çiplerinin ilki: yeni soru göndermez, aynı alt sayfayı açar. -->
     <string name="assistant_how_calculated">Bu nasıl hesaplandı?</string>
+    <!-- Harcama ekleme önerisi kartı: başlık, düğmeler ve durum yazıları. -->
+    <string name="assistant_suggestion_title">Şunu kaydedeyim mi?</string>
+    <string name="assistant_suggestion_save">Kaydet</string>
+    <string name="assistant_suggestion_edit">Düzenle</string>
+    <string name="assistant_suggestion_saving">Kaydediliyor…</string>
+    <string name="assistant_suggestion_saved">Kaydedildi</string>
+    <string name="assistant_suggestion_undo">Geri al</string>
+    <string name="assistant_suggestion_undone">Geri alındı, kayıt silindi</string>
+    <!-- Harcama ekleme: tutar, mağaza ya da tarih eksik/geçersizse kart çıkmaz, bu yönlendirme çıkar. -->
+    <string name="assistant_add_needs_details">Harcamayı kaydedebilmem için mağaza ve tutar lazım. Örneğin: dün Migros\'a 250 TL ekle</string>
     <!-- Alt sayfadaki satırın ikinci satırı: %1$s = kategori adı, %2$s = tarih. -->
     <string name="assistant_basis_row_subtitle">%1$s · %2$s</string>
     <!-- Karşılaştırma çubuğunun ekran okuyucu cümlesi: %1$s = dönem adı, %2$s = tutar. -->

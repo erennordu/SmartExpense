@@ -90,6 +90,22 @@ class ClaudeQuestionParserTest {
     }
 
     @Test
+    fun `instruction describes ADD_EXPENSE with kurus and clarification rules`() {
+        val text = buildQuestionInstruction("kahve ekle", LocalDate.of(2026, 12, 9))
+        assertTrue(text.contains("ADD_EXPENSE"))
+        assertTrue(text.contains("amountInKurus"))
+        assertTrue(text.contains("needsClarification"))
+        // Tutar kuruş tam sayı olarak anlatılmalı: 250 TL = 25000.
+        assertTrue(text.contains("25000"))
+    }
+
+    @Test
+    fun `instruction still keeps questions as TOTAL not ADD_EXPENSE`() {
+        val text = buildQuestionInstruction("x", LocalDate.of(2026, 12, 9))
+        assertTrue(text.contains("Bu ay markete ne kadar harcadım?"))
+    }
+
+    @Test
     fun `this month is defined only once`() {
         val text = buildQuestionInstruction("x", LocalDate.of(2026, 12, 9))
         assertFalse(text.contains("\"Bu ay\" ="))

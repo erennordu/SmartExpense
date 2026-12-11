@@ -188,6 +188,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.eren.smartexpense.data.ask.ExpenseDraft
+import com.eren.smartexpense.data.ask.toExpense
 import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.data.settings.ThemeMode
 import com.eren.smartexpense.data.settings.isDark
@@ -372,6 +374,8 @@ class MainActivity : AppCompatActivity() {
             // her değiştiğinde onu okuyan yerler yeniden çizilir; uygulama arka plandayken dinleme durur.
             val expenses by mainViewModel.expenses.collectAsStateWithLifecycle()
             val recentCategories by mainViewModel.recentCategories.collectAsStateWithLifecycle()
+            // Asistanın "Düzenle" ile gönderdiği taslak (yoksa null); harcama formu bunu dolu açar.
+            val draftExpense by mainViewModel.draftExpense.collectAsStateWithLifecycle()
             val settings by mainViewModel.settings.collectAsStateWithLifecycle()
 
             // Koyu tema mı? Kullanıcının seçimine (Telefonun ayarı / Açık / Koyu) bakılır. Ayarlar henüz
@@ -512,6 +516,15 @@ class MainActivity : AppCompatActivity() {
             // "Elle gir": önceki taramadan kalan sonuç forma dolmasın, boş form açılsın.
             val openManualForm: () -> Unit = {
                 scanViewModel.reset()
+                mainViewModel.setDraftExpense(null) // asistandan kalma taslak, boş formu doldurmasın
+                if (navController.isOnTab()) navController.navigate(Routes.ADD_EXPENSE)
+            }
+
+            // Asistan kartındaki "Düzenle": taslağı bırakır, tarama sonucunu temizler ve harcama formunu dolu açar.
+            // Form yeni harcama modunda açılır (düzenleme değil): Kaydet yeni bir harcama ekler.
+            val openDraftForm: (ExpenseDraft) -> Unit = { draft ->
+                scanViewModel.reset()
+                mainViewModel.setDraftExpense(draft.toExpense())
                 if (navController.isOnTab()) navController.navigate(Routes.ADD_EXPENSE)
             }
 
@@ -689,7 +702,7 @@ class MainActivity : AppCompatActivity() {
                             composable(Routes.ANALYSIS) { AnalysisRoute() }
 
                             // ---------- Sekme 4: asistan ----------
-                            composable(Routes.ASK) { AskRoute(onEditExpense = openEdit) }
+                            composable(Routes.ASK) { AskRoute(onEditExpense = openEdit, onEditDraft = openDraftForm) }
 
                             // ---------- Kamera tanıtımı (bir kez) ----------
                             composable(Routes.CAMERA_INTRO) {
@@ -725,12 +738,15 @@ class MainActivity : AppCompatActivity() {
                                 val closeForm: () -> Unit = {
                                     if (navController.currentDestination?.route == Routes.ADD_EXPENSE) {
                                         scanViewModel.reset()
+                                        mainViewModel.setDraftExpense(null) // vazgeçildi: taslak kalmasın
                                         navController.popBackStack()
                                     }
                                 }
                                 BackHandler(onBack = closeForm)
                                 ExpenseFormRoute(
                                     existing = null,
+                                    // Asistandan geldiyse form taslakla dolu açılır (yeni harcama modunda); yoksa null = boş form.
+                                    prefill = draftExpense,
                                     // Tarama durumu: Loading / Success / Error'a göre form kendini doldurur ya da uyarı gösterir.
                                     scanState = scanState,
                                     recentCategories = recentCategories,
@@ -752,6 +768,7 @@ class MainActivity : AppCompatActivity() {
                                             }
                                             saveNewExpense(expense)      // kaydet + "GERİ AL" bildirimi
                                             scanViewModel.reset()        // tarama sonucu işini bitirdi, temizle
+                                            mainViewModel.setDraftExpense(null) // taslak kullanıldı, temizle
                                             navController.popBackStack() // formu kapat, sekmeye dön
                                         }
                                     },

@@ -130,7 +130,9 @@ fun answerQuery(query: SpendingQuery, expenses: List<Expense>): SpendingAnswer {
             SpendingAnswer.TopExpense(query, top, matched.sortedWith(newestFirst))
         }
 
-        QueryType.UNSUPPORTED -> SpendingAnswer.Unsupported
+        // ADD_EXPENSE bir hesap sorusu değil; AskViewModel onu bu fonksiyona hiç göndermez (öneri kartına çevirir).
+        // when'in kapsayıcı olması için burada güvenli bir karşılık veriyoruz.
+        QueryType.UNSUPPORTED, QueryType.ADD_EXPENSE -> SpendingAnswer.Unsupported
     }
 }
 

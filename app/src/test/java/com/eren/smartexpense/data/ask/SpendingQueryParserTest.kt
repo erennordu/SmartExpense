@@ -101,4 +101,46 @@ class SpendingQueryParserTest {
         assertNull(query?.from)
         assertNull(query?.store)
     }
+
+    // --- ADD_EXPENSE: asistana "dün Migros'a 250 TL ekle" denince gelen JSON ---
+
+    @Test
+    fun `parses add expense with amount store and date`() {
+        val json = """{"type":"ADD_EXPENSE","category":"GROCERY","store":"Migros","from":"2026-12-10","to":null,"compareFrom":null,"compareTo":null,"amountInKurus":25000,"note":null,"needsClarification":false}"""
+        val expected = SpendingQuery(
+            type = QueryType.ADD_EXPENSE,
+            category = Category.GROCERY,
+            store = "Migros",
+            from = LocalDate.of(2026, 12, 10),
+            amountInKurus = 25000L,
+        )
+        assertEquals(expected, parseSpendingQueryJson(json))
+    }
+
+    @Test
+    fun `add expense with non integer amount gets null amount`() {
+        val query = parseSpendingQueryJson("""{"type":"ADD_EXPENSE","store":"Migros","amountInKurus":250.5}""")
+        assertEquals(QueryType.ADD_EXPENSE, query?.type)
+        assertNull(query?.amountInKurus)
+    }
+
+    @Test
+    fun `add expense with negative amount gets null amount`() {
+        val query = parseSpendingQueryJson("""{"type":"ADD_EXPENSE","store":"Migros","amountInKurus":-500}""")
+        assertNull(query?.amountInKurus)
+    }
+
+    @Test
+    fun `needsClarification true is read`() {
+        val query = parseSpendingQueryJson("""{"type":"ADD_EXPENSE","store":"Starbucks","needsClarification":true}""")
+        assertEquals(true, query?.needsClarification)
+    }
+
+    @Test
+    fun `existing total query keeps needsClarification false and null amount`() {
+        val query = parseSpendingQueryJson("""{"type":"TOTAL","category":"FOOD"}""")
+        assertEquals(false, query?.needsClarification)
+        assertNull(query?.amountInKurus)
+        assertNull(query?.note)
+    }
 }

@@ -152,6 +152,9 @@ fun AddExpenseScreen(
     modifier: Modifier = Modifier,
     // Düzenlenecek harcama. null -> "yeni harcama" modu, dolu -> "düzenleme" modu.
     expenseToEdit: Expense? = null,
+    // Asistanın önerdiği harcama taslağı ("Düzenle" düğmesi). Yalnızca kutuların BAŞLANGIÇ değerlerini doldurur;
+    // düzenleme modu AÇMAZ: başlık "Harcama ekle" kalır ve Kaydet yeni bir harcama ekler (id 0'ı güncelleme sanmaz).
+    prefill: Expense? = null,
     // Fiş okumanın durumu (ReceiptScanViewModel verir). Varsayılan Idle: fiş okuma yok, form elle giriş gibi.
     scanState: ReceiptScanState = ReceiptScanState.Idle,
     // Son kullanılan kategoriler (en yeni önde). Çiplerde önerilenden sonra gösterilir. Varsayılan boş liste.
@@ -179,21 +182,23 @@ fun AddExpenseScreen(
     // ?:  -> Elvis operatörü: "soldaki null ise sağdakini kullan"
     // ÖNEMLİ: rememberSaveable başlangıç değerini SADECE ilk çizimde hesaplar. Sonra kutu kendi değerini
     // tutar. (Her seferinde hesaplasaydı her harfte eski değere geri dönerdi.)
-    var storeName by rememberSaveable { mutableStateOf(expenseToEdit?.storeName ?: "") }
+    // initial: kutuların başlangıç değerlerini veren harcama: düzenlenen, yoksa asistanın taslağı, yoksa null (boş form).
+    val initial = expenseToEdit ?: prefill
+    var storeName by rememberSaveable { mutableStateOf(initial?.storeName ?: "") }
     // Tutar kutuda yazı olarak durur ("50,25" gibi), çünkü yazılırken yarım haldedir ("50," gibi).
     // Düzenlemede kuruşu kutuya yazılacak hale çeviriyoruz: 4590 -> "45,90" (Formatters.kt).
     var amountText by rememberSaveable {
-        mutableStateOf(expenseToEdit?.let { formatAmountForInput(it.amountInKurus) } ?: "")
+        mutableStateOf(initial?.let { formatAmountForInput(it.amountInKurus) } ?: "")
     }
     // Not (isteğe bağlı). Düzenlemede eski not gelir; boş bırakılırsa kaydederken null olur.
-    var noteText by rememberSaveable { mutableStateOf(expenseToEdit?.note ?: "") }
+    var noteText by rememberSaveable { mutableStateOf(initial?.note ?: "") }
     // Seçili kategori. Yeni harcamada "Diğer" seçili gelir; kullanıcı hiç seçmezse de harcama kategorisiz kalmaz.
-    var selectedCategory by rememberSaveable { mutableStateOf(expenseToEdit?.category ?: Category.OTHER) }
+    var selectedCategory by rememberSaveable { mutableStateOf(initial?.category ?: Category.OTHER) }
 
     // Tarih: LocalDate Bundle'a girmediği için (rememberSaveable sadece basit şeyleri saklar) tarihi
     // "gün numarası" (Long) olarak tutuyoruz: toEpochDay() 1970-01-01'den bu yana geçen gün sayısıdır.
     var dateEpochDay by rememberSaveable {
-        mutableLongStateOf((expenseToEdit?.date ?: LocalDate.now()).toEpochDay())
+        mutableLongStateOf((initial?.date ?: LocalDate.now()).toEpochDay())
     }
     // Takvim penceresi açık mı? Yan çevirince pencere kapanıp kalmasın diye saveable.
     var showDatePicker by rememberSaveable { mutableStateOf(false) }

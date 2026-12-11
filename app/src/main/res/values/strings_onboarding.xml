@@ -8,8 +8,8 @@
     <string name="onboarding_page2_body">Kategorini ve bütçeni tek bakışta gör.</string>
     <string name="onboarding_page3_title">Aboneliklerini unutma</string>
     <string name="onboarding_page3_body">Ödemeden önce haber verelim.</string>
-    <string name="onboarding_page4_title">Sor, cevaplasın</string>
-    <string name="onboarding_page4_body">\"Bu ay markete ne kadar harcadım?\"</string>
+    <string name="onboarding_page4_title">Sor ya da söyle, o halletsin</string>
+    <string name="onboarding_page4_body">Harcamanı sorabilir, \"Dün Migros\'a 250 TL ekle\" diyerek de ekletebilirsin.</string>
     <string name="onboarding_allow_notifications">Bildirimlere izin ver</string>
     <string name="onboarding_notifications_on">✓ Bildirimler açık</string>
     <string name="onboarding_card_store">Market</string>
@@ -20,7 +20,7 @@
     <string name="onboarding_card_market">Market</string>
     <string name="onboarding_card_reminder">Netflix · 3 gün sonra</string>
     <string name="onboarding_card_reminder_amount">₺189,99</string>
-    <string name="onboarding_card_question">Bu ay markete ne kadar harcadım?</string>
-    <string name="onboarding_card_answer">Bu ay markete ₺1.240,00 harcadın.</string>
+    <string name="onboarding_card_question">250 TL market harcamasını kaydet</string>
+    <string name="onboarding_card_answer">✓ Kaydettim: Market · ₺250,00</string>
     <string name="onboarding_page_indicator">Sayfa %1$d / %2$d</string>
 </resources>

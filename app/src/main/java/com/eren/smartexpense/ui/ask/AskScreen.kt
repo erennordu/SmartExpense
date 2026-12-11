@@ -87,8 +87,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -116,6 +119,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.eren.smartexpense.R
+import com.eren.smartexpense.data.ask.ExpenseDraft
 import com.eren.smartexpense.data.ask.SpendingAnswer
 import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.ui.components.AmountText
@@ -137,6 +141,11 @@ fun AskScreen(
     modifier: Modifier = Modifier,
     // Dayandığı harcamalar listesinde bir satıra dokunulunca haber verir (AskRoute -> MainActivity düzenleme formunu açar).
     onEditExpense: (Long) -> Unit = {},
+    // Harcama ekleme önerisi kartının düğmeleri. Karta numarasıyla haber verilir (birkaç kart olabilir).
+    onConfirmSuggestion: (Long) -> Unit = {},
+    onUndoSuggestion: (Long) -> Unit = {},
+    // "Düzenle": formu bu taslakla dolu açmak için AskRoute -> MainActivity'ye iletilir.
+    onEditSuggestion: (ExpenseDraft) -> Unit = {},
 ) {
     // Açık "Dayandığı harcamalar" alt sayfasının hangi mesaja ait olduğu (mesajın listedeki sırası); null = kapalı.
     // Harcama listesini değil sırayı saklıyoruz: Int rememberSaveable ile döndürmede kalır, liste kalmazdı.
@@ -220,7 +229,13 @@ fun AskScreen(
                     // itemsIndexed: items gibi, ayrıca her elemanın sırasını (index) da verir; hangi balonun
                     // alt sayfasını açacağımızı bu sıradan biliriz.
                     itemsIndexed(uiState.messages) { index, message ->
-                        MessageBubble(message, onShowBasis = { basisMessageIndex = index })
+                        MessageBubble(
+                            message,
+                            onShowBasis = { basisMessageIndex = index },
+                            onConfirmSuggestion = onConfirmSuggestion,
+                            onUndoSuggestion = onUndoSuggestion,
+                            onEditSuggestion = onEditSuggestion,
+                        )
                     }
                 }
                 // Cevap beklenirken ya da klavye açıkken öneri şeridi gizlenir (tıklanamaz olurdu / klavyeyle
@@ -431,7 +446,13 @@ private fun AskChip(text: String, onClick: () -> Unit, enabled: Boolean = true) 
 // Diğerleri (cevap, "Düşünüyorum…", hata) solda: surface zeminli, ince outlineVariant çerçeveli 24dp'lik kart.
 // Satırın (Row) yatay dizilişi End ya da Start seçilir.
 @Composable
-private fun MessageBubble(message: ChatMessage, onShowBasis: () -> Unit) {
+private fun MessageBubble(
+    message: ChatMessage,
+    onShowBasis: () -> Unit,
+    onConfirmSuggestion: (Long) -> Unit,
+    onUndoSuggestion: (Long) -> Unit,
+    onEditSuggestion: (ExpenseDraft) -> Unit,
+) {
     val isQuestion = message is ChatMessage.Question
     val aiMarkerDescription = stringResource(R.string.assistant_ai_marker_description)
     Row(
@@ -461,7 +482,7 @@ private fun MessageBubble(message: ChatMessage, onShowBasis: () -> Unit) {
                 // o düğüm ve içerik tek duraktan okunur.
                 Box(modifier = Modifier.padding(14.dp).semantics(mergeDescendants = true) {}) {
                     Spacer(Modifier.size(0.dp).semantics { contentDescription = aiMarkerDescription })
-                    AssistantBubbleContent(message, onShowBasis)
+                    AssistantBubbleContent(message, onShowBasis, onConfirmSuggestion, onUndoSuggestion, onEditSuggestion)
                 }
             }
         }
@@ -471,9 +492,22 @@ private fun MessageBubble(message: ChatMessage, onShowBasis: () -> Unit) {
 // Asistan balonunun içeriği. when: balon türüne göre seçer. ChatMessage sealed olduğu için "else" yok;
 // hepsini yazmak zorundayız (Question burada gelmez ama derleyici tüm türleri ister).
 @Composable
-private fun AssistantBubbleContent(message: ChatMessage, onShowBasis: () -> Unit) {
+private fun AssistantBubbleContent(
+    message: ChatMessage,
+    onShowBasis: () -> Unit,
+    onConfirmSuggestion: (Long) -> Unit,
+    onUndoSuggestion: (Long) -> Unit,
+    onEditSuggestion: (ExpenseDraft) -> Unit,
+) {
     when (message) {
         is ChatMessage.Question -> Text(text = message.text)
+
+        is ChatMessage.ExpenseSuggestion -> ExpenseSuggestionCard(
+            message = message,
+            onConfirm = { onConfirmSuggestion(message.id) },
+            onUndo = { onUndoSuggestion(message.id) },
+            onEdit = { onEditSuggestion(message.draft) },
+        )
 
         ChatMessage.Thinking -> Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -517,6 +551,78 @@ private fun AssistantBubbleContent(message: ChatMessage, onShowBasis: () -> Unit
             text = stringResource(message.messageRes),
             color = MaterialTheme.colorScheme.error,
         )
+    }
+}
+
+// "Şunu kaydedeyim mi?" kartı. Üstte başlık, ortada harcamanın özeti (dayanak satırıyla aynı görünüm:
+// kategori simgesi, mağaza, "kategori · tarih", tutar), altta kartın aşamasına göre düğmeler:
+//   Pending -> Kaydet / Düzenle   Saving -> "Kaydediliyor…"   Saved -> "Kaydedildi" + Geri al   Undone -> "Geri alındı"
+// Hiçbir şey burada kaydedilmez; ekran yalnızca "bastı" diye haber verir, işi ViewModel yapar.
+@Composable
+private fun ExpenseSuggestionCard(
+    message: ChatMessage.ExpenseSuggestion,
+    onConfirm: () -> Unit,
+    onUndo: () -> Unit,
+    onEdit: () -> Unit,
+) {
+    val draft = message.draft
+    val categoryName = stringResource(draft.category.labelRes)
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = stringResource(R.string.assistant_suggestion_title),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            CategoryIcon(draft.category, size = 44.dp)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(draft.storeName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = stringResource(R.string.assistant_basis_row_subtitle, categoryName, formatFullDate(draft.date)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.extraColors.text2,
+                )
+            }
+            AmountText(
+                amountInKurus = draft.amountInKurus,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        when (message.status) {
+            SuggestionStatus.Pending -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onConfirm, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.assistant_suggestion_save))
+                }
+                OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.assistant_suggestion_edit))
+                }
+            }
+
+            SuggestionStatus.Saving -> Text(
+                text = stringResource(R.string.assistant_suggestion_saving),
+                color = MaterialTheme.extraColors.text2,
+            )
+
+            is SuggestionStatus.Saved -> Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = stringResource(R.string.assistant_suggestion_saved),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                TextButton(onClick = onUndo) { Text(stringResource(R.string.assistant_suggestion_undo)) }
+            }
+
+            SuggestionStatus.Undone -> Text(
+                text = stringResource(R.string.assistant_suggestion_undone),
+                color = MaterialTheme.extraColors.text2,
+            )
+        }
     }
 }
 

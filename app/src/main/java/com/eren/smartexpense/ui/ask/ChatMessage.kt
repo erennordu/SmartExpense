@@ -3,7 +3,8 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Soru ekranındaki sohbetin "verisini" tarif eder:
- *     ChatMessage -> tek bir balonun türü (Question, Thinking, Answer, Error)
+ *     ChatMessage -> tek bir balonun türü (Question, Thinking, Answer, ExpenseSuggestion, Error)
+ *     SuggestionStatus -> harcama öneri kartının aşaması (Pending, Saving, Saved, Undone)
  *     AskUiState  -> ekranın tek paketi: balonların listesi + şu an bir soru cevaplanıyor mu
  *
  * Ne işe yarar:
@@ -23,6 +24,7 @@
 package com.eren.smartexpense.ui.ask
 
 import androidx.annotation.StringRes
+import com.eren.smartexpense.data.ask.ExpenseDraft
 import com.eren.smartexpense.data.ask.SpendingAnswer
 
 /**
@@ -39,8 +41,29 @@ sealed interface ChatMessage {
     // Hesaplanmış cevap. Cümleye çevirme AnswerText.kt'de yapılır.
     data class Answer(val answer: SpendingAnswer) : ChatMessage
 
+    // Harcama ekleme önerisi: "Şunu kaydedeyim mi?" kartı. id: bu kartı sohbette bulmak için (aynı anda
+    // birkaç kart olabilir). status: kartın hangi aşamada olduğu (aşağıda SuggestionStatus).
+    data class ExpenseSuggestion(
+        val id: Long,
+        val draft: ExpenseDraft,
+        val status: SuggestionStatus = SuggestionStatus.Pending,
+    ) : ChatMessage
+
     // @StringRes: bu Int'in bir strings.xml kaynağının numarası olduğunu işaretler (rastgele sayı değil).
     data class Error(@StringRes val messageRes: Int) : ChatMessage
+}
+
+/**
+ * Öneri kartının aşaması. Düğmeler buna göre değişir:
+ *   Pending -> Kaydet / Düzenle    Saving -> kayıt sürüyor (tekrar basış yok sayılır)
+ *   Saved   -> "Kaydedildi" + Geri al (expenseId: Geri al'ın hangi kaydı sileceği)
+ *   Undone  -> "Geri alındı"
+ */
+sealed interface SuggestionStatus {
+    data object Pending : SuggestionStatus
+    data object Saving : SuggestionStatus
+    data class Saved(val expenseId: Long) : SuggestionStatus
+    data object Undone : SuggestionStatus
 }
 
 /**

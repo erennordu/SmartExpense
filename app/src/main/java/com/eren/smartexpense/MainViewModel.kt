@@ -54,7 +54,9 @@ import com.eren.smartexpense.data.settings.AppSettings
 import com.eren.smartexpense.data.settings.SettingsRepository
 import com.eren.smartexpense.data.settings.ThemeMode
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -82,6 +84,16 @@ class MainViewModel(
         viewModelScope.launch { subscriptionRepository.chargeDue(LocalDate.now()) }
         // Günü gelmiş düzenli gelirleri (maaş gibi) bu ayın geliri olarak ekler (aynı ay en fazla bir kez).
         viewModelScope.launch { incomeRepository.addDue(LocalDate.now()) }
+    }
+
+    // Asistanın önerdiği, formda "Düzenle" ile açılacak harcama taslağı (yoksa null). Ekranlar arası taşınır:
+    // asistan ekranı yazar, harcama formu okur ve form kapanınca temizlenir. ViewModel'de durduğu için
+    // telefon döndürülünce kaybolmaz. MutableStateFlow: değiştirilebilir; dışarıya sadece-okunur hali açılır.
+    private val _draftExpense = MutableStateFlow<Expense?>(null)
+    val draftExpense: StateFlow<Expense?> = _draftExpense.asStateFlow()
+
+    fun setDraftExpense(expense: Expense?) {
+        _draftExpense.value = expense
     }
 
     // stateIn: akışı "her zaman bir şu anki değeri olan" StateFlow'a çevirir (HomeViewModel'deki gibi).

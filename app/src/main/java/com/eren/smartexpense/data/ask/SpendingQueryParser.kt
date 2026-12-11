@@ -66,8 +66,17 @@ fun parseSpendingQueryJson(json: String): SpendingQuery? {
         to = to,
         compareFrom = compareFrom,
         compareTo = compareTo,
+        amountInKurus = tree.positiveIntegerField("amountInKurus"),
+        note = tree.textField("note"),
+        // asBoolean(false): alan yoksa ya da boolean değilse false. Yalnızca gerçek "true" true sayılır.
+        needsClarification = tree.get("needsClarification")?.takeIf { it.isBoolean }?.asBoolean(false) ?: false,
     )
 }
+
+// Tam sayı ve 0'dan büyük değilse null: "250.5" (ondalık), "250" (yazı), -500 ve 0 tutar sayılmaz.
+// isIntegralNumber: JSON'daki sayı ondalıksız mı? asLong: Long olarak oku.
+private fun JsonNode.positiveIntegerField(name: String): Long? =
+    get(name)?.takeIf { it.isIntegralNumber && it.asLong() > 0 }?.asLong()
 
 // İki ucu da doluysa ve başlangıç bitişten sonraysa ikisinin yerini değiştirir. Biri null ise dokunmaz.
 // Pair: iki değeri bir arada taşıyan küçük kalıp; çağıran "val (a, b) = ..." ile ikisini ayırır.

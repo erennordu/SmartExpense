@@ -151,6 +151,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)             // WorkManager: günlük abonelik hatırlatma işi
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)           // AskViewModel testleri: runTest ve Dispatchers.setMain
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

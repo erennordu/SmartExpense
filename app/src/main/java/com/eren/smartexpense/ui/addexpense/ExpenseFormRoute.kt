@@ -47,10 +47,13 @@ fun ExpenseFormRoute(
     onSave: (Expense) -> Unit,
     onCancel: () -> Unit,
     receiptImageUri: Uri? = null,
+    // Asistanın önerdiği taslak (yoksa null). Yalnızca yeni harcama formunda anlamlı; AddExpenseScreen'e olduğu gibi geçer.
+    prefill: Expense? = null,
 ) {
     AddExpenseScreen(
         onSave = onSave,
         expenseToEdit = existing,
+        prefill = prefill,
         // Düzenlemede tarama durumu forma karışmasın: AddExpenseScreen existing doluyken scanState'i zaten yok sayar,
         // ama burada da Idle veriyoruz ki niyet açık olsun.
         scanState = if (existing != null) ReceiptScanState.Idle else scanState,

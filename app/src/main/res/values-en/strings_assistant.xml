@@ -19,6 +19,14 @@
     <string name="assistant_ai_marker_description">AI answer</string>
     <string name="assistant_basis_title">Based on these expenses (%1$d)</string>
     <string name="assistant_how_calculated">How was this calculated?</string>
+    <string name="assistant_suggestion_title">Save this expense?</string>
+    <string name="assistant_suggestion_save">Save</string>
+    <string name="assistant_suggestion_edit">Edit</string>
+    <string name="assistant_suggestion_saving">Saving…</string>
+    <string name="assistant_suggestion_saved">Saved</string>
+    <string name="assistant_suggestion_undo">Undo</string>
+    <string name="assistant_suggestion_undone">Undone, the expense was deleted</string>
+    <string name="assistant_add_needs_details">I need a store and an amount to save an expense. For example: add 250 TL at Migros yesterday</string>
     <string name="assistant_basis_row_subtitle">%1$s · %2$s</string>
     <string name="assistant_bar_description">%1$s: %2$s</string>
 </resources>

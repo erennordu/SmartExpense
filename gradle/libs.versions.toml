@@ -35,12 +35,14 @@ appcompat = "1.7.1" # AppCompatActivity + uygulama içi dil seçimi (AppCompatDe
 datastore = "1.3.0" # Jetpack DataStore: küçük ayarları (bütçe, tutar gizleme...) telefonda kalıcı saklar
 work = "2.10.5" # WorkManager: arka planda günlük iş (abonelik hatırlatması)
 anthropic = "3.3.0" # Anthropic'in resmi Java kütüphanesi (Claude API'ye istek atmak için; Kotlin'den de kullanılır)
+coroutinesTest = "1.9.0" # coroutine'li kodu (ViewModel) telefonsuz test eden kütüphane; projenin kullandığı coroutines 1.9.0 ile aynı olmalı
 
 # [libraries]: kütüphaneler. group + name = kütüphanenin internetteki (Maven deposundaki) adresi.
 [libraries]
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntimeKtx" }

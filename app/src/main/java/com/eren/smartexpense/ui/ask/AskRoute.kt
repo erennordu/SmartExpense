@@ -28,12 +28,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.eren.smartexpense.data.ask.ExpenseDraft
 
 @Composable
 fun AskRoute(
     // Cevabın dayandığı bir harcamaya (alt sayfadaki satır) dokunulunca MainActivity düzenleme formunu açar.
     // AskScreen'e olduğu gibi iletilir.
     onEditExpense: (Long) -> Unit,
+    // Öneri kartında "Düzenle"ye basılınca: MainActivity harcama formunu bu taslakla dolu açar.
+    onEditDraft: (ExpenseDraft) -> Unit = {},
 ) {
     // Sohbet telefon döndürülünce kalır (ViewModel); kaydedilmez.
     val askViewModel: AskViewModel = viewModel(factory = AskViewModel.Factory)
@@ -43,6 +46,10 @@ fun AskRoute(
         uiState = askState,
         onAsk = askViewModel::ask,
         onEditExpense = onEditExpense,
+        // ::confirmSuggestion: ViewModel'deki fonksiyonu çağırmadan "kendisi" olarak verir; ekran basılınca çağırır.
+        onConfirmSuggestion = askViewModel::confirmSuggestion,
+        onUndoSuggestion = askViewModel::undoSuggestion,
+        onEditSuggestion = onEditDraft,
         modifier = Modifier.fillMaxSize(),
     )
 }
