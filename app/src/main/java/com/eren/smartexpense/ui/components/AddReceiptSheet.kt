@@ -14,8 +14,6 @@
 package com.eren.smartexpense.ui.components
 
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -25,7 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.eren.smartexpense.R
 
@@ -43,7 +40,7 @@ fun AddReceiptSheet(
     ModalBottomSheet(onDismissRequest = onDismiss) {
         ListItem(
             headlineContent = { Text(stringResource(R.string.add_menu_camera)) },
-            leadingContent = { Icon(painterResource(R.drawable.ic_photo_camera), contentDescription = null) },
+            leadingContent = { Icon(AppIcons.Camera, contentDescription = null) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             modifier = Modifier.clickable {
                 onDismiss()
@@ -52,7 +49,7 @@ fun AddReceiptSheet(
         )
         ListItem(
             headlineContent = { Text(stringResource(R.string.add_menu_gallery)) },
-            leadingContent = { Icon(painterResource(R.drawable.ic_photo_library), contentDescription = null) },
+            leadingContent = { Icon(AppIcons.Gallery, contentDescription = null) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             modifier = Modifier.clickable {
                 onDismiss()
@@ -61,7 +58,7 @@ fun AddReceiptSheet(
         )
         ListItem(
             headlineContent = { Text(stringResource(R.string.add_menu_manual)) },
-            leadingContent = { Icon(Icons.Default.Edit, contentDescription = null) },
+            leadingContent = { Icon(AppIcons.Pencil, contentDescription = null) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             modifier = Modifier.clickable {
                 onDismiss()

@@ -1,7 +1,7 @@
 /*
  * OnboardingScreen.kt
  * ------------------------------------------------------------
- * Ne yapar: İlk açılış tanıtımı. 4 sayfa, yana kaydırarak geçilir. Her sayfada büyük emoji, başlık,
+ * Ne yapar: İlk açılış tanıtımı. 4 sayfa, yana kaydırarak geçilir. Her sayfada büyük ikon, başlık,
  *   tek cümle ve kendini tekrar eden küçük bir animasyonlu kart var. Sayfa 1-3'te sağ üstte "Atla",
  *   altta nokta göstergesi; son sayfada noktalar yerine tam genişlikte "Başla" düğmesi çıkar.
  *   Sayfa 3'te "Bildirimlere izin ver" düğmesi (Android 13+ için çalışma anı izni).
@@ -14,6 +14,9 @@
  */
 package com.eren.smartexpense.ui.onboarding
 
+import androidx.compose.material3.Icon
+import com.eren.smartexpense.ui.components.AppIcons
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Intent
 import android.content.ActivityNotFoundException
@@ -84,13 +87,13 @@ const val ONBOARDING_PAGE_TITLE_TAG_PREFIX = "onboarding_title_" // sonuna sayfa
 private const val PAGE_COUNT = 4
 private const val LOOP_MILLIS = 2400
 
-private class OnboardingPage(val emoji: String, val titleRes: Int, val bodyRes: Int)
+private class OnboardingPage(val icon: ImageVector, val titleRes: Int, val bodyRes: Int)
 
 private val pages = listOf(
-    OnboardingPage("🧾", R.string.onboarding_page1_title, R.string.onboarding_page1_body),
-    OnboardingPage("📊", R.string.onboarding_page2_title, R.string.onboarding_page2_body),
-    OnboardingPage("🔔", R.string.onboarding_page3_title, R.string.onboarding_page3_body),
-    OnboardingPage("✨", R.string.onboarding_page4_title, R.string.onboarding_page4_body),
+    OnboardingPage(AppIcons.Receipt, R.string.onboarding_page1_title, R.string.onboarding_page1_body),
+    OnboardingPage(AppIcons.Chart, R.string.onboarding_page2_title, R.string.onboarding_page2_body),
+    OnboardingPage(AppIcons.Bell, R.string.onboarding_page3_title, R.string.onboarding_page3_body),
+    OnboardingPage(AppIcons.Sparkle, R.string.onboarding_page4_title, R.string.onboarding_page4_body),
 )
 
 @Composable
@@ -195,7 +198,7 @@ private fun OnboardingPageContent(page: Int) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        // Büyük emoji, primaryContainer renkli bir daire içinde.
+        // Büyük ikon, primaryContainer renkli bir daire içinde.
         Box(
             modifier = Modifier
                 .size(136.dp)
@@ -203,7 +206,7 @@ private fun OnboardingPageContent(page: Int) {
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = data.emoji, fontSize = 72.sp)
+            Icon(data.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(80.dp))
         }
         Spacer(Modifier.height(24.dp))
         Text(

@@ -80,7 +80,7 @@ class HomeIncomeConfirmCardTest {
     @Test
     fun card_showsQuestionAndAmount() {
         show(listOf(salary))
-        rule.onNodeWithText("💰 " + rule.activity.getString(R.string.income_confirm_question, "Maaşın")).assertIsDisplayed()
+        rule.onNodeWithText(rule.activity.getString(R.string.income_confirm_question, "Maaşın")).assertIsDisplayed()
         rule.onNodeWithText(formatAmount(3_200_000)).assertIsDisplayed()
     }
 

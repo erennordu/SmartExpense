@@ -60,6 +60,5 @@
     <string name="expense_none_this_month">No expenses this month yet</string>
     <string name="expense_all_expenses_link">All expenses ›</string>
     <string name="expense_row_subtitle">%1$s · %2$s</string>
-    <string name="expense_category_label">%1$s %2$s</string>
     <string name="expense_category_share">" · %1$s"</string>
 </resources>

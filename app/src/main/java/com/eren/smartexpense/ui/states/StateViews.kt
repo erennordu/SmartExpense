@@ -23,7 +23,7 @@
  *   - ui/components/FabSpacing.kt -> FabContentBottomPadding (alttaki "Fiş tara" butonu için boşluk)
  *   - Material 3 kütüphanesi -> Button, OutlinedButton, TextButton, Text, Surface
  *
- * Ayrıca bu pakette ortak yardımcı: EmojiLabel (emoji + yazı; emoji ekran okuyucudan gizlenir).
+ * Ayrıca bu pakette ortak yardımcı: IconLabel (ikon + yazı; ikon ekran okuyucudan gizlenir).
  *
  * Bu dosyayı kullananlar:
  *   - ui/expenses/ExpensesScreen.kt   -> EmptyStateView: hiç harcama yokken
@@ -34,6 +34,8 @@
  */
 package com.eren.smartexpense.ui.states
 
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,7 +75,7 @@ import com.eren.smartexpense.ui.theme.extraColors
 
 @Composable
 fun EmptyStateView(
-    emoji: String,
+    icon: ImageVector,
     title: String,
     message: String,
     primaryLabel: String,
@@ -106,10 +108,10 @@ fun EmptyStateView(
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primaryContainer,
         ) {
-            // Box + contentAlignment: tek çocuğu (emojiyi) dairenin tam ortasına koyar.
+            // Box + contentAlignment: tek çocuğu (ikonu) dairenin tam ortasına koyar.
             Box(contentAlignment = Alignment.Center) {
-                // clearAndSetSemantics {}: süs emoji ekran okuyucuda ("TalkBack") okunmasın.
-                Text(text = emoji, fontSize = 56.sp, modifier = Modifier.clearAndSetSemantics {})
+                // clearAndSetSemantics {}: süs ikon ekran okuyucuda ("TalkBack") okunmasın.
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -179,12 +181,12 @@ fun EmptyStateView(
     }
 }
 
-// Emoji + yazı yan yana. Emoji sadece süs olduğu için ekran okuyucudan gizlenir; buton etiketi (yazı) okunur kalır.
+// İkon + yazı yan yana. İkon sadece süs olduğu için ekran okuyucudan gizlenir; buton etiketi (yazı) okunur kalır.
 // internal: aynı modülün diğer ui/states dosyaları kullanır. Başında boşluk koymayız; araya Spacer gireriz.
 @Composable
-internal fun EmojiLabel(emoji: String, label: String, style: TextStyle) {
+internal fun IconLabel(icon: ImageVector, label: String, style: TextStyle) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text = emoji, style = style, modifier = Modifier.clearAndSetSemantics {})
+        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Text(text = label, style = style, fontWeight = FontWeight.Bold)
     }

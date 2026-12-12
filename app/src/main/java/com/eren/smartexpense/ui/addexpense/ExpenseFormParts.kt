@@ -20,7 +20,7 @@
  * Kullandığı dosyalar:
  *   - data/receipt/ImageLoader.kt        -> calculateInSampleSize (küçük resim için küçültme katsayısı)
  *   - data/model/Category.kt             -> kategori listesi ve adları (labelRes)
- *   - ui/components/CategoryVisuals.kt   -> Category.emoji(): çipteki emoji
+ *   - ui/components/CategoryVisuals.kt   -> Category.icon(): çipteki ikon
  *   - ui/theme/Theme.kt                  -> MaterialTheme.extraColors (warn*, ai*, down, text2)
  *   - res/values/strings_form.xml        -> form_... metinleri
  *
@@ -29,6 +29,8 @@
  */
 package com.eren.smartexpense.ui.addexpense
 
+import com.eren.smartexpense.ui.components.categoryInk
+import androidx.compose.material3.Icon
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -88,7 +90,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eren.smartexpense.R
 import com.eren.smartexpense.data.model.Category
-import com.eren.smartexpense.ui.components.emoji
+import com.eren.smartexpense.ui.components.icon
 import com.eren.smartexpense.ui.theme.extraColors
 
 // Bir alan kartının güven durumu.
@@ -384,7 +386,9 @@ internal fun CategoryPicker(
                     shape = FormChipShape,
                     colors = formChipColors(),
                     border = formChipBorder(isSelected),
-                    leadingIcon = { Text(category.emoji()) },
+                    leadingIcon = {
+                        Icon(category.icon(), contentDescription = null, tint = categoryInk(category), modifier = Modifier.size(18.dp))
+                    },
                     // Row içinde iki Text: ad ve (seçiliyse) ✓. Ekran okuyucu seçili durumunu FilterChip'ten zaten
                     // söylüyor; ✓ sadece süs olduğu için clearAndSetSemantics ile okuyucudan gizli ("seçili, tik" denmesin).
                     label = {
@@ -426,7 +430,10 @@ internal fun CategoryPicker(
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         rest.forEach { category ->
                             DropdownMenuItem(
-                                text = { Text(category.emoji() + "  " + stringResource(category.labelRes)) },
+                                text = { Text(stringResource(category.labelRes)) },
+                                leadingIcon = {
+                                    Icon(category.icon(), contentDescription = null, tint = categoryInk(category), modifier = Modifier.size(20.dp))
+                                },
                                 onClick = {
                                     menuOpen = false
                                     onSelect(category)

@@ -23,6 +23,11 @@
  */
 package com.eren.smartexpense.ui.home
 
+import com.eren.smartexpense.ui.components.AppIcons
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Icon
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -97,7 +102,7 @@ fun IncomeConfirmCard(
     onExtra: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val question = "💰 " + confirmQuestion(pending, thisMonth)
+    val question = confirmQuestion(pending, thisMonth)
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.extraColors.warnContainer,
@@ -105,12 +110,15 @@ fun IncomeConfirmCard(
         modifier = modifier.fillMaxWidth().testTag("income_confirm_card"),
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = question,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.testTag("income_confirm_question"),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(AppIcons.Wallet, contentDescription = null, modifier = Modifier.size(20.dp))
+                Text(
+                    text = question,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.testTag("income_confirm_question"),
+                )
+            }
             AmountText(
                 amountInKurus = pending.recurring.amountInKurus,
                 style = MaterialTheme.typography.titleLarge,

@@ -27,6 +27,7 @@
  */
 package com.eren.smartexpense.ui.states
 
+import com.eren.smartexpense.ui.components.AppIcons
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
@@ -64,7 +65,7 @@ class StatesTest {
         composeRule.setContent {
             SmartExpenseTheme {
                 EmptyStateView(
-                    emoji = "🧾",
+                    icon = AppIcons.Receipt,
                     title = "Başlık",
                     message = "Açıklama",
                     primaryLabel = "Ana buton",

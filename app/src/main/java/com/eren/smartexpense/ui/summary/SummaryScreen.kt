@@ -8,7 +8,7 @@
  *     - özet kartı: tek paragraf cümle ("Aralık'ta ₺15.300,00 harcadın, Kasım'dan ▲ ₺300,00 (%2) fazla.
  *       4 kategori arttı, 4 kategori azaldı. En büyük artış Yeme-İçme'de.")
  *     - "En çok değişen 4 kategori" başlığı, gösterge (■ Aralık, ▨ Kasım (taralı)) ve bir kart:
- *       her kategori için çıplak emoji, ad, ▲/▼ çipi ve iki yatay çubuk (bu ay dolu, geçen ay taralı) ve tutarları
+ *       her kategori için çıplak ikon, ad, ▲/▼ çipi ve iki yatay çubuk (bu ay dolu, geçen ay taralı) ve tutarları
  *     - "Tüm kategoriler (N) ›" düğmesi: basınca aynı çubuk biçiminde bütün kategoriler açılır
  *     - harcaması olmayan ayda grafik yerine "Bu ay harcama yok" iletisi
  *
@@ -37,7 +37,7 @@
  *                                       hiddenAmountDescription + spokenAs: gizliyken özet paragrafını ekran okuyucu
  *                                       "Tutar gizli" diye okur
  *   - ui/theme/Type.kt               -> AmountTextStyle (tutarda eşit genişlikli rakamlar)
- *   - ui/components/CategoryVisuals.kt -> emoji() (başlıktaki çıplak emoji), categoryColor (dolu çubuk rengi)
+ *   - ui/components/CategoryVisuals.kt -> ikon() (başlıktaki çıplak ikon), categoryColor (dolu çubuk rengi)
  *   - ui/theme/Theme.kt              -> MaterialTheme.extraColors.up / down (fark rengi)
  *   - ui/util/Formatters.kt          -> appLocale (ay adlarının dili)
  *   - res/values/strings_analysis.xml -> analysis_... (Türkçe ay ekleri dahil); strings.xml -> summary_..._description
@@ -49,6 +49,8 @@
  */
 package com.eren.smartexpense.ui.summary
 
+import com.eren.smartexpense.ui.components.categoryInk
+import com.eren.smartexpense.ui.components.AppIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -102,7 +104,7 @@ import androidx.compose.ui.unit.sp
 import com.eren.smartexpense.R
 import com.eren.smartexpense.ui.components.LocalAmountsHidden
 import com.eren.smartexpense.ui.components.BarRow
-import com.eren.smartexpense.ui.components.emoji
+import com.eren.smartexpense.ui.components.icon
 import com.eren.smartexpense.ui.components.CompareBar
 import com.eren.smartexpense.ui.components.barAmountDescription
 import com.eren.smartexpense.ui.components.ChangeChip
@@ -451,7 +453,7 @@ private fun CategoryCompareCard(categories: List<CategoryTotal>, month: YearMont
     }
 }
 
-// Tek kategori: üstte emoji + ad + çip, altında iki çubuk.
+// Tek kategori: üstte ikon + ad + çip, altında iki çubuk.
 @Composable
 private fun CategoryCompareBlock(
     categoryTotal: CategoryTotal,
@@ -462,12 +464,13 @@ private fun CategoryCompareBlock(
 ) {
     Column(modifier = Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // Tasarımdaki gibi çıplak emoji (renkli kare yok). Süs olduğu için ekran okuyucudan gizlenir;
+            // Tasarımdaki gibi çıplak ikon (renkli kare yok). Süs olduğu için ekran okuyucudan gizlenir;
             // yanındaki kategori adı zaten okunuyor.
-            Text(
-                text = categoryTotal.category.emoji(),
-                fontSize = 22.sp,
-                modifier = Modifier.clearAndSetSemantics { },
+            Icon(
+                categoryTotal.category.icon(),
+                contentDescription = null,
+                tint = categoryInk(categoryTotal.category),
+                modifier = Modifier.size(22.dp),
             )
             Spacer(Modifier.width(12.dp))
             Text(
@@ -510,7 +513,7 @@ private fun CategoryCompareBlock(
     }
 }
 
-// Boş ay: grafik yok, ortalanmış emoji + iki satır yazı. (EmptyStateView'in butonu burada anlamsız olduğu için
+// Boş ay: grafik yok, ortalanmış ikon + iki satır yazı. (EmptyStateView'in butonu burada anlamsız olduğu için
 // aynı görünümü butonsuz kuruyoruz.)
 @Composable
 private fun EmptyMonthMessage() {
@@ -521,8 +524,8 @@ private fun EmptyMonthMessage() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // clearAndSetSemantics { }: süs emojisi ekran okuyucudan gizlenir (başlık zaten durumu söylüyor).
-        Text(text = "📊", fontSize = 48.sp, modifier = Modifier.clearAndSetSemantics { })
+        // clearAndSetSemantics { }: süs ikonsi ekran okuyucudan gizlenir (başlık zaten durumu söylüyor).
+        Icon(AppIcons.Chart, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))
         Text(
             text = stringResource(R.string.analysis_empty_title),
             style = MaterialTheme.typography.titleLarge,

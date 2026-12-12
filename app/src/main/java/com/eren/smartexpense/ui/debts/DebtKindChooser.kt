@@ -2,7 +2,7 @@
  * DebtKindChooser.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   "Borç ekle"ye basınca açılan küçük pencere: üç tür, her biri emoji + ad + kısa açıklamayla
+ *   "Borç ekle"ye basınca açılan küçük pencere: üç tür, her biri ikon + ad + kısa açıklamayla
  *   (Taksitli alışveriş, Kredi, Kart ekstresi). Birine dokunulunca o türün formu açılır.
  *
  * Ne işe yarar:
@@ -10,7 +10,7 @@
  *
  * Kullandığı dosyalar:
  *   - data/model/PaymentKind.kt  -> seçilen tür (INSTALLMENT_PURCHASE / LOAN / CARD_STATEMENT)
- *   - ui/debts/DebtsScreen.kt    -> debtKindEmoji (emoji tablosu)
+ *   - ui/debts/DebtsScreen.kt    -> debtKindIcon (ikon tablosu)
  *   - res/values/strings_debts.xml
  *
  * Bu dosyayı kullananlar:
@@ -18,6 +18,8 @@
  */
 package com.eren.smartexpense.ui.debts
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -67,7 +69,12 @@ fun DebtKindChooser(onPick: (PaymentKind) -> Unit, onDismiss: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(debtKindEmoji(option.kind), style = MaterialTheme.typography.headlineSmall)
+                        Icon(
+                            debtKindIcon(option.kind),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(28.dp),
+                        )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 stringResource(option.nameRes),

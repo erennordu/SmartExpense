@@ -24,6 +24,7 @@
  */
 package com.eren.smartexpense.ui.home
 
+import com.eren.smartexpense.ui.components.AppIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,7 +61,8 @@ fun HomeIncomeCard(
 ) {
     HomeCardShell(
         tag = "home_income_card",
-        title = "💰 " + stringResource(R.string.home_income_title),
+        icon = AppIcons.Wallet,
+        title = stringResource(R.string.home_income_title),
         urgent = false, // Gelir – Gider kutusunun sarı noktası yok
         expanded = expanded,
         onClick = onOpenIncome,

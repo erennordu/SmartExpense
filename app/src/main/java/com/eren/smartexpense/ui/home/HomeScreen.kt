@@ -54,6 +54,7 @@
 package com.eren.smartexpense.ui.home
 
 // Compose'un hazır parçaları: yerleşim (Column, Row, Box), Material bileşenleri ve ölçüler.
+import com.eren.smartexpense.ui.components.AppIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.Icons
@@ -205,7 +206,7 @@ fun HomeScreen(
             // Boş durum (ekran 7): tek birincil eylem "İlk fişini tara", ikincil "Elle ekle".
             // weight(1f): üst satırdan ve karttan kalan bütün yüksekliği kaplar, içerik ortada durur.
             EmptyStateView(
-                emoji = "🧾",
+                icon = AppIcons.Receipt,
                 title = stringResource(R.string.home_empty_title),
                 message = stringResource(R.string.home_empty_message),
                 primaryLabel = stringResource(R.string.home_empty_scan),
@@ -454,7 +455,7 @@ private fun HomeTopRow(
                     role = Role.Button
                 },
             ) {
-                Text(if (amountsHidden) "🙈" else "👁️")
+                Icon(if (amountsHidden) AppIcons.EyeOff else AppIcons.Eye, contentDescription = null)
             }
         }
         val menuDescription = stringResource(R.string.menu_description)

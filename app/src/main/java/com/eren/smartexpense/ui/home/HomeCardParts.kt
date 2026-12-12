@@ -3,7 +3,7 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Ana sayfadaki dört kutunun ortak parçaları:
- *     HomeCardShell     -> kutunun iskeleti: çerçeve, "emoji + ad" başlığı, acilse sarı nokta •, sağ üst köşede
+ *     HomeCardShell     -> kutunun iskeleti: çerçeve, "ikon + ad" başlığı, acilse sarı nokta •, sağ üst köşede
  *                          (varsa) satır aç/kapa oku ve açıkken görünen ayrıntılar.
  *     HomeRowToggle     -> sağ kutunun köşesindeki ▾/▴ oku (satırın iki kutusunu birden açar/kapatır).
  *
@@ -26,6 +26,8 @@
  */
 package com.eren.smartexpense.ui.home
 
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.animateFloatAsState
@@ -83,13 +85,14 @@ private const val CONTENT_FADE_IN_MS = 220
 private const val CONTENT_FADE_OUT_MS = 150
 private const val ARROW_COLOR_MS = 350
 
-// tag: kutunun test etiketi ("home_budget_card"). title: "🎯 Bütçe". urgent: sarı nokta çizilsin mi.
+// tag: kutunun test etiketi ("home_budget_card"). icon + title: başlığın ikonu ve adı ("Bütçe"). urgent: sarı nokta çizilsin mi.
 // expanded: ayrıntılar görünsün mü. onClick: kutunun her yerine dokunma (açıkken de kapalıyken de kutunun sayfasını açar).
 // toggle: sağ üst köşeye konan satır oku (HomeRowToggle); yalnız satırın sağ kutusu verir, solda null.
 // details: açıkken görünen içerik.
 @Composable
 fun HomeCardShell(
     tag: String,
+    icon: ImageVector,
     title: String,
     urgent: Boolean,
     expanded: Boolean,
@@ -123,6 +126,12 @@ fun HomeCardShell(
                     // Başlık oka doğru uzayıp onun altında kalmasın.
                     modifier = Modifier.padding(end = if (toggle != null) 34.dp else 0.dp),
                 ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(end = 6.dp).size(18.dp),
+                    )
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleSmall,

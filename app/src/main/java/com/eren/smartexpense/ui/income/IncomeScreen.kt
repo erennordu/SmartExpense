@@ -23,6 +23,10 @@
  */
 package com.eren.smartexpense.ui.income
 
+import com.eren.smartexpense.ui.components.categoryInk
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import com.eren.smartexpense.ui.components.AppIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,7 +80,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.ui.components.CategoryIcon
 import com.eren.smartexpense.ui.components.categoryColor
-import com.eren.smartexpense.ui.components.emoji
+import com.eren.smartexpense.ui.components.icon
 import com.eren.smartexpense.ui.util.appLocale
 import java.text.NumberFormat
 
@@ -123,7 +127,7 @@ fun IncomeScreen(
                 } else if (state != null) {
                     if (state.recurring.isEmpty() && state.oneTimeThisMonth.isEmpty() && state.monthTotalInKurus == 0L) {
                         EmptyStateView(
-                            emoji = "💰",
+                            icon = AppIcons.Wallet,
                             title = stringResource(R.string.income_empty_title),
                             message = stringResource(R.string.income_empty_message),
                             primaryLabel = stringResource(R.string.income_add),
@@ -274,7 +278,7 @@ private fun IncomeRow(name: String, detail: String, onExtra: (() -> Unit)? = nul
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        IconTile(emoji = "💰", size = 44)
+        IconTile(icon = AppIcons.Wallet, size = 44)
         Column(modifier = Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             Text(text = detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.extraColors.text2)
@@ -398,8 +402,14 @@ private fun CategoryShareRow(total: CategorySpend, grandTotalInKurus: Long) {
             .testTag("expense_category_row"),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                total.category.icon(),
+                contentDescription = null,
+                tint = categoryInk(total.category),
+                modifier = Modifier.padding(end = 8.dp).size(18.dp),
+            )
             Text(
-                text = stringResource(R.string.expense_category_label, total.category.emoji(), stringResource(total.category.labelRes)),
+                text = stringResource(total.category.labelRes),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )

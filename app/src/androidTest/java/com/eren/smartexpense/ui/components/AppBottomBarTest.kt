@@ -53,10 +53,10 @@ class AppBottomBarTest {
     private fun str(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
     private val tabs = listOf(
-        BottomBarTab("home", "🏠", R.string.nav_home),
-        BottomBarTab("expenses", "🧾", R.string.nav_expenses_short, R.string.nav_expenses),
-        BottomBarTab("analysis", "📊", R.string.nav_analysis),
-        BottomBarTab("ask", "✨", R.string.nav_assistant),
+        BottomBarTab("home", AppIcons.Home, R.string.nav_home),
+        BottomBarTab("expenses", AppIcons.Receipt, R.string.nav_expenses_short, R.string.nav_expenses),
+        BottomBarTab("analysis", AppIcons.Chart, R.string.nav_analysis),
+        BottomBarTab("ask", AppIcons.Sparkle, R.string.nav_assistant),
     )
 
     // Çubuğu çizer; seçili adres dokununca gerçekten değişir (uygulamadaki gibi). Çağrıları listelere yazar.

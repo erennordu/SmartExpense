@@ -28,6 +28,8 @@
  */
 package com.eren.smartexpense.ui.debts
 
+import com.eren.smartexpense.ui.components.AppIcons
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -72,12 +74,12 @@ import com.eren.smartexpense.ui.states.EmptyStateView
 import com.eren.smartexpense.ui.subscriptions.IconTile
 import com.eren.smartexpense.ui.theme.extraColors
 
-// Tür -> emoji (satırda, tür seçiminde ve formda aynı simge). Abonelik burada hiç görünmez; yine de when tam olsun diye var.
-fun debtKindEmoji(kind: PaymentKind): String = when (kind) {
-    PaymentKind.INSTALLMENT_PURCHASE -> "🛍️"
-    PaymentKind.LOAN -> "🏦"
-    PaymentKind.CARD_STATEMENT -> "💳"
-    PaymentKind.SUBSCRIPTION -> "🔁"
+// Tür -> ikon (satırda, tür seçiminde ve ana sayfa kartında aynı simge). Abonelik burada hiç görünmez; yine de when tam olsun diye var.
+fun debtKindIcon(kind: PaymentKind): ImageVector = when (kind) {
+    PaymentKind.INSTALLMENT_PURCHASE -> AppIcons.Bag
+    PaymentKind.LOAN -> AppIcons.Bank
+    PaymentKind.CARD_STATEMENT -> AppIcons.Card
+    PaymentKind.SUBSCRIPTION -> AppIcons.Repeat
 }
 
 // Hangi pencerenin açık olduğu. Saklanabilir (rememberSaveable) olsun diye düz sayı/yazı tutuyoruz.
@@ -109,7 +111,7 @@ fun DebtsScreen(
                 if (state != null) {
                     if (state.debts.isEmpty()) {
                         EmptyStateView(
-                            emoji = "💳",
+                            icon = AppIcons.Card,
                             title = stringResource(R.string.debts_empty_title),
                             message = stringResource(R.string.debts_empty_message),
                             primaryLabel = stringResource(R.string.debts_add),
@@ -242,7 +244,7 @@ private fun DebtRow(debt: Subscription, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        IconTile(emoji = debtKindEmoji(debt.kind), size = 44)
+        IconTile(icon = debtKindIcon(debt.kind), size = 44)
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 debt.name,

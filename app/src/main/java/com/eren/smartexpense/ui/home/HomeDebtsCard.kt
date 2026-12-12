@@ -27,6 +27,10 @@
  */
 package com.eren.smartexpense.ui.home
 
+import com.eren.smartexpense.ui.debts.debtKindIcon
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import com.eren.smartexpense.ui.components.AppIcons
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
@@ -81,7 +85,8 @@ fun HomeDebtsCard(
     CompositionLocalProvider(LocalAmountsHidden provides amountsHidden) {
         HomeCardShell(
             tag = "home_debts_card",
-            title = "💳 " + stringResource(R.string.home_debts_title),
+            icon = AppIcons.Card,
+            title = stringResource(R.string.home_debts_title),
             urgent = hasUrgentPayment(active, today),
             expanded = expanded,
             onClick = onOpenDebts,
@@ -120,28 +125,23 @@ fun HomeDebtsCard(
     }
 }
 
-// Türe göre satırın emojisi.
-private fun kindEmoji(kind: PaymentKind): String = when (kind) {
-    PaymentKind.INSTALLMENT_PURCHASE -> "🛍️"
-    PaymentKind.LOAN -> "🏦"
-    PaymentKind.CARD_STATEMENT -> "💳"
-    PaymentKind.SUBSCRIPTION -> "🔁" // bu kartta görünmez; when'in eksiksiz olması için
-}
-
-// En yakın borç ödemesi, dar kutuya sığsın diye alt alta: "emoji ad", alt yazı, "tutar + etiket".
+// En yakın borç ödemesi, dar kutuya sığsın diye alt alta: "ikon ad", alt yazı, "tutar + etiket".
 @Composable
 private fun DebtUpcomingRow(payment: UpcomingPayment, modifier: Modifier = Modifier) {
     val debt = payment.subscription
     val remaining = debt.remainingInstallments
     val total = debt.totalInstallments
     Column(modifier = modifier.fillMaxWidth().padding(top = 4.dp).testTag("home_debt_row")) {
-        Text(
-            text = kindEmoji(debt.kind) + " " + debt.name,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(debtKindIcon(debt.kind), contentDescription = null, modifier = Modifier.size(16.dp))
+            Text(
+                text = debt.name,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         // Alt yazı türe göre: kart -> "Ekstre son ödeme"; alışveriş -> "4/12 taksit"; kredi -> "9 taksit kaldı".
         // Sıradaki taksidin numarası = toplam - kalan + 1 (ör. 12 taksitin 9'u kaldıysa sırada 4. var).
         val subtitle: String? = when {

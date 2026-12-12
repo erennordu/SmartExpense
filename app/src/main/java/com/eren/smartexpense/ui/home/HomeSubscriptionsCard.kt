@@ -26,6 +26,10 @@
  */
 package com.eren.smartexpense.ui.home
 
+import com.eren.smartexpense.ui.components.vector
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import com.eren.smartexpense.ui.components.AppIcons
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
@@ -72,7 +76,8 @@ fun HomeSubscriptionsCard(
     val active = subscriptions.filterNot { it.isFinished }
     HomeCardShell(
         tag = "home_subscriptions_card",
-        title = "🔁 " + stringResource(R.string.home_subs_title),
+        icon = AppIcons.Repeat,
+        title = stringResource(R.string.home_subs_title),
         urgent = hasUrgentPayment(active, today),
         expanded = expanded,
         onClick = onSeeAll,
@@ -111,13 +116,16 @@ fun HomeSubscriptionsCard(
 private fun NextPaymentRow(payment: UpcomingPayment, modifier: Modifier = Modifier) {
     val sub = payment.subscription
     Column(modifier = modifier.fillMaxWidth().padding(top = 4.dp).testTag("home_upcoming_row")) {
-        Text(
-            text = sub.icon.emoji + " " + sub.name,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(sub.icon.vector(), contentDescription = null, modifier = Modifier.size(16.dp))
+            Text(
+                text = sub.name,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             AmountText(
                 amountInKurus = sub.amountInKurus,

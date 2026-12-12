@@ -204,7 +204,7 @@ class HomeGridTest {
     fun expandedCard_titleClick_opensItsPage() {
         var opened = false
         show(state(), onOpenIncome = { opened = true })
-        rule.onNodeWithText("💰 " + rule.activity.getString(com.eren.smartexpense.R.string.home_income_title)).performClick()
+        rule.onNodeWithText(rule.activity.getString(com.eren.smartexpense.R.string.home_income_title)).performClick()
         assertTrue(opened)
     }
 

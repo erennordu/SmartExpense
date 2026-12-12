@@ -25,6 +25,7 @@
  */
 package com.eren.smartexpense.ui.states
 
+import com.eren.smartexpense.ui.components.AppIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -154,7 +155,7 @@ fun ScanErrorSheet(
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp),
             ) {
-                EmojiLabel("📷", stringResource(R.string.scan_error_retake), MaterialTheme.typography.titleMedium)
+                IconLabel(AppIcons.Camera, stringResource(R.string.scan_error_retake), MaterialTheme.typography.titleMedium)
             }
             Spacer(Modifier.height(12.dp))
             // İki çerçeveli buton yan yana, weight(1f) ile eşit genişlikte. "Sonra oku" yoksa "Elle gir" tek başına
@@ -173,7 +174,7 @@ fun ScanErrorSheet(
                     colors = outlinedColors,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 ) {
-                    EmojiLabel("✍️", stringResource(R.string.add_menu_manual), MaterialTheme.typography.titleMedium)
+                    IconLabel(AppIcons.Pencil, stringResource(R.string.add_menu_manual), MaterialTheme.typography.titleMedium)
                 }
                 if (onLater != null) {
                     OutlinedButton(
@@ -183,7 +184,7 @@ fun ScanErrorSheet(
                         colors = outlinedColors,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     ) {
-                        EmojiLabel("🕘", stringResource(R.string.scan_error_later), MaterialTheme.typography.titleMedium)
+                        IconLabel(AppIcons.Clock, stringResource(R.string.scan_error_later), MaterialTheme.typography.titleMedium)
                     }
                 }
             }

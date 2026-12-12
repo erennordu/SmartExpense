@@ -5,7 +5,7 @@
  *   Uygulamanın alt çubuğu: ekranın altında YÜZEN bir kapsül (60 dp yüksek, kenarlardan 12 dp içeride).
  *   Beş yuva: Ana sayfa · Harcamalar · [ortada yükselmiş tarama düğmesi] · Analiz · Asistan.
  *   - Seçili sekmenin arkasında bir "hap" durur; sekme değişince yay (spring) animasyonuyla yeni sekmeye kayar.
- *   - Yeni seçilen sekmenin emojisi küçük bir zıplama yapar (büyür, 3 dp yükselir, geri iner; ~350 ms).
+ *   - Yeni seçilen sekmenin ikonu küçük bir zıplama yapar (büyür, 3 dp yükselir, geri iner; ~350 ms).
  *   - Ortadaki yuvarlak düğme (⌜⌟ tarama çerçevesi simgesi) fiş ekleme menüsünü açar; basılınca 0.9'a küçülür.
  *
  * Kullandığı dosyalar:
@@ -20,6 +20,7 @@
  */
 package com.eren.smartexpense.ui.components
 
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -85,7 +86,7 @@ import kotlin.math.sin
 // Çubuğun bir sekmesi. label: çubukta görünen (kısa olabilir). fullLabel: ekran okuyucunun okuduğu tam ad.
 data class BottomBarTab(
     val route: String,
-    val emoji: String,
+    val icon: ImageVector,
     @param:StringRes val labelRes: Int,
     @param:StringRes val fullLabelRes: Int = labelRes,
 )
@@ -107,7 +108,7 @@ fun AppBottomBar(
     modifier: Modifier = Modifier,
 ) {
     require(tabs.size == 4) { "AppBottomBar tam 4 sekme ister" }
-    // Çok büyük yazı ölçeğinde (ör. 2.0) emoji + yazı 60 dp'lik çubuğa sığmaz ve kesilir. Çubuğun içinde yazı
+    // Çok büyük yazı ölçeğinde (ör. 2.0) ikon + yazı 60 dp'lik çubuğa sığmaz ve kesilir. Çubuğun içinde yazı
     // ölçeği en fazla 1.3'e sınırlanır; uygulamanın geri kalanı kullanıcının seçtiği ölçeği kullanmaya devam eder.
     val density = LocalDensity.current
     CompositionLocalProvider(
@@ -189,7 +190,7 @@ private fun AppBottomBarContent(
     }
 }
 
-// Tek sekme: emoji + altında yazı. selectable: dokunma + "seçili" anlamı + Role.Tab bir arada.
+// Tek sekme: ikon + altında yazı. selectable: dokunma + "seçili" anlamı + Role.Tab bir arada.
 @Composable
 private fun BottomBarItem(tab: BottomBarTab, selected: Boolean, onClick: () -> Unit) {
     val fullLabel = stringResource(tab.fullLabelRes)
@@ -229,7 +230,7 @@ private fun BottomBarItem(tab: BottomBarTab, selected: Boolean, onClick: () -> U
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null, // geri bildirimi hap veriyor; dikdörtgen dalga (ripple) istemiyoruz
             )
-            // TalkBack kısa yazı yerine tam adı okusun; içerideki Text/emoji'nin kendi anlamı silinir (aşağıda).
+            // TalkBack kısa yazı yerine tam adı okusun; içerideki Text/ikon'nin kendi anlamı silinir (aşağıda).
             .semantics { contentDescription = fullLabel },
     ) {
         Column(
@@ -237,10 +238,12 @@ private fun BottomBarItem(tab: BottomBarTab, selected: Boolean, onClick: () -> U
             verticalArrangement = Arrangement.spacedBy(1.dp),
             modifier = Modifier.clearAndSetSemantics { },
         ) {
-            Text(
-                text = tab.emoji,
-                fontSize = 20.sp,
+            Icon(
+                imageVector = tab.icon,
+                contentDescription = null,
+                tint = labelColor,
                 modifier = Modifier
+                    .size(24.dp)
                     .alpha(iconAlpha)
                     .graphicsLayer {
                         val p = sin(PI.toFloat() * bounce.value)

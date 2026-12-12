@@ -47,7 +47,7 @@
  *   - activity-compose kütüphanesi      -> galeri (PickVisualMedia) ve kamera (TakePicture) sonuç alıcıları, BackHandler
  *   - navigation-compose kütüphanesi    -> NavHost, composable, rememberNavController, navArgument, currentBackStackEntryAsState
  *   - material-icons-core kütüphanesi   -> menüdeki "Elle gir" ikonu (Icons.Default.Edit)
- *   - res/drawable/ic_photo_camera.xml, ic_photo_library.xml -> menüdeki kamera ve galeri ikonları
+ *   - ui/components/AppIcons.kt          -> alt çubuk sekmelerinin ikonları
  *   - ui/menu/AppMenuDrawer.kt          -> ana sayfadaki ☰'nin açtığı, sağdan kayan menü (Ayarlar, Bildirimler, Hakkında, Tanıtım)
  *   - ui/settings/SettingsScreen.kt     -> Menü > Ayarlar sayfası (tema, vurgu rengi, dil, bütçe, dışa aktar, tümünü sil)
  *   - ui/notifications/NotificationSettingsScreen.kt -> Menü > Bildirimler (hatırlatma saati, kaç gün önce)
@@ -99,6 +99,8 @@ package com.eren.smartexpense
 // import: başka bir yerde yazılmış kodu bu dosyada kullanabilmek için çağırır.
 // android.* ve androidx.* ile başlayanlar Google'ın hazır kodları,
 // com.eren.smartexpense.* ile başlayanlar bizim kendi dosyalarımız.
+import com.eren.smartexpense.ui.components.AppIcons
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.eren.smartexpense.data.export.CsvLabels
 import com.eren.smartexpense.ui.settings.SettingsScreen
 import com.eren.smartexpense.ui.onboarding.OnboardingScreen
@@ -242,24 +244,24 @@ private object Routes {
     val TABS = setOf(HOME, EXPENSES, ANALYSIS, ASK)
 }
 
-// Alt çubuğun 4 sekmesi. enum'un her sabiti bir sekme: adresi, ikonu (emoji, HCI tasarımındaki gibi) ve
+// Alt çubuğun 4 sekmesi. enum'un her sabiti bir sekme: adresi, ikonu (AppIcons.kt) ve
 // adının string kaynağı. entries: enum'un bütün sabitleri sırasıyla (alt çubuk bu sırayla çizilir).
 // shortLabelRes: alt çubukta görünen (kısa) ad; labelRes: TalkBack'in okuduğu tam ad. Çubuk dar: "Harcamalar" sığmıyor.
 private enum class Tab(
     val route: String,
-    val emoji: String,
+    val icon: ImageVector,
     @param:StringRes val labelRes: Int,
     @param:StringRes val shortLabelRes: Int = labelRes,
 ) {
-    HOME(Routes.HOME, "🏠", R.string.nav_home),
-    EXPENSES(Routes.EXPENSES, "🧾", R.string.nav_expenses, R.string.nav_expenses_short),
-    ANALYSIS(Routes.ANALYSIS, "📊", R.string.nav_analysis),
-    ASK(Routes.ASK, "✨", R.string.nav_assistant),
+    HOME(Routes.HOME, AppIcons.Home, R.string.nav_home),
+    EXPENSES(Routes.EXPENSES, AppIcons.Receipt, R.string.nav_expenses, R.string.nav_expenses_short),
+    ANALYSIS(Routes.ANALYSIS, AppIcons.Chart, R.string.nav_analysis),
+    ASK(Routes.ASK, AppIcons.Sparkle, R.string.nav_assistant),
 }
 
 // Alt çubuğa verilecek sekme listesi (AppBottomBar.kt'nin BottomBarTab biçiminde). Bir kez kurulur.
 private val BarTabs = Tab.entries.map {
-    BottomBarTab(route = it.route, emoji = it.emoji, labelRes = it.shortLabelRes, fullLabelRes = it.labelRes)
+    BottomBarTab(route = it.route, icon = it.icon, labelRes = it.shortLabelRes, fullLabelRes = it.labelRes)
 }
 
 // Sekmeye geçiş. Alt sekme çubuklarıyla birlikte kullanılan standart kalıp:

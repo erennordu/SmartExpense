@@ -25,6 +25,8 @@
  */
 package com.eren.smartexpense.ui.expenses
 
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.hasText
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -137,8 +139,8 @@ class ExpensesScreenTest {
     fun kategoriCipineDokununca_liste_suzulur() {
         show()
         composeRule.onNodeWithText("Kahveci").assertIsDisplayed()
-        // Çipin yazısı "emoji + ad": "🛒 Market".
-        composeRule.onNodeWithText("🛒 " + str(R.string.category_grocery)).performClick()
+        // Çipin yazısı kategori adı; "Market" satırlarda da geçtiği için seçilebilir olanı (çipi) arıyoruz.
+        composeRule.onNode(hasText(str(R.string.category_grocery)) and isSelectable()).performClick()
         composeRule.onNodeWithText("Migros").assertIsDisplayed()
         composeRule.onNodeWithText("Kahveci").assertDoesNotExist()
     }

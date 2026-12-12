@@ -26,6 +26,10 @@
  */
 package com.eren.smartexpense.ui.subscriptions
 
+import com.eren.smartexpense.ui.components.vector
+import androidx.compose.material3.Icon
+import com.eren.smartexpense.ui.components.AppIcons
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -85,7 +89,7 @@ fun SubscriptionsScreen(
 
     if (state.subscriptions.isEmpty()) {
         EmptyStateView(
-            emoji = "🔁",
+            icon = AppIcons.Repeat,
             title = stringResource(R.string.subs_empty_title),
             message = stringResource(R.string.subs_empty_message),
             primaryLabel = stringResource(R.string.subs_add_button),
@@ -156,7 +160,7 @@ private fun TotalCard(totalInKurus: Long) {
     }
 }
 
-// Tek satır: emoji (yuvarlak köşeli renkli kare, kategori ikonlarıyla aynı tarz), ad + gün, sağda tutar.
+// Tek satır: ikon (yuvarlak köşeli renkli kare, kategori ikonlarıyla aynı tarz), ad + gün, sağda tutar.
 @Composable
 private fun SubscriptionRow(subscription: Subscription, onClick: () -> Unit) {
     Row(
@@ -170,7 +174,7 @@ private fun SubscriptionRow(subscription: Subscription, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        IconTile(emoji = subscription.icon.emoji, size = 44)
+        IconTile(icon = subscription.icon.vector(), size = 44)
         Column(modifier = Modifier.weight(1f)) {
             Text(subscription.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             Text(
@@ -200,10 +204,10 @@ private fun SubscriptionRow(subscription: Subscription, onClick: () -> Unit) {
     }
 }
 
-// Emojiyi yuvarlak köşeli, hafif renkli bir karenin içinde gösterir (CategoryIcon'un abonelik karşılığı).
+// İkonu yuvarlak köşeli, hafif renkli bir karenin içinde gösterir (CategoryIcon'un abonelik karşılığı).
 // selected: simge tablosunda seçili olan biraz koyu zemin alır.
 @Composable
-internal fun IconTile(emoji: String, size: Int, modifier: Modifier = Modifier, selected: Boolean = false) {
+internal fun IconTile(icon: ImageVector, size: Int, modifier: Modifier = Modifier, selected: Boolean = false) {
     val color = MaterialTheme.colorScheme.primary
     Box(
         modifier = modifier
@@ -212,6 +216,6 @@ internal fun IconTile(emoji: String, size: Int, modifier: Modifier = Modifier, s
             .clearAndSetSemantics { },
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = emoji, style = MaterialTheme.typography.titleLarge)
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size((size * 0.55f).dp))
     }
 }

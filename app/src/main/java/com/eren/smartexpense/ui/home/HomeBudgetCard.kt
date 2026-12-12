@@ -21,6 +21,7 @@
  */
 package com.eren.smartexpense.ui.home
 
+import com.eren.smartexpense.ui.components.AppIcons
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -70,7 +71,8 @@ fun HomeBudgetCard(
 
     HomeCardShell(
         tag = "home_budget_card",
-        title = "🎯 " + stringResource(R.string.home_budget_title),
+        icon = AppIcons.Target,
+        title = stringResource(R.string.home_budget_title),
         urgent = isBudgetUrgent(uiState.totalInKurus, uiState.budgetInKurus),
         expanded = expanded,
         onClick = { showBudgetDialog = true },

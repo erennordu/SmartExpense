@@ -29,6 +29,8 @@
  */
 package com.eren.smartexpense.ui.states
 
+import com.eren.smartexpense.ui.components.AppIcons
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -106,7 +108,7 @@ fun CameraIntroScreen(
             color = MaterialTheme.colorScheme.primaryContainer,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text(text = "📷", fontSize = 44.sp, modifier = Modifier.clearAndSetSemantics {})
+                Icon(AppIcons.Camera, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp))
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -117,11 +119,11 @@ fun CameraIntroScreen(
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(24.dp))
-        BenefitRow(emoji = "✅", text = stringResource(R.string.camera_intro_benefit_auto))
+        BenefitRow(icon = AppIcons.Check, text = stringResource(R.string.camera_intro_benefit_auto))
         Spacer(Modifier.height(14.dp))
-        BenefitRow(emoji = "🔒", text = stringResource(R.string.camera_intro_benefit_private))
+        BenefitRow(icon = AppIcons.Lock, text = stringResource(R.string.camera_intro_benefit_private))
         Spacer(Modifier.height(14.dp))
-        BenefitRow(emoji = "↩️", text = stringResource(R.string.camera_intro_benefit_control))
+        BenefitRow(icon = AppIcons.Undo, text = stringResource(R.string.camera_intro_benefit_control))
         Spacer(Modifier.height(22.dp))
         // İki buton aynı yükseklikte ve genişlikte: "Şimdi değil" küçük ya da gizli bir seçenek gibi durmasın.
         Button(
@@ -167,19 +169,19 @@ fun CameraIntroScreen(
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             TextButton(onClick = onPickGallery) {
-                EmojiLabel("🖼️", stringResource(R.string.add_menu_gallery), MaterialTheme.typography.labelLarge)
+                IconLabel(AppIcons.Gallery, stringResource(R.string.add_menu_gallery), MaterialTheme.typography.labelLarge)
             }
             TextButton(onClick = onManual) {
-                EmojiLabel("✍️", stringResource(R.string.add_menu_manual), MaterialTheme.typography.labelLarge)
+                IconLabel(AppIcons.Pencil, stringResource(R.string.add_menu_manual), MaterialTheme.typography.labelLarge)
             }
         }
     }
 }
 
-// Tek bir fayda satırı: solda emoji, sağda yazı. Satırlar aynı yapıda olduğu için ayrı küçük bir
+// Tek bir fayda satırı: solda ikon, sağda yazı. Satırlar aynı yapıda olduğu için ayrı küçük bir
 // fonksiyona aldık (üç kez tekrar yazmak yerine). private: sadece bu dosyada kullanılır.
 @Composable
-private fun BenefitRow(emoji: String, text: String) {
+private fun BenefitRow(icon: ImageVector, text: String) {
     // AnnotatedString: içinde parça parça farklı stil (burada kalın) taşıyabilen yazı.
     // fromHtml: strings dosyasındaki b etiketlerini gerçek kalın stile çevirir.
     // remember(text): metin değişmedikçe dönüşümü yeniden yapma.
@@ -188,7 +190,7 @@ private fun BenefitRow(emoji: String, text: String) {
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top,
     ) {
-        Text(text = emoji, fontSize = 20.sp, modifier = Modifier.clearAndSetSemantics {})
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(12.dp))
         Text(
             text = styled,

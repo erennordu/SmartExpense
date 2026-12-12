@@ -2,7 +2,7 @@
  * SubscriptionEditorDialog.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Abonelik ekleme / düzenleme penceresi: simge tablosu (12 emoji), ad, aylık tutar, kategori çipleri ve
+ *   Abonelik ekleme / düzenleme penceresi: simge tablosu (simgeler), ad, aylık tutar, kategori çipleri ve
  *   ödeme günü (1-31). Taksit alanı yoktur; taksitli ödemeler Borçlarım sayfasındadır. "Kaydet" ad boş değilse, tutar > 0 ise ve gün 1..31 ise açılır. Düzenlerken "Sil" de çıkar;
  *   silmeden önce kısa bir onay sorulur ("geçmiş harcamalar silinmez").
  *
@@ -13,7 +13,7 @@
  * Kullandığı dosyalar:
  *   - ui/util/Formatters.kt            -> parseAmountToKurus, formatAmountForInput (formdaki tutar kuralı)
  *   - ui/addexpense/ExpenseFormParts.kt -> CategoryPicker (kategori çipleri, harcama formuyla aynı)
- *   - SubscriptionsScreen.kt           -> IconTile (emoji kutusu)
+ *   - SubscriptionsScreen.kt           -> IconTile (ikon kutusu)
  *   - data/model/SubscriptionIcon.kt, Subscription.kt, Category.kt
  *   - res/values/strings_subscriptions_ui.xml
  *
@@ -23,6 +23,7 @@
  */
 package com.eren.smartexpense.ui.subscriptions
 
+import com.eren.smartexpense.ui.components.vector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -119,7 +120,7 @@ fun SubscriptionEditorDialog(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.extraColors.text2,
                 )
-                // Simge tablosu: 12 emoji, sığdığı kadar satıra dizilir. Seçili olan koyu zeminli.
+                // Simge tablosu: simgeler, sığdığı kadar satıra dizilir. Seçili olan koyu zeminli.
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -127,7 +128,7 @@ fun SubscriptionEditorDialog(
                     SubscriptionIcon.entries.forEach { option ->
                         val label = stringResource(option.labelRes)
                         IconTile(
-                            emoji = option.emoji,
+                            icon = option.vector(),
                             size = 44,
                             selected = option == icon,
                             modifier = Modifier

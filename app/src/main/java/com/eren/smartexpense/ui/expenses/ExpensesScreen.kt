@@ -20,7 +20,7 @@
  * Kullandığı dosyalar:
  *   - ExpensesLogic.kt -> groupByDay, filterExpenses, DayLabel
  *   - ui/components/AmountText.kt     -> tutar (göz ikonuyla gizlenir)
- *   - ui/components/CategoryVisuals.kt -> CategoryIcon, emoji()
+ *   - ui/components/CategoryVisuals.kt -> CategoryIcon, icon()
  *   - ui/states/StateViews.kt         -> EmptyStateView (hiç harcama yokken)
  *   - ui/components/FabSpacing.kt     -> FabContentBottomPadding (listenin altı FAB'ın altında kalmasın)
  *   - ui/theme/Theme.kt               -> extraColors.text2 (ikinci, soluk yazı rengi)
@@ -35,6 +35,9 @@
  */
 package com.eren.smartexpense.ui.expenses
 
+import com.eren.smartexpense.ui.components.categoryInk
+import androidx.compose.foundation.layout.size
+import com.eren.smartexpense.ui.components.AppIcons
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -100,7 +103,7 @@ import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.ui.components.AmountText
 import com.eren.smartexpense.ui.components.CategoryIcon
 import com.eren.smartexpense.ui.components.FabContentBottomPadding
-import com.eren.smartexpense.ui.components.emoji
+import com.eren.smartexpense.ui.components.icon
 import com.eren.smartexpense.ui.states.EmptyStateView
 import com.eren.smartexpense.ui.theme.extraColors
 import com.eren.smartexpense.ui.util.appLocale
@@ -163,7 +166,7 @@ fun ExpensesScreen(
                 viewSwitch()
             }
         EmptyStateView(
-            emoji = "🧾",
+            icon = AppIcons.Receipt,
             title = stringResource(R.string.expenses_placeholder_empty_title),
             message = stringResource(R.string.expenses_placeholder_empty_message),
             // Butonlar Ana sayfanın boş durumuyla aynı yazıları kullanır ("📷 İlk fişini tara" / "✍️ Elle ekle"):
@@ -351,7 +354,7 @@ private fun ExpensesHeader(
     }
 }
 
-// Yatay kaydırılan çipler. selected null = "Tümü". Çipin içinde emoji + ad: renk tek başına bilgi taşımaz.
+// Yatay kaydırılan çipler. selected null = "Tümü". Çipin içinde ikon + ad: renk tek başına bilgi taşımaz.
 @Composable
 private fun CategoryChips(selected: Category?, onSelect: (Category?) -> Unit) {
     LazyRow(
@@ -370,7 +373,10 @@ private fun CategoryChips(selected: Category?, onSelect: (Category?) -> Unit) {
             FilterChip(
                 selected = selected == category,
                 onClick = { onSelect(category) },
-                label = { Text(category.emoji() + " " + stringResource(category.labelRes)) },
+                label = { Text(stringResource(category.labelRes)) },
+                leadingIcon = {
+                    Icon(category.icon(), contentDescription = null, tint = categoryInk(category), modifier = Modifier.size(18.dp))
+                },
             )
         }
     }
@@ -433,12 +439,12 @@ private fun ExpenseRow(expense: Expense, highlighted: Boolean, onEdit: () -> Uni
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(expense.storeName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                 if (expense.subscriptionId != null) {
-                    // Aboneliğin kendiliğinden eklediği harcama: mağaza adının yanında küçük 🔁.
+                    // Aboneliğin kendiliğinden eklediği harcama: mağaza adının yanında küçük tekrar ikonu.
                     val subscriptionDescription = stringResource(R.string.subs_marker_description)
-                    Text(
-                        text = "🔁",
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(start = 6.dp).semantics { contentDescription = subscriptionDescription },
+                    Icon(
+                        AppIcons.Repeat,
+                        contentDescription = subscriptionDescription,
+                        modifier = Modifier.padding(start = 6.dp).size(14.dp),
                     )
                 }
             }

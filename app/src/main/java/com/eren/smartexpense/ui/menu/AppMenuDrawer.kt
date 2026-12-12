@@ -19,6 +19,9 @@
  */
 package com.eren.smartexpense.ui.menu
 
+import androidx.compose.material3.Icon
+import com.eren.smartexpense.ui.components.AppIcons
+import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.activity.compose.BackHandler
@@ -55,14 +58,14 @@ import androidx.compose.ui.unit.dp
 import com.eren.smartexpense.BuildConfig
 import com.eren.smartexpense.R
 
-// Menünün satırları, yukarıdan aşağı sırasıyla. emoji: uygulamanın her yerindeki gibi simge yerine emoji.
-enum class AppMenuItem(val emoji: String, @param:StringRes val labelRes: Int) {
-    DEBTS("💳", R.string.menu_debts),
-    INCOME("💰", R.string.menu_income),
-    SETTINGS("⚙️", R.string.menu_settings),
-    NOTIFICATIONS("🔔", R.string.menu_notifications),
-    ABOUT("ℹ️", R.string.menu_about),
-    ONBOARDING("📖", R.string.menu_onboarding),
+// Menünün satırları, yukarıdan aşağı sırasıyla. icon: AppIcons.kt'deki ikon.
+enum class AppMenuItem(val icon: ImageVector, @param:StringRes val labelRes: Int) {
+    DEBTS(AppIcons.Card, R.string.menu_debts),
+    INCOME(AppIcons.Wallet, R.string.menu_income),
+    SETTINGS(AppIcons.Sliders, R.string.menu_settings),
+    NOTIFICATIONS(AppIcons.Bell, R.string.menu_notifications),
+    ABOUT(AppIcons.Info, R.string.menu_about),
+    ONBOARDING(AppIcons.Book, R.string.menu_onboarding),
 }
 
 const val APP_MENU_TAG = "app_menu"
@@ -93,7 +96,7 @@ fun AppMenuDrawer(
                         AppMenuItem.entries.forEach { item ->
                             NavigationDrawerItem(
                                 label = { Text(stringResource(item.labelRes)) },
-                                icon = { Text(item.emoji) },
+                                icon = { Icon(item.icon, contentDescription = null) },
                                 selected = false,
                                 onClick = { onSelect(item) },
                                 modifier = Modifier.padding(horizontal = 12.dp),
