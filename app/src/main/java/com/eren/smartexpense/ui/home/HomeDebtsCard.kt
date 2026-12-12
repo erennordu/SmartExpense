@@ -90,7 +90,7 @@ fun HomeDebtsCard(
         ) {
             if (active.isEmpty()) {
                 // Boşken tek satır: dokununca Borçlarım sayfası (orada ekleme var).
-                TextButton(onClick = onOpenDebts, modifier = Modifier.staggerLine(0, 1).testTag("home_debts_add")) {
+                TextButton(onClick = onOpenDebts, modifier = Modifier.testTag("home_debts_add")) {
                     Text(stringResource(R.string.home_debts_add))
                 }
             } else {
@@ -102,19 +102,17 @@ fun HomeDebtsCard(
                     val monthly = monthlyDebtInKurus(active)
                     val showSummary = remaining > 0L || monthly > 0L
                     val upcoming = upcomingPayments(active, today).firstOrNull()
-                    val lineCount = (if (showSummary) 1 else 0) + (if (upcoming != null) 1 else 0)
                     // Sadece kart ekstresi varsa toplanacak bir şey yok; "₺0 · ₺0" yazmayalım.
                     if (showSummary) {
                         Text(
                             text = stringResource(R.string.home_debts_summary, maskedAmount(remaining), maskedAmount(monthly)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.extraColors.text2,
-                            modifier = Modifier.staggerLine(0, lineCount),
                         )
                     }
                     // firstOrNull: en yakın tek ödeme (liste zaten tarihe göre sıralı gelir).
                     upcoming?.let {
-                        DebtUpcomingRow(it, Modifier.staggerLine(if (showSummary) 1 else 0, lineCount))
+                        DebtUpcomingRow(it)
                     }
                 }
             }

@@ -78,12 +78,12 @@ fun HomeBudgetCard(
         toggle = toggle,
     ) {
         if (progress == null) {
-            TextButton(onClick = { showBudgetDialog = true }, modifier = Modifier.staggerLine(0, 1)) {
+            TextButton(onClick = { showBudgetDialog = true }) {
                 Text(stringResource(R.string.home_budget_set))
             }
         } else {
             // Çubuk tek parça olarak kayıp solar: yüzde + çubuk + yazı birlikte.
-            BudgetBar(progress = progress, modifier = Modifier.staggerLine(0, 1))
+            BudgetBar(progress = progress)
         }
     }
 

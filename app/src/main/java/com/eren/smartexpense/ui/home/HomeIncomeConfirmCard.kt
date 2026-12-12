@@ -208,5 +208,5 @@ fun HomeIncomeConfirmSection(
     }
 }
 
-// Yumuşak, zıplamasız: 200 ms, yavaşlayarak durur (HomeCardParts'taki satır animasyonuyla aynı süre).
+// Yumuşak, zıplamasız: 200 ms, yavaşlayarak durur.
 private fun <T> homeConfirmTween() = tween<T>(durationMillis = HOME_ROW_ANIMATION_MS, easing = FastOutSlowInEasing)

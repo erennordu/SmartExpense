@@ -81,18 +81,16 @@ fun HomeSubscriptionsCard(
     ) {
         if (active.isEmpty()) {
             // Boşken tek satır: dokununca ekleme penceresi açılır.
-            TextButton(onClick = onAdd, modifier = Modifier.staggerLine(0, 1).testTag("home_subscriptions_add")) {
+            TextButton(onClick = onAdd, modifier = Modifier.testTag("home_subscriptions_add")) {
                 Text(stringResource(R.string.home_subs_add))
             }
         } else {
             val upcoming = upcomingPayments(subscriptions, today).firstOrNull()
-            val lineCount = if (upcoming != null) 2 else 1
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    modifier = Modifier.staggerLine(0, lineCount),
                     text = stringResource(
                         R.string.home_subs_summary,
                         maskedAmount(active.sumOf { it.amountInKurus }),
@@ -102,7 +100,7 @@ fun HomeSubscriptionsCard(
                     color = MaterialTheme.extraColors.text2,
                 )
                 // firstOrNull: en yakın tek ödeme (liste zaten tarihe göre sıralı gelir).
-                upcoming?.let { NextPaymentRow(it, Modifier.staggerLine(1, lineCount)) }
+                upcoming?.let { NextPaymentRow(it) }
             }
         }
     }

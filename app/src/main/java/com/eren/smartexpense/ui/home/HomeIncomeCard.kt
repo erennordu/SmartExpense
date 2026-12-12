@@ -73,12 +73,10 @@ fun HomeIncomeCard(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (uiState.hasAnyIncome) {
-                // Kademeli animasyon için satır sayısı: Kalan, "+gelir · −gider" ve (varsa) ay sonu tahmini.
                 val showEstimate = shouldShowEndOfMonth(uiState.leftInKurus, uiState.endOfMonthEstimateInKurus)
-                val lineCount = if (showEstimate) 3 else 2
                 // Büyük sayı: Kalan. Eksiyse kırmızı (bu uygulamada "up" = kırmızı).
                 val leftColor = if (uiState.leftInKurus < 0) MaterialTheme.extraColors.up else Color.Unspecified
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.staggerLine(0, lineCount)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = stringResource(R.string.home_income_left),
                         style = MaterialTheme.typography.bodySmall,
@@ -106,19 +104,19 @@ fun HomeIncomeCard(
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.extraColors.text2,
-                    modifier = Modifier.staggerLine(1, lineCount).testTag("home_income_line").spokenAs(hiddenAmountDescription(plainLine)),
+                    modifier = Modifier.testTag("home_income_line").spokenAs(hiddenAmountDescription(plainLine)),
                 )
                 if (showEstimate) {
                     Text(
                         text = stringResource(R.string.home_income_estimate, maskedAmount(uiState.endOfMonthEstimateInKurus)),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (uiState.endOfMonthEstimateInKurus < 0) MaterialTheme.extraColors.up else MaterialTheme.extraColors.text2,
-                        modifier = Modifier.staggerLine(2, lineCount).testTag("home_income_estimate"),
+                        modifier = Modifier.testTag("home_income_estimate"),
                     )
                 }
             } else {
                 // Gelir yok: sadece Giden ve "Gelir ekle".
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.staggerLine(0, 2)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = stringResource(R.string.home_income_out),
                         style = MaterialTheme.typography.bodySmall,
@@ -132,7 +130,7 @@ fun HomeIncomeCard(
                         modifier = Modifier.testTag("home_income_out"),
                     )
                 }
-                TextButton(onClick = onOpenIncome, modifier = Modifier.staggerLine(1, 2).testTag("home_income_add")) {
+                TextButton(onClick = onOpenIncome, modifier = Modifier.testTag("home_income_add")) {
                     Text(stringResource(R.string.home_income_add))
                 }
             }
