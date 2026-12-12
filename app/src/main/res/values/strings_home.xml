@@ -52,15 +52,15 @@
     <string name="home_date_yesterday">Dün</string>
 
     <!-- Bekleyen fiş kartı: yazı ve düğme ayrı (📷 kodda değil metinde) -->
-    <string name="home_pending_receipt_text">📷 Okunmayı bekleyen 1 fiş</string>
+    <string name="home_pending_receipt_text">Okunmayı bekleyen 1 fiş</string>
     <string name="home_pending_receipt_action">Şimdi oku</string>
 
     <!-- Boş durum (bu ay hiç harcama yok) -->
     <string name="home_empty_title">Bu ay henüz harcama yok</string>
     <string name="home_empty_message">İlk fişini tara; tutarı, tarihi ve mağazayı senin için okuyalım.</string>
-    <string name="home_empty_scan">📷 İlk fişini tara</string>
-    <string name="home_empty_manual">✍️ Elle ekle</string>
-    <string name="home_empty_footer">🔒 Fiş fotoğrafı yalnızca okumak için gönderilir.</string>
+    <string name="home_empty_scan">İlk fişini tara</string>
+    <string name="home_empty_manual">Elle ekle</string>
+    <string name="home_empty_footer">Fiş fotoğrafı yalnızca okumak için gönderilir.</string>
     <string name="home_empty_how_it_works">Nasıl çalışır?</string>
     <!-- Ana sayfa satırları: küçük etiket + aç/kapa oku -->
     <string name="home_row_top_toggle_description">Para durumu kartlarını aç/kapat</string>

@@ -50,8 +50,8 @@
 
     <!-- Income – Expenses page: the switch on top and the "Expenses" side (ui/income/IncomeScreen.kt) -->
     <string name="income_expense_title">Income – Expenses</string>
-    <string name="income_tab_income">💰 Income</string>
-    <string name="income_tab_expense">🧾 Expenses</string>
+    <string name="income_tab_income">Income</string>
+    <string name="income_tab_expense">Expenses</string>
     <string name="expense_month_total_label">Total spent this month</string>
     <string name="expense_share_of_income">%1$s of income · %2$s left</string>
     <string name="expense_no_income_this_month">No income added this month yet</string>

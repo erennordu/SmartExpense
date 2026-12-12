@@ -58,8 +58,8 @@
 
     <!-- Gelir – Gider sayfası: üstteki seçim ve "Gider" tarafı (ui/income/IncomeScreen.kt) -->
     <string name="income_expense_title">Gelir – Gider</string>
-    <string name="income_tab_income">💰 Gelir</string>
-    <string name="income_tab_expense">🧾 Gider</string>
+    <string name="income_tab_income">Gelir</string>
+    <string name="income_tab_expense">Gider</string>
     <string name="expense_month_total_label">Bu ay toplam gider</string>
     <!-- %1$s: gelire oran (ör. %0,6), %2$s: kalan tutar (ör. ₺36.799,00) -->
     <string name="expense_share_of_income">Gelire oranı %1$s · Kalan %2$s</string>

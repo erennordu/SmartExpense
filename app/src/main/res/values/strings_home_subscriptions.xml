@@ -6,7 +6,7 @@
 <resources>
     <string name="home_subs_title">Abonelikler</string>
     <string name="home_subs_summary">Ayda %1$s · %2$d abonelik</string>
-    <string name="home_subs_add">🔁 Abonelik ekle +</string>
+    <string name="home_subs_add">Abonelik ekle +</string>
     <string name="home_subs_tag_today">Bugün</string>
     <string name="home_subs_tag_tomorrow">Yarın</string>
     <string name="home_subs_tag_days">%1$d gün sonra</string>

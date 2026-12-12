@@ -46,7 +46,7 @@
  *                                          cache/receipts/receipt.jpg için güvenli content:// adresi
  *   - activity-compose kütüphanesi      -> galeri (PickVisualMedia) ve kamera (TakePicture) sonuç alıcıları, BackHandler
  *   - navigation-compose kütüphanesi    -> NavHost, composable, rememberNavController, navArgument, currentBackStackEntryAsState
- *   - material-icons-core kütüphanesi   -> menüdeki "Elle gir" ikonu (Icons.Default.Edit)
+ *   - ui/components/AddReceiptSheet.kt   -> "Fotoğraf çek / Galeriden seç / Elle gir" menüsü
  *   - ui/components/AppIcons.kt          -> alt çubuk sekmelerinin ikonları
  *   - ui/menu/AppMenuDrawer.kt          -> ana sayfadaki ☰'nin açtığı, sağdan kayan menü (Ayarlar, Bildirimler, Hakkında, Tanıtım)
  *   - ui/settings/SettingsScreen.kt     -> Menü > Ayarlar sayfası (tema, vurgu rengi, dil, bütçe, dışa aktar, tümünü sil)

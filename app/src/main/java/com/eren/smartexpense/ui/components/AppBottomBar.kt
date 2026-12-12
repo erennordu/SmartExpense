@@ -230,7 +230,7 @@ private fun BottomBarItem(tab: BottomBarTab, selected: Boolean, onClick: () -> U
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null, // geri bildirimi hap veriyor; dikdörtgen dalga (ripple) istemiyoruz
             )
-            // TalkBack kısa yazı yerine tam adı okusun; içerideki Text/ikon'nin kendi anlamı silinir (aşağıda).
+            // TalkBack kısa yazı yerine tam adı okusun; içerideki Text/ikonun kendi anlamı silinir (aşağıda).
             .semantics { contentDescription = fullLabel },
     ) {
         Column(

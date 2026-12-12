@@ -32,7 +32,7 @@
     <string name="expenses_day_yesterday">Dün · %1$s</string>
 
     <!-- Satırın ikinci satırı: fişten okunduysa. %1$s = kategori adı -->
-    <string name="expenses_row_subtitle_receipt">%1$s · ✨ fişten</string>
+    <string name="expenses_row_subtitle_receipt">%1$s · fişten</string>
 
     <!-- ⋮ düğmesinin ekran okuyucu adı (%1$s = mağaza) ve menü seçenekleri -->
     <string name="expenses_row_menu_description">%1$s için seçenekler</string>

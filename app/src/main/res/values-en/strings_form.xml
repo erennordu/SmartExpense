@@ -17,7 +17,7 @@
     <string name="form_title_add">Add expense</string>
     <string name="form_title_edit">Edit expense</string>
 
-    <string name="form_banner_title">✨ AI read the receipt.</string>
+    <string name="form_banner_title">AI read the receipt.</string>
     <string name="form_banner_body">Check the yellow fields before saving.</string>
 
     <string name="form_amount_title">Amount</string>
@@ -25,9 +25,9 @@
     <string name="form_note_placeholder">Add a note if you like</string>
 
     <string name="form_confident">✓ Sure</string>
-    <string name="form_check">⚠ Check</string>
+    <string name="form_check">Check</string>
 
-    <string name="form_category_suggested">· ✨ suggested</string>
+    <string name="form_category_suggested">· suggested</string>
     <string name="form_category_more_description">Other categories</string>
     <string name="form_category_more">Other ▾</string>
 

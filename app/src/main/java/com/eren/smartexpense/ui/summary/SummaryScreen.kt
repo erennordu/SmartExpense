@@ -37,7 +37,7 @@
  *                                       hiddenAmountDescription + spokenAs: gizliyken özet paragrafını ekran okuyucu
  *                                       "Tutar gizli" diye okur
  *   - ui/theme/Type.kt               -> AmountTextStyle (tutarda eşit genişlikli rakamlar)
- *   - ui/components/CategoryVisuals.kt -> ikon() (başlıktaki çıplak ikon), categoryColor (dolu çubuk rengi)
+ *   - ui/components/CategoryVisuals.kt -> icon() (başlıktaki çıplak ikon), categoryColor (dolu çubuk rengi)
  *   - ui/theme/Theme.kt              -> MaterialTheme.extraColors.up / down (fark rengi)
  *   - ui/util/Formatters.kt          -> appLocale (ay adlarının dili)
  *   - res/values/strings_analysis.xml -> analysis_... (Türkçe ay ekleri dahil); strings.xml -> summary_..._description
@@ -524,7 +524,7 @@ private fun EmptyMonthMessage() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // clearAndSetSemantics { }: süs ikonsi ekran okuyucudan gizlenir (başlık zaten durumu söylüyor).
+        // clearAndSetSemantics { }: süs ikonu ekran okuyucudan gizlenir (başlık zaten durumu söylüyor).
         Icon(AppIcons.Chart, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))
         Text(
             text = stringResource(R.string.analysis_empty_title),

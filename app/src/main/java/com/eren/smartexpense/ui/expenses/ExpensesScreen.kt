@@ -169,9 +169,11 @@ fun ExpensesScreen(
             icon = AppIcons.Receipt,
             title = stringResource(R.string.expenses_placeholder_empty_title),
             message = stringResource(R.string.expenses_placeholder_empty_message),
-            // Butonlar Ana sayfanın boş durumuyla aynı yazıları kullanır ("📷 İlk fişini tara" / "✍️ Elle ekle"):
+            // Butonlar Ana sayfanın boş durumuyla aynı yazıları kullanır ("İlk fişini tara" / "Elle ekle"):
             // aynı iş iki ekranda iki farklı adla anılmasın.
             primaryLabel = stringResource(R.string.home_empty_scan),
+            primaryIcon = AppIcons.Camera,
+            secondaryIcon = AppIcons.Pencil,
             onPrimary = onScanReceipt,
             secondaryLabel = stringResource(R.string.home_empty_manual),
             onSecondary = onAddManually,

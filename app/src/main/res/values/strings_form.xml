@@ -26,7 +26,7 @@
     <string name="form_title_edit">Harcamayı düzenle</string>
 
     <!-- Yapay zekâ bannerı (✨ ve 🧾 kodda). İlk cümle kalın yazılır. -->
-    <string name="form_banner_title">✨ Yapay zekâ fişi okudu.</string>
+    <string name="form_banner_title">Yapay zekâ fişi okudu.</string>
     <string name="form_banner_body">Kaydetmeden önce sarı alanlara bak.</string>
 
     <!-- Alan kartları -->
@@ -38,10 +38,10 @@
 
     <!-- Güven seviyeleri: yüzde yerine iki seviye -->
     <string name="form_confident">✓ Emin</string>
-    <string name="form_check">⚠ Kontrol et</string>
+    <string name="form_check">Kontrol et</string>
 
     <!-- Kategori başlığının yanı ve "daha fazla" çipi -->
-    <string name="form_category_suggested">· ✨ önerilen</string>
+    <string name="form_category_suggested">· önerilen</string>
     <string name="form_category_more_description">Diğer kategoriler</string>
     <!-- Seçili çipteki süs işareti; dile göre çevrilmez. Başta boşluklu olan, ad ile arasında boşluk bırakır. -->
     <string name="form_check_mark" translatable="false"> ✓</string>

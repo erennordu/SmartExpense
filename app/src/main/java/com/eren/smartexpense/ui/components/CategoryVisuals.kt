@@ -5,7 +5,7 @@
  *   Bir kategorinin görünüşünü tek yerde toplar:
  *     Category.icon()         -> kategorinin ikonu (AppIcons.kt'den)
  *     categoryColor(category) -> kategorinin sabit rengi (Okabe–Ito paleti)
- *     CategoryIcon(...)       -> ikonyi, kategorinin rengine boyanmış yuvarlak köşeli bir kare içinde çizer
+ *     CategoryIcon(...)       -> ikonu, kategorinin rengine boyanmış yuvarlak köşeli bir kare içinde çizer
  *
  * Ne işe yarar:
  *   Ana sayfa, Harcamalar, Analiz ve form aynı kategoriyi hep aynı ikon ve renkle göstersin diye.

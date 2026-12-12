@@ -18,7 +18,7 @@
     <string name="expenses_filter_all">All</string>
     <string name="expenses_day_today">Today · %1$s</string>
     <string name="expenses_day_yesterday">Yesterday · %1$s</string>
-    <string name="expenses_row_subtitle_receipt">%1$s · ✨ from receipt</string>
+    <string name="expenses_row_subtitle_receipt">%1$s · from receipt</string>
     <string name="expenses_row_menu_description">Options for %1$s</string>
     <string name="expenses_menu_edit">Edit</string>
     <string name="expenses_menu_delete">Delete</string>

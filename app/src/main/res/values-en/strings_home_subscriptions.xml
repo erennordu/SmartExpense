@@ -6,7 +6,7 @@
 <resources>
     <string name="home_subs_title">Subscriptions</string>
     <string name="home_subs_summary">%1$s a month · %2$d subscriptions</string>
-    <string name="home_subs_add">🔁 Add subscription +</string>
+    <string name="home_subs_add">Add subscription +</string>
     <string name="home_subs_tag_today">Today</string>
     <string name="home_subs_tag_tomorrow">Tomorrow</string>
     <string name="home_subs_tag_days">In %1$d days</string>

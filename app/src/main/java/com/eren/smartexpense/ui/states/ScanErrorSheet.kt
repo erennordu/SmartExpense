@@ -25,6 +25,7 @@
  */
 package com.eren.smartexpense.ui.states
 
+import androidx.compose.material3.Icon
 import com.eren.smartexpense.ui.components.AppIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -114,8 +115,7 @@ fun ScanErrorSheet(
                     color = MaterialTheme.extraColors.warnContainer,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        // "⚠️" (sonunda emoji işareti var): renkli emoji üçgen; tasarımda üçgen renkli emoji, düz yazı rengi değil.
-                        Text(text = "⚠️", fontSize = 22.sp, modifier = Modifier.clearAndSetSemantics {})
+                        Icon(AppIcons.Warning, contentDescription = null, tint = MaterialTheme.extraColors.warn, modifier = Modifier.size(24.dp))
                     }
                 }
                 Spacer(Modifier.width(14.dp))
@@ -212,7 +212,7 @@ private fun tipsFor(reason: UnreadableReason?): List<Int> = when (reason) {
 @Composable
 private fun TipRow(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text = "💡", fontSize = 16.sp, modifier = Modifier.clearAndSetSemantics {})
+        Icon(AppIcons.Bulb, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Text(text = text, style = MaterialTheme.typography.bodyMedium)
     }

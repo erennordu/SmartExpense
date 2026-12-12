@@ -54,6 +54,7 @@
 package com.eren.smartexpense.ui.home
 
 // Compose'un hazır parçaları: yerleşim (Column, Row, Box), Material bileşenleri ve ölçüler.
+import androidx.compose.foundation.layout.size
 import com.eren.smartexpense.ui.components.AppIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.filled.Menu
@@ -210,6 +211,8 @@ fun HomeScreen(
                 title = stringResource(R.string.home_empty_title),
                 message = stringResource(R.string.home_empty_message),
                 primaryLabel = stringResource(R.string.home_empty_scan),
+                primaryIcon = AppIcons.Camera,
+                secondaryIcon = AppIcons.Pencil,
                 onPrimary = onScanReceipt,
                 secondaryLabel = stringResource(R.string.home_empty_manual),
                 onSecondary = onAddManually,
@@ -663,6 +666,7 @@ private fun PendingReceiptCard(onReadPendingReceipt: () -> Unit) {
             modifier = Modifier.padding(start = 14.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Icon(AppIcons.Camera, contentDescription = null, modifier = Modifier.padding(end = 10.dp).size(20.dp))
             Text(
                 text = stringResource(R.string.home_pending_receipt_text),
                 style = MaterialTheme.typography.bodyMedium,

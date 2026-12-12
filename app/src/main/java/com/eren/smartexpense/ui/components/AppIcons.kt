@@ -48,6 +48,22 @@ private fun duotone(name: String, stroke: String, fill: String = ""): ImageVecto
 
 // object: tek kopyası olan bir kutu; AppIcons.Home diye çağrılır. by lazy: ikon ilk kullanılana kadar kurulmaz.
 object AppIcons {
+    val Warning: ImageVector by lazy {
+        duotone("Warning", "M12 4 21 19.5H3zM12 10v4M12 17h.01", "M12 4 21 19.5H3z")
+    }
+
+    val Bulb: ImageVector by lazy {
+        duotone(
+            "Bulb",
+            "M9.5 15.5a6 6 0 1 1 5 0V17h-5zM10 20h4",
+            "M9.5 15.5a6 6 0 1 1 5 0V17h-5z",
+        )
+    }
+
+    val Document: ImageVector by lazy {
+        duotone("Document", "M6 3.5h8l4 4v13H6zM14 3.5v4h4M9 12h6M9 15.5h6", "M6 3.5h8l4 4v13H6z")
+    }
+
     val Home: ImageVector by lazy {
         duotone(
             "Home",

@@ -6,7 +6,7 @@
 <resources>
     <string name="home_debts_title">My debts</string>
     <string name="home_debts_summary">Debt left %1$s · %2$s a month</string>
-    <string name="home_debts_add">💳 Add debt +</string>
+    <string name="home_debts_add">Add debt +</string>
     <string name="home_debts_card_due">Statement due</string>
     <string name="home_debts_installment_progress">Installment %1$d/%2$d</string>
     <plurals name="home_debts_installments_left">

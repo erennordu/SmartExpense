@@ -37,14 +37,14 @@
     <string name="home_date_today">Today</string>
     <string name="home_date_yesterday">Yesterday</string>
 
-    <string name="home_pending_receipt_text">📷 1 receipt waiting to be read</string>
+    <string name="home_pending_receipt_text">1 receipt waiting to be read</string>
     <string name="home_pending_receipt_action">Read now</string>
 
     <string name="home_empty_title">No expenses this month yet</string>
     <string name="home_empty_message">Scan your first receipt; we will read the amount, date and store for you.</string>
-    <string name="home_empty_scan">📷 Scan your first receipt</string>
-    <string name="home_empty_manual">✍️ Add manually</string>
-    <string name="home_empty_footer">🔒 The receipt photo is sent only to be read.</string>
+    <string name="home_empty_scan">Scan your first receipt</string>
+    <string name="home_empty_manual">Add manually</string>
+    <string name="home_empty_footer">The receipt photo is sent only to be read.</string>
     <string name="home_empty_how_it_works">How does it work?</string>
     <!-- Home rows: small label + expand/collapse arrow -->
     <string name="home_row_top_toggle_description">Expand or collapse the money cards</string>

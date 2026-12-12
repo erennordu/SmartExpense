@@ -55,6 +55,7 @@
  */
 package com.eren.smartexpense.ui.ask
 
+import com.eren.smartexpense.ui.components.AppIcons
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.BorderStroke
@@ -695,7 +696,7 @@ private fun BasisRowButton(count: Int, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("📄", modifier = Modifier.clearAndSetSemantics {})
+            Icon(AppIcons.Document, contentDescription = null, modifier = Modifier.size(20.dp))
             Text(
                 text = stringResource(R.string.assistant_basis_title, count),
                 style = MaterialTheme.typography.bodyLarge,

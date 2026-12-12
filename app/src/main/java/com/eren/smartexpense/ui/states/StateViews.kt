@@ -28,8 +28,8 @@
  * Bu dosyayı kullananlar:
  *   - ui/expenses/ExpensesScreen.kt   -> EmptyStateView: hiç harcama yokken
  *   - ui/home/HomeScreen.kt           -> EmptyStateView: bu ay harcama yokken (metinleri ve "Nasıl çalışır?" bağlantısını kendisi verir)
- *   - ui/states/CameraIntroScreen.kt  -> EmojiLabel: "Galeriden seç" / "Elle gir" butonları
- *   - ui/states/ScanErrorSheet.kt     -> EmojiLabel: "Tekrar çek" / "Elle gir" / "Sonra oku" butonları
+ *   - ui/states/CameraIntroScreen.kt  -> IconLabel: "Galeriden seç" / "Elle gir" butonları
+ *   - ui/states/ScanErrorSheet.kt     -> IconLabel: "Tekrar çek" / "Elle gir" / "Sonra oku" butonları
  *   - androidTest/.../ui/states/StatesTest.kt -> buton callback'lerini sınar
  */
 package com.eren.smartexpense.ui.states
@@ -79,6 +79,8 @@ fun EmptyStateView(
     title: String,
     message: String,
     primaryLabel: String,
+    primaryIcon: ImageVector? = null,
+    secondaryIcon: ImageVector? = null,
     onPrimary: () -> Unit,
     secondaryLabel: String? = null,
     onSecondary: (() -> Unit)? = null,
@@ -135,7 +137,11 @@ fun EmptyStateView(
             modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(16.dp),
         ) {
-            Text(primaryLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (primaryIcon != null) {
+                IconLabel(primaryIcon, primaryLabel, MaterialTheme.typography.titleMedium)
+            } else {
+                Text(primaryLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
         }
         // İki değer de varsa: if içinde "!= null" kontrolünden sonra Kotlin onları null olmayan tip sayar.
         if (secondaryLabel != null && onSecondary != null) {
@@ -153,7 +159,11 @@ fun EmptyStateView(
                 ),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             ) {
-                Text(secondaryLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                if (secondaryIcon != null) {
+                    IconLabel(secondaryIcon, secondaryLabel, MaterialTheme.typography.titleMedium)
+                } else {
+                    Text(secondaryLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
             }
         }
         if (footer != null) {
