@@ -15,3 +15,15 @@
 local.properties
 # Kotlin derleyicisinin önbelleği (her bilgisayarda yeniden oluşur)
 .kotlin
+
+# Yerel çalışma dosyaları (GitHub'a gitmez)
+CLAUDE.md
+.claude/
+.superpowers/
+/design/
+/docs/superpowers/
+/docs/EDIT-GUIDE.md
+/web/
+*.zip
+/.idea/deploymentTargetSelector.xml
+/.idea/deviceManager.xml
