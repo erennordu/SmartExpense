@@ -133,17 +133,29 @@ Yapay zekânın okuduğu hiçbir şey sen onaylamadan kaydedilmez. İnternet yok
 
 ### 🎯 Bütçe: Kategori kategori sınır koy
 
+<img src="docs/screenshots/budget.png" width="230" align="right" alt="Bütçe">
+
 - Aylık toplam bütçenin yanında **her kategoriye ayrı sınır** koyarsın: "Markete ayda en fazla ₺3.000".
 - Sınır koyarken geçen ay o kategoriye ne kadar harcadığını görür, önerilen tutarlardan birini seçebilirsin.
 - Sınırın **%80'ine** gelince ve sınırı aşınca uygulama uyarır.
 
+<br clear="right">
+
 ### ✅ Bu ayın ödemeleri: Ne ödendi, ne kaldı?
+
+<img src="docs/screenshots/payments.png" width="230" align="right" alt="Bu ayın ödemeleri">
 
 - Kira, fatura, abonelik ve borçların **Bekleyenler**, **Yaklaşanlar** ve **Ödenenler** diye ayrılır; bu ay daha ne kadar ödeyeceğin en üstte yazar.
 - Bir ödemede **"Bana sor"** açıksa harcama kendiliğinden eklenmez. "Ödedim", "Henüz değil" ya da "Bu ay ödeme yok" dersin.
 - Elektrik, su gibi **tutarı her ay değişen** ödemelerde, öderken o ayın tutarını yazarsın.
 
+<br clear="right">
+
 ### 🔔 Bildirimler: Uygulamayı açmadan haberin olsun
+
+<img src="docs/screenshots/notifications.png" width="330" alt="Maaş, kira ve bütçe bildirimleri">
+
+Maaş ve ödeme sorularını bildirimdeki düğmelerle, uygulamayı açmadan cevaplarsın.
 
 | Bildirim | Ne zaman gelir? |
 |---|---|
