@@ -16,7 +16,7 @@
  *   verilerle denenebilir. Hesapları DebtMath ve upcomingPayments yapar, kart sadece çizer.
  *
  * Kullandığı dosyalar:
- *   - ui/home/HomeCardParts.kt -> HomeCardShell; ui/home/HomeRules.kt -> hasUrgentPayment
+ *   - ui/home/HomeCardParts.kt -> HomeCardShell, HomeAmountAndTag, HomeDueTagChip, shrinkToFit; ui/home/HomeRules.kt -> hasUrgentPayment
  *   - data/subscriptions/DebtMath.kt -> remainingDebtInKurus, monthlyDebtInKurus
  *   - data/subscriptions/UpcomingPayments.kt -> upcomingPayments: sıralı yaklaşan ödemeler
  *   - ui/components/AmountText.kt -> AmountText / maskedAmount / LocalAmountsHidden: tutar gizliyken "••••"
@@ -38,9 +38,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -154,11 +152,12 @@ private fun DebtUpcomingRow(payment: UpcomingPayment, modifier: Modifier = Modif
         subtitle?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.extraColors.text2)
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        HomeAmountAndTag {
             // Kart ekstresinin tutarı belli değil (0); tutar yazmayız.
             if (debt.kind != PaymentKind.CARD_STATEMENT) {
                 AmountText(
                     amountInKurus = debt.amountInKurus,
+                    autoSize = shrinkToFit(MaterialTheme.typography.bodyMedium),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                 )
@@ -183,12 +182,5 @@ private fun DebtDueTag(payment: UpcomingPayment) {
         2, 3 -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
         else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     }
-    Surface(shape = RoundedCornerShape(50), color = colors.first, modifier = Modifier.padding(top = 2.dp)) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.second,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-        )
-    }
+    HomeDueTagChip(text = text, container = colors.first, content = colors.second)
 }

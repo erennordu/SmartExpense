@@ -33,9 +33,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.model.PaymentKind
+import com.eren.smartexpense.data.model.Subscription
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
 import com.eren.smartexpense.ui.util.formatAmount
 import org.junit.Assert.assertTrue
@@ -70,13 +73,16 @@ class HomeGridTest {
     private fun show(
         uiState: HomeUiState,
         fontScale: Float? = null,
+        screenWidthDp: Int? = null,
         onOpenIncome: () -> Unit = {},
         onOpenDebts: () -> Unit = {},
         onToggleTopRow: () -> Unit = {},
     ) {
         rule.setContent {
             val base = LocalDensity.current
-            val density = if (fontScale != null) Density(base.density, fontScale) else base
+            // screenWidthDp: ekranı o genişlikte (dp) bir telefonmuş gibi çizer; piksel sayısı aynı, yoğunluk değişir.
+            val scale = screenWidthDp?.let { rule.activity.resources.displayMetrics.widthPixels / it.toFloat() } ?: base.density
+            val density = Density(scale, fontScale ?: base.fontScale)
             CompositionLocalProvider(LocalDensity provides density) {
                 SmartExpenseTheme {
                     HomeScreen(
@@ -128,6 +134,49 @@ class HomeGridTest {
         val first = rule.onNodeWithTag("home_income_card").getUnclippedBoundsInRoot()
         val second = rule.onNodeWithTag("home_budget_card").getUnclippedBoundsInRoot()
         assertTrue("second.top=${second.top} first.bottom=${first.bottom}", second.top > first.bottom)
+    }
+
+    // Dar telefon + biraz büyük yazı: kutulardaki hiçbir yazı kelimenin ortasından bölünmemeli ("Lef/t") ya da kırpılmamalı.
+    // Uzun kelimeler İngilizcede ("Subscriptions", "15 January"); en zorlu hali uygulama dili İngilizceyken görülür.
+    @Test
+    fun narrowScreen_cardTextsNeverBreakInsideWords() {
+        val phone = Subscription(
+            id = 1, name = "Telefon", amountInKurus = 1_466_667, category = Category.LOAN, dayOfMonth = 5,
+            kind = PaymentKind.INSTALLMENT_PURCHASE, totalInstallments = 3, remainingInstallments = 2,
+            lastChargedMonth = "2026-12",
+        )
+        val bill = Subscription(
+            id = 2, name = "Fatura", amountInKurus = 166_500, category = Category.BILLS, dayOfMonth = 5,
+            lastChargedMonth = "2026-12",
+        )
+        show(
+            state(total = 1_749_167).copy(debts = listOf(phone), subscriptions = listOf(bill)),
+            fontScale = 1.25f,
+            screenWidthDp = 360,
+        )
+        rule.waitForIdle()
+        val problems = mutableListOf<String>()
+        for (tag in listOf("home_income_card", "home_budget_card", "home_debts_card", "home_subscriptions_card")) {
+            val texts = rule.onAllNodes(
+                hasAnyAncestor(hasTestTag(tag)) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
+                useUnmergedTree = true,
+            ).fetchSemanticsNodes()
+            assertTrue(tag, texts.isNotEmpty())
+            for (node in texts) {
+                val layouts = mutableListOf<TextLayoutResult>()
+                node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+                val layout = layouts.single()
+                val text = layout.layoutInput.text.text
+                // Satır, boşlukta bitiyorsa bölünme düzgün; başka bir harfte bitiyorsa kelime ortadan bölünmüş.
+                val brokenWord = (0 until layout.lineCount - 1).any { !text[layout.getLineEnd(it) - 1].isWhitespace() }
+                val tooWide = (0 until layout.lineCount).any { layout.getLineRight(it) - layout.getLineLeft(it) > layout.size.width + 1 }
+                // Son satır metnin sonuna varmıyorsa yazının kuyruğu görünmüyor ("Subscriptio").
+                val last = layout.lineCount - 1
+                val cut = layout.isLineEllipsized(last) || layout.getLineEnd(last) < text.length
+                if (brokenWord || tooWide || cut) problems += "$tag: $text"
+            }
+        }
+        assertTrue("Bölünen ya da taşan yazılar: $problems", problems.isEmpty())
     }
 
     // --- aç / kapa ---

@@ -32,6 +32,7 @@
  */
 package com.eren.smartexpense.ui.components
 
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,6 +69,7 @@ fun maskedAmount(amountInKurus: Long): String =
  *   - stile AmountTextStyle eklenir: rakamlar eşit genişlikte, alt alta tutarlar hizalı
  *   - gizliyken ekran okuyucu noktaları değil "Tutar gizli" der
  * style: varsayılanı LocalTextStyle.current = çevredeki yazı stili (ör. bir Card'ın içindeki).
+ * autoSize: verilirse tutar hep tek satırda kalır; dar yere sığmıyorsa yazı küçülür (ana sayfa kutuları).
  * color: Color.Unspecified = "renk verme, stilden/çevreden gelsin".
  */
 @Composable
@@ -77,6 +79,7 @@ fun AmountText(
     style: TextStyle = LocalTextStyle.current,
     color: Color = Color.Unspecified,
     fontWeight: FontWeight? = null,
+    autoSize: TextAutoSize? = null,
 ) {
     val hidden = LocalAmountsHidden.current
     val hiddenDescription = stringResource(R.string.amount_hidden_description)
@@ -88,6 +91,8 @@ fun AmountText(
         style = style.merge(AmountTextStyle),
         color = color,
         fontWeight = fontWeight,
+        autoSize = autoSize,
+        maxLines = if (autoSize != null) 1 else Int.MAX_VALUE,
     )
 }
 

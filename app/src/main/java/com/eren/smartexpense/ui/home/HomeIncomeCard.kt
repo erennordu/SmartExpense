@@ -3,7 +3,7 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Ana sayfanın üst satırındaki "💰 Gelir – Gider" kutusu:
- *     büyük sayı Kalan (eksiyse kırmızı); altında tek küçük satır "+₺36.500 · −₺201" (Gelen yeşil);
+ *     büyük sayı Kalan (eksiyse kırmızı); altında küçük satır "+₺36.500  −₺201" (Gelen yeşil);
  *     "Ay sonu ~₺X" yalnız tahmin Kalan'dan farklıysa (shouldShowEndOfMonth).
  *   Hiç gelir girilmemişse Giden ve "Gelir ekle" bağlantısı. Kutuya dokununca Gelirlerim açılır.
  *   Kapalıyken yalnız "💰 Gelir – Gider" başlığı kalır (HomeCardShell).
@@ -27,8 +27,10 @@ package com.eren.smartexpense.ui.home
 import com.eren.smartexpense.ui.components.AppIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,11 +40,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.eren.smartexpense.R
 import com.eren.smartexpense.ui.components.AmountText
 import com.eren.smartexpense.ui.components.hiddenAmountDescription
@@ -83,31 +84,46 @@ fun HomeIncomeCard(
                         text = stringResource(R.string.home_income_left),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.extraColors.text2,
-                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(end = 6.dp),
                     )
                     AmountText(
                         amountInKurus = uiState.leftInKurus,
-                        style = MaterialTheme.typography.titleLarge,
+                        // Etiketten kalan yerin tamamı tutarın; sağa yaslı, sığmazsa küçülür.
+                        style = MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.End),
+                        autoSize = shrinkToFit(MaterialTheme.typography.titleLarge, min = 12.sp),
                         fontWeight = FontWeight.Bold,
                         color = leftColor,
-                        modifier = Modifier.testTag("home_income_left"),
+                        modifier = Modifier.weight(1f).testTag("home_income_left"),
                     )
                 }
-                // Küçük tek satır: "+₺36.500 · −₺201"; Gelen yeşil (bu kutuya özel tek yeşil).
-                val inText = maskedAmount(uiState.incomeInKurus)
-                val outText = maskedAmount(uiState.totalInKurus)
-                val green = MaterialTheme.extraColors.down
-                // Ekran okuyucu için düz cümle: gizliyken "Tutar gizli" der, noktaları okumaz.
-                val plainLine = "+$inText · −$outText"
-                Text(
-                    text = buildAnnotatedString {
-                        withStyle(SpanStyle(color = green)) { append("+" + inText) }
-                        append(" · −" + outText)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.extraColors.text2,
-                    modifier = Modifier.testTag("home_income_line").spokenAs(hiddenAmountDescription(plainLine)),
-                )
+                // Küçük satır: "+₺36.500  −₺201"; Gelen yeşil (bu kutuya özel tek yeşil).
+                // FlowRow: iki tutar yan yana sığmazsa ikincisi bütün olarak alt satıra iner (eksi işareti tutardan kopmaz).
+                val inText = "+" + maskedAmount(uiState.incomeInKurus)
+                val outText = "−" + maskedAmount(uiState.totalInKurus)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.testTag("home_income_line"),
+                ) {
+                    // spokenAs: tutar gizliyken ekran okuyucu noktaları değil "Tutar gizli" der.
+                    Text(
+                        text = inText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.extraColors.down,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.spokenAs(hiddenAmountDescription(inText)),
+                    )
+                    Text(
+                        text = outText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.extraColors.text2,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.spokenAs(hiddenAmountDescription(outText)),
+                    )
+                }
                 if (showEstimate) {
                     Text(
                         text = stringResource(R.string.home_income_estimate, maskedAmount(uiState.endOfMonthEstimateInKurus)),
@@ -123,13 +139,17 @@ fun HomeIncomeCard(
                         text = stringResource(R.string.home_income_out),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.extraColors.text2,
-                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(end = 6.dp),
                     )
                     AmountText(
                         amountInKurus = uiState.totalInKurus,
-                        style = MaterialTheme.typography.titleLarge,
+                        // Etiketten kalan yerin tamamı tutarın; sağa yaslı, sığmazsa küçülür.
+                        style = MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.End),
+                        autoSize = shrinkToFit(MaterialTheme.typography.titleLarge, min = 12.sp),
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.testTag("home_income_out"),
+                        modifier = Modifier.weight(1f).testTag("home_income_out"),
                     )
                 }
                 TextButton(onClick = onOpenIncome, modifier = Modifier.testTag("home_income_add")) {

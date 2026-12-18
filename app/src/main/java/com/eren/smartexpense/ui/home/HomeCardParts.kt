@@ -6,6 +6,9 @@
  *     HomeCardShell     -> kutunun iskeleti: çerçeve, "ikon + ad" başlığı, acilse sarı nokta •, sağ üst köşede
  *                          (varsa) satır aç/kapa oku ve açıkken görünen ayrıntılar.
  *     HomeRowToggle     -> sağ kutunun köşesindeki ▾/▴ oku (satırın iki kutusunu birden açar/kapatır).
+ *     shrinkToFit       -> "tek satırda kal, sığmazsan küçül" ayarı (başlık ve tutarlar için).
+ *     HomeAmountAndTag  -> "tutar + tarih etiketi" satırı; ikisi yan yana sığmazsa etiket alt satıra iner.
+ *     HomeDueTagChip    -> hap şeklindeki tarih etiketi ("15 Ocak").
  *
  * Animasyon ("Yaylanma", seçenek A):
  *   Kutunun yüksekliği bir yay (spring) gibi değişir: hedefini biraz geçip esneyerek yerine oturur. Bunu
@@ -23,10 +26,13 @@
  * Bu dosyayı kullanan:
  *   - HomeIncomeCard.kt, HomeBudgetCard.kt, HomeDebtsCard.kt, HomeSubscriptionsCard.kt (HomeCardShell)
  *   - HomeScreen.kt (HomeRowToggle)
+ *   - HomeDebtsCard.kt, HomeSubscriptionsCard.kt (HomeAmountAndTag, HomeDueTagChip)
+ *   - HomeIncomeCard.kt, HomeDebtsCard.kt, HomeSubscriptionsCard.kt (shrinkToFit)
  */
 package com.eren.smartexpense.ui.home
 
 import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.EaseInOut
@@ -48,12 +54,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -71,8 +79,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.eren.smartexpense.R
 import com.eren.smartexpense.ui.theme.extraColors
 
@@ -84,6 +96,36 @@ private const val ARROW_DAMPING = 0.5f
 private const val CONTENT_FADE_IN_MS = 220
 private const val CONTENT_FADE_OUT_MS = 150
 private const val ARROW_COLOR_MS = 350
+
+// Kutular ekranın yarısı kadar dar. Uzun bir yazı ("Subscriptions", "₺117.508,33") sığmayınca Text onu kelimenin
+// ortasından bölerdi ("Subscription/s"). TextAutoSize.StepBased: yazıyı max boyuttan başlayıp sığana kadar küçültür.
+// max: stilin kendi boyutu; yer varsa yazı aynen eskisi gibi görünür. min: okunabilir kalsın diye alt sınır.
+fun shrinkToFit(style: TextStyle, min: TextUnit = 10.sp): TextAutoSize =
+    TextAutoSize.StepBased(minFontSize = min, maxFontSize = style.fontSize, stepSize = 0.5.sp)
+
+// FlowRow: Row gibi yan yana dizer, ama sığmayan öğeyi sıkıştırmak yerine alt satıra indirir.
+@Composable
+fun HomeAmountAndTag(content: @Composable () -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) { content() }
+}
+
+// container / content: hapın zemin ve yazı rengi (yakınlığa göre kutu seçer). Yazı hep tek satır.
+@Composable
+fun HomeDueTagChip(text: String, container: Color, content: Color) {
+    Surface(shape = RoundedCornerShape(50), color = container, modifier = Modifier.padding(top = 2.dp)) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = content,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+}
 
 // tag: kutunun test etiketi ("home_budget_card"). icon + title: başlığın ikonu ve adı ("Bütçe"). urgent: sarı nokta çizilsin mi.
 // expanded: ayrıntılar görünsün mü. onClick: kutunun her yerine dokunma (açıkken de kapalıyken de kutunun sayfasını açar).
@@ -124,7 +166,7 @@ fun HomeCardShell(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     // Başlık oka doğru uzayıp onun altında kalmasın.
-                    modifier = Modifier.padding(end = if (toggle != null) 34.dp else 0.dp),
+                    modifier = Modifier.padding(end = if (toggle != null) 26.dp else 0.dp),
                 ) {
                     Icon(
                         imageVector = icon,
@@ -136,6 +178,11 @@ fun HomeCardShell(
                         text = title,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        autoSize = shrinkToFit(MaterialTheme.typography.titleSmall, min = 8.sp),
+                        // fill = false: yazı gerektiği kadar yer kaplar; sarı noktaya hep yer kalır.
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                     if (urgent) {
                         val description = stringResource(R.string.home_urgent_description)
