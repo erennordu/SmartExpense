@@ -2,4 +2,8 @@
 <resources>
     <!-- Karanlık modda açılış ekranı zemini (Color.kt DarkBackground ile aynı) -->
     <color name="splash_background">#121212</color>
+    <!-- Açılış logosu: koyu zeminde beyaz fiş, mavi grafik -->
+    <color name="splash_paper">#FFFFFF</color>
+    <color name="splash_rows">#C9D6F7</color>
+    <color name="splash_chart">#2457D6</color>
 </resources>

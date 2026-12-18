@@ -24,4 +24,8 @@
     <color name="white">#FFFFFFFF</color>
     <!-- Açılış ekranı zemini: Color.kt LightBackground ile aynı renk (karanlık: values-night/colors.xml) -->
     <color name="splash_background">#F6F7FA</color>
+    <!-- Açılış logosu (drawable/splash_logo.xml). Beyaz fiş açık zeminde görünmez; bu yüzden açık temada fiş mavi. -->
+    <color name="splash_paper">#2457D6</color>
+    <color name="splash_rows">#9DB2FF</color>
+    <color name="splash_chart">#FFFFFF</color>
 </resources>

@@ -129,7 +129,12 @@ import androidx.compose.animation.core.tween
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.animation.ValueAnimator
 import android.net.Uri
+import android.os.Build
+import android.os.Process
+import android.os.SystemClock
+import com.eren.smartexpense.ui.splash.isLogoStillPlaying
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.SystemBarStyle
@@ -365,7 +370,15 @@ class MainActivity : AppCompatActivity() {
         // setKeepOnScreenCondition: bu koşul true olduğu sürece açılış ekranı kapanmaz. settings null =
         // ayarlar (tema, tutar gizleme) henüz diskten okunmadı; okunana kadar logoda bekleyip yanlış
         // renkli bir ekran parlamasını önlüyoruz. (settings Eagerly başladığı için .value kendiliğinden dolar.)
-        splashScreen.setKeepOnScreenCondition { splashViewModel.settings.value == null }
+        // İkinci koşul: logonun hareketi yarıda kesilmesin (kural: ui/splash/SplashTiming.kt). Simgeye dokunarak
+        // açılmadıysa (ör. bildirimden) beklenmez. Process.getStartUptimeMillis: uygulama sürecinin başladığı an.
+        val playLogo = intent.hasCategory(Intent.CATEGORY_LAUNCHER) &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            ValueAnimator.areAnimatorsEnabled()
+        splashScreen.setKeepOnScreenCondition {
+            splashViewModel.settings.value == null ||
+                (playLogo && isLogoStillPlaying(Process.getStartUptimeMillis(), SystemClock.uptimeMillis()))
+        }
         super.onCreate(savedInstanceState) // Önce üst sınıfın (AppCompatActivity) kendi hazırlığı çalışsın.
         // Tutar ve tarih biçimi, Android'in gerçekten seçtiği metin diline uysun diye: format_locale metni
         // values (Türkçe) ya da values-en (İngilizce) dosyasından gelir. Dil değişince Activity yeniden
