@@ -114,6 +114,10 @@ private fun currencyFormat(locale: Locale): DecimalFormat =
 fun formatAmount(amountInKurus: Long, locale: Locale = appLocale()): String =
     currencyFormat(locale).format(amountInKurus / 100.0)
 
+// Kuruşu olmayan tutarı kısaltır: "₺1.500,00" -> "₺1.500"; kuruş varsa dokunmaz ("₺125,50"). Dar satırlar için (Bütçe sayfası).
+fun formatAmountShort(amountInKurus: Long, locale: Locale = appLocale()): String =
+    formatAmount(amountInKurus, locale).removeSuffix(",00").removeSuffix(".00")
+
 /** 2026-11-21 -> "21 Kasım" / "21 November" */
 fun formatDayMonth(date: LocalDate, locale: Locale = appLocale()): String =
     date.format(dayMonthFormatter(locale))

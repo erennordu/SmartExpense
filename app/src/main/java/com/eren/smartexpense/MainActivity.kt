@@ -110,6 +110,7 @@ import com.eren.smartexpense.ui.menu.AppMenuDrawer
 import com.eren.smartexpense.ui.about.LicensesScreen
 import com.eren.smartexpense.ui.about.AboutScreen
 import com.eren.smartexpense.ui.debts.DebtsRoute
+import com.eren.smartexpense.ui.budget.BudgetRoute
 import com.eren.smartexpense.ui.income.IncomeRoute
 import com.eren.smartexpense.notifications.scheduleDailyReminders
 import com.eren.smartexpense.data.settings.AppSettings
@@ -224,6 +225,7 @@ private object Routes {
     // ☰ menüden açılan sayfalar (sağdan kayarak gelir, geri tuşuyla kapanır)
     const val DEBTS = "debts"                                 // Borçlarım (menünün ilk satırı)
     const val INCOME = "income"                               // Gelirlerim (Borçlarım'ın altında)
+    const val BUDGET = "budget"                               // Bütçe (ana sayfadaki Bütçe kutusundan)
     const val SETTINGS = "settings"                           // Ayarlar
     const val NOTIFICATION_SETTINGS = "notification_settings" // Bildirim ayarları
     const val ABOUT = "about"                                 // Hakkında
@@ -685,6 +687,8 @@ class MainActivity : AppCompatActivity() {
                                     // Ana sayfadaki Borçlarım kartı ("Tümü ›" / "Borç ekle") -> Borçlarım sayfası.
                                     onOpenDebts = { navController.navigate(Routes.DEBTS) },
                                     onOpenIncome = { navController.navigate(Routes.INCOME) { launchSingleTop = true } },
+                                    // launchSingleTop: iki hızlı dokunuş sayfayı iki kez açmasın.
+                                    onOpenBudget = { navController.navigate(Routes.BUDGET) { launchSingleTop = true } },
                                 )
                             }
 
@@ -950,6 +954,13 @@ class MainActivity : AppCompatActivity() {
                                     },
                                     onOpenExpenses = { navController.navigateToTab(Routes.EXPENSES) },
                                 )
+                            }
+                            composable(
+                                Routes.BUDGET,
+                                enterTransition = { slideInHorizontally { it } },
+                                popExitTransition = { slideOutHorizontally { it } },
+                            ) {
+                                BudgetRoute(onBack = { navController.popIfOn(Routes.BUDGET) })
                             }
                             composable(
                                 Routes.ABOUT,

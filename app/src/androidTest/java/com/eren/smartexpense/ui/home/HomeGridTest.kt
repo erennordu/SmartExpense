@@ -39,6 +39,7 @@ import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.data.model.PaymentKind
 import com.eren.smartexpense.data.model.Subscription
+import com.eren.smartexpense.ui.budget.categoryLimits
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
 import com.eren.smartexpense.ui.util.formatAmount
 import org.junit.Assert.assertTrue
@@ -76,6 +77,7 @@ class HomeGridTest {
         screenWidthDp: Int? = null,
         onOpenIncome: () -> Unit = {},
         onOpenDebts: () -> Unit = {},
+        onOpenBudget: () -> Unit = {},
         onToggleTopRow: () -> Unit = {},
     ) {
         rule.setContent {
@@ -99,6 +101,7 @@ class HomeGridTest {
                         onSaveBudget = {},
                         onOpenIncome = onOpenIncome,
                         onOpenDebts = onOpenDebts,
+                        onOpenBudget = onOpenBudget,
                         onToggleTopRow = onToggleTopRow,
                     )
                 }
@@ -221,10 +224,19 @@ class HomeGridTest {
     }
 
     @Test
-    fun collapsedBudgetCard_click_opensBudgetDialog() {
-        show(state().copy(topRowExpanded = false))
+    fun collapsedBudgetCard_click_opensBudgetPage() {
+        var opened = false
+        show(state().copy(topRowExpanded = false), onOpenBudget = { opened = true })
         rule.onNodeWithTag("home_budget_card").performClick()
-        rule.onNodeWithText(rule.activity.getString(com.eren.smartexpense.R.string.home_budget_dialog_title)).assertIsDisplayed()
+        assertTrue(opened)
+    }
+
+    @Test
+    fun categoryLimitExceeded_showsWarningAndDot() {
+        val limit = categoryLimits(mapOf(Category.FOOD to 100_00L), mapOf(Category.FOOD to 120_00L)).single()
+        show(state().copy(limitWarning = limit))
+        rule.onNodeWithTag("home_limit_warning", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithTag("home_budget_card_urgent_dot", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test

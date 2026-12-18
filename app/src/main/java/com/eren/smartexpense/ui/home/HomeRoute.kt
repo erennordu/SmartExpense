@@ -57,6 +57,8 @@ fun HomeRoute(
     onOpenDebts: () -> Unit = {},
     // "Gelir – Gider" kutusu ve içindeki "Gelir ekle": Gelirlerim sayfasını açar.
     onOpenIncome: () -> Unit = {},
+    // Bütçe kutusu: Bütçe sayfasını (toplam + kategori sınırları) açar.
+    onOpenBudget: () -> Unit = {},
 ) {
     // viewModel(factory = ...): ViewModel yoksa Factory'nin tarifiyle kurar, varsa (yan çevirme) eskisini verir.
     val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
@@ -90,6 +92,7 @@ fun HomeRoute(
         onOpenSubscriptions = onOpenSubscriptions,
         onOpenDebts = onOpenDebts,
         onOpenIncome = onOpenIncome,
+        onOpenBudget = onOpenBudget,
         onToggleTopRow = homeViewModel::toggleTopRow,
         onToggleBottomRow = homeViewModel::toggleBottomRow,
         onConfirmIncome = { p, amount -> homeViewModel.confirmIncome(p.recurring.id, p.month, amount) },

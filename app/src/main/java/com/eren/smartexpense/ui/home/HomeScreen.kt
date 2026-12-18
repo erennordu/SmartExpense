@@ -9,7 +9,7 @@
  *     - "En çok değişenler": geçen aya göre en çok değişen en fazla 3 kategori (geçen ay harcama yoksa gizli)
  *     - "Son harcamalar": en yeni 3 harcama
  *     - bekleyen fiş varsa küçük bir kart
- *   Bütçe kutusuna dokunulunca bütçe penceresi (BudgetDialog) açılır; Gelir – Gider kutusu Gelirlerim'i açar.
+ *   Bütçe kutusuna dokunulunca Bütçe sayfası (ui/budget) açılır; Gelir – Gider kutusu Gelirlerim'i açar.
  *
  * Ne işe yarar:
  *   Kullanıcının uygulamayı açınca gördüğü ilk ekran: "Bu ay ne durumdayım?" sorusuna 3 saniyede cevap.
@@ -168,6 +168,8 @@ fun HomeScreen(
     onSaveSubscription: (Subscription) -> Unit = {},
     // Gelir – Gider kutusu: dokununca Gelirlerim sayfası.
     onOpenIncome: () -> Unit = {},
+    // Bütçe kutusu: dokununca Bütçe sayfası.
+    onOpenBudget: () -> Unit = {},
     // Satır başlıklarındaki ok düğmeleri: durumu tersine çevir (HomeViewModel -> ayarlar, atomik).
     onToggleTopRow: () -> Unit = {},
     onToggleBottomRow: () -> Unit = {},
@@ -252,6 +254,7 @@ fun HomeScreen(
                     HomeBudgetCard(
                         uiState = uiState,
                         onSaveBudget = onSaveBudget,
+                        onOpenBudget = onOpenBudget,
                         modifier = m,
                         expanded = uiState.topRowExpanded,
                         toggle = toggle,

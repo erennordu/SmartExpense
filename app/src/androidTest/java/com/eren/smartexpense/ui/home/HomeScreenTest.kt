@@ -222,17 +222,4 @@ class HomeScreenTest {
         // Tutarlari gizlemis biri bos bir ayda da gizlemeyi kaldirabilmeli: gizliyken dugmenin adi "goster".
         composeRule.onNodeWithContentDescription(text(R.string.home_show_amounts_description)).assertIsDisplayed()
     }
-
-    @Test
-    fun gizliyken_butce_penceresindeki_kutu_bos_acilir() {
-        // Gizli + bütçe var: pencere bütçeyi kutuya yazmamalı (gizli tutar sızmasın).
-        showHome(filledState(hidden = true), amountsHidden = true)
-        composeRule.onNodeWithText(text(R.string.home_budget_percent, 85)).performClick()
-        composeRule.onNodeWithText(text(R.string.home_budget_dialog_title)).assertIsDisplayed()
-        composeRule.onNode(hasSetTextAction()).assert(
-            SemanticsMatcher("alan bos") { it.config.getOrNull(SemanticsProperties.EditableText)?.text == "" },
-        )
-        // Bütçe var olduğu için "Bütçeyi kaldır" da görünür.
-        composeRule.onNodeWithText(text(R.string.home_budget_dialog_remove)).assertIsDisplayed()
-    }
 }

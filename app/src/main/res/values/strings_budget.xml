@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bütçe sayfası (ui/budget) ve ana sayfadaki kategori uyarısı. -->
+<resources>
+    <string name="budget_title">Bütçe</string>
+    <string name="budget_total_label">Bu ayın toplam bütçesi</string>
+    <string name="budget_edit_total">Toplam bütçeyi değiştir</string>
+    <string name="budget_section_limits">Kategori sınırları</string>
+    <string name="budget_section_unlimited">Sınırı olmayanlar</string>
+    <string name="budget_section_start">Kategorilere sınır koy</string>
+    <string name="budget_limits_exceed">Kategori sınırlarının toplamı (%1$s) aylık bütçenden fazla</string>
+    <string name="budget_near_limit">Sınıra yaklaştın · %1$s kaldı</string>
+    <string name="budget_spent_this_month">Bu ay %1$s</string>
+    <string name="budget_nothing_spent">Bu ay harcama yok</string>
+    <string name="budget_add_limit">Sınır koy +</string>
+    <string name="budget_limit_title">%1$s sınırı</string>
+    <string name="budget_limit_every_month">Her ay için geçerli</string>
+    <string name="budget_limit_label">Aylık sınır (₺)</string>
+    <string name="budget_limit_last_month">Geçen ay %1$s harcadın. Öneriler:</string>
+    <string name="budget_limit_remove">Sınırı kaldır</string>
+    <string name="home_limit_over">%1$s sınırı aşıldı</string>
+    <string name="home_limit_near">%1$s sınırına yaklaştın</string>
+</resources>

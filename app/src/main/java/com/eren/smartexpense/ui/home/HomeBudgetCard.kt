@@ -3,7 +3,8 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Ana sayfanın üst satırındaki "🎯 Bütçe" kutusu: büyük "%20", altında doluluk çubuğu, en altta
- *   "₺799 kaldı" / "₺X aştın"; bütçe yoksa "Bütçe belirle". Dokununca bütçe penceresi (BudgetDialog) açılır.
+ *   "₺799 kaldı" / "₺X aştın"; bütçe yoksa "Bütçe belirle" (BudgetDialog). Bir kategori sınıra yaklaştıysa
+ *   ya da aştıysa tek satır uyarı. Kutuya dokununca Bütçe sayfası (ui/budget/BudgetScreen.kt) açılır.
  *   Bütçe aşılmışsa başlığın yanında sarı nokta • çıkar (isBudgetUrgent). Kapalıyken yalnız başlık kalır.
  *
  * Ne işe yarar:
@@ -12,6 +13,7 @@
  * Kullandığı dosyalar:
  *   - ui/home/HomeCardParts.kt -> HomeCardShell (iskelet, aç/kapa, sarı nokta)
  *   - ui/home/HomeRules.kt -> isBudgetUrgent
+ *   - ui/budget/BudgetUiState.kt -> CategoryLimit, LimitStatus (kategori uyarısı)
  *   - ui/home/HomeUiState.kt -> budgetProgress, BudgetProgress
  *   - ui/home/HomeScreen.kt  -> BudgetDialog (Ayarlar sayfası da kullanır)
  *   - ui/components/AmountText.kt -> maskedAmount, hiddenAmountDescription, spokenAs
@@ -28,12 +30,15 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,6 +49,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
@@ -51,16 +57,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.eren.smartexpense.R
+import com.eren.smartexpense.ui.budget.CategoryLimit
+import com.eren.smartexpense.ui.budget.LimitStatus
 import com.eren.smartexpense.ui.components.hiddenAmountDescription
+import com.eren.smartexpense.ui.components.icon
 import com.eren.smartexpense.ui.components.maskedAmount
 import com.eren.smartexpense.ui.components.spokenAs
 import com.eren.smartexpense.ui.theme.extraColors
-import com.eren.smartexpense.ui.util.formatAmountForInput
 
 @Composable
 fun HomeBudgetCard(
     uiState: HomeUiState,
     onSaveBudget: (Long?) -> Unit,
+    onOpenBudget: () -> Unit,
     modifier: Modifier = Modifier,
     expanded: Boolean = true,
     toggle: (@Composable () -> Unit)? = null,
@@ -73,9 +82,10 @@ fun HomeBudgetCard(
         tag = "home_budget_card",
         icon = AppIcons.Target,
         title = stringResource(R.string.home_budget_title),
-        urgent = isBudgetUrgent(uiState.totalInKurus, uiState.budgetInKurus),
+        // Toplam bütçe ya da bir kategori sınırı aşıldıysa sarı nokta (kutu kapalıyken de görünür).
+        urgent = isBudgetUrgent(uiState.totalInKurus, uiState.budgetInKurus) || uiState.limitWarning?.status == LimitStatus.OVER,
         expanded = expanded,
-        onClick = { showBudgetDialog = true },
+        onClick = onOpenBudget,
         modifier = modifier,
         toggle = toggle,
     ) {
@@ -87,16 +97,13 @@ fun HomeBudgetCard(
             // Çubuk tek parça olarak kayıp solar: yüzde + çubuk + yazı birlikte.
             BudgetBar(progress = progress)
         }
+        uiState.limitWarning?.let { LimitWarningLine(it) }
     }
 
+    // Bütçe yokken "Bütçe belirle": sayfaya gitmeden tutarı hemen yazdırır. Bütçe varken değişiklik Bütçe sayfasında yapılır.
     if (showBudgetDialog) {
         BudgetDialog(
-            // Tutarlar gizliyken kutuyu mevcut bütçeyle doldurmuyoruz: gizli tutar pencerede okunmasın.
-            initialText = if (progress != null && uiState.budgetInKurus != null && !uiState.amountsHidden) {
-                formatAmountForInput(uiState.budgetInKurus)
-            } else {
-                ""
-            },
+            initialText = "",
             hasBudget = progress != null,
             onSave = { kurus ->
                 onSaveBudget(kurus)
@@ -105,6 +112,22 @@ fun HomeBudgetCard(
             onDismiss = { showBudgetDialog = false },
             // Gizli tutar kuralı gelir için de geçerli: tutarlar gizliyse gelir ipucu gösterilmez.
             monthlyIncomeInKurus = if (uiState.amountsHidden) null else uiState.monthlyIncomeInKurus,
+        )
+    }
+}
+
+// "Ulaşım sınırı aşıldı" (kırmızı) / "Yeme-İçme sınırına yaklaştın" (sarı). Kural: ui/budget/BudgetUiState.kt -> limitToWarn.
+@Composable
+private fun LimitWarningLine(limit: CategoryLimit) {
+    val over = limit.status == LimitStatus.OVER
+    val color = if (over) MaterialTheme.extraColors.up else MaterialTheme.extraColors.warn
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("home_limit_warning")) {
+        Icon(limit.category.icon(), contentDescription = null, tint = color, modifier = Modifier.padding(end = 4.dp).size(15.dp))
+        Text(
+            text = stringResource(if (over) R.string.home_limit_over else R.string.home_limit_near, stringResource(limit.category.labelRes)),
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            color = color,
         )
     }
 }

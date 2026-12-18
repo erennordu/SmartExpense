@@ -47,6 +47,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.eren.smartexpense.data.model.Category
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -71,6 +72,7 @@ data class AppSettings(
     val onboardingSeen: Boolean = false,             // ilk açılış tanıtımı görüldü mü
     val homeTopRowExpanded: Boolean = true,          // ana sayfa üst satır (Gelir–Gider + Bütçe) açık mı
     val homeBottomRowExpanded: Boolean = true,       // ana sayfa alt satır (Borçlarım + Abonelikler) açık mı
+    val categoryLimits: Map<Category, Long> = emptyMap(), // kategori sınırları (kuruş); haritada yoksa sınır yok
 )
 
 // preferencesDataStore(name = "settings"): telefonda "settings.preferences_pb" adlı dosyayı kullanan bir
@@ -101,6 +103,9 @@ class SettingsRepository(context: Context) {
         val ONBOARDING_SEEN = booleanPreferencesKey("onboarding_seen")
         val HOME_TOP_ROW_EXPANDED = booleanPreferencesKey("home_top_row_expanded")
         val HOME_BOTTOM_ROW_EXPANDED = booleanPreferencesKey("home_bottom_row_expanded")
+
+        // Her kategorinin kendi anahtarı var: "category_limit_FOOD". Kategori adı değişirse eski sınır okunamaz.
+        fun categoryLimit(category: Category) = longPreferencesKey("category_limit_" + category.name)
     }
 
     // dataStore.data: dosyadaki bütün değerlerin canlı akışı. Bir değer değişince yeni Preferences gelir.
@@ -127,6 +132,10 @@ class SettingsRepository(context: Context) {
                 onboardingSeen = prefs[Keys.ONBOARDING_SEEN] ?: false,
                 homeTopRowExpanded = prefs[Keys.HOME_TOP_ROW_EXPANDED] ?: true,
                 homeBottomRowExpanded = prefs[Keys.HOME_BOTTOM_ROW_EXPANDED] ?: true,
+                // Bütün kategorilere bakılır; kaydı olmayan (null) haritaya girmez.
+                categoryLimits = Category.entries
+                    .mapNotNull { category -> prefs[Keys.categoryLimit(category)]?.let { category to it } }
+                    .toMap(),
             )
         }
 
@@ -136,6 +145,12 @@ class SettingsRepository(context: Context) {
         dataStore.edit { prefs ->
             if (kurus == null) prefs.remove(Keys.MONTHLY_BUDGET) else prefs[Keys.MONTHLY_BUDGET] = kurus
         }
+    }
+
+    // Bir kategorinin aylık sınırı; null = sınırı kaldır. Sınır her ay aynı kalır.
+    suspend fun setCategoryLimit(category: Category, kurus: Long?) {
+        val key = Keys.categoryLimit(category)
+        dataStore.edit { prefs -> if (kurus == null) prefs.remove(key) else prefs[key] = kurus }
     }
 
     suspend fun setAmountsHidden(hidden: Boolean) {
