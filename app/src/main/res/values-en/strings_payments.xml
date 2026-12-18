@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Kira ödendi mi?" kartı, bildirimi ve "Bu ayın ödemeleri" sayfası (ui/payments, ui/home/HomePaymentsCard.kt). -->
+<resources>
+    <string name="payments_title">This month\'s payments</string>
+    <string name="payments_see_all">This month\'s payments ›</string>
+    <string name="payments_empty">No payments this month. Rent, bills and subscriptions you add will show up here.</string>
+    <string name="payments_left_label">Left to pay this month</string>
+    <string name="payments_progress">%1$d of %2$d payments done</string>
+    <string name="payments_section_waiting">Waiting</string>
+    <string name="payments_section_coming">Coming up</string>
+    <string name="payments_section_done">Paid</string>
+    <plurals name="payments_waiting">
+        <item quantity="one">%1$d payment waiting</item>
+        <item quantity="other">%1$d payments waiting</item>
+    </plurals>
+    <plurals name="payment_days_late">
+        <item quantity="one">%1$d day late</item>
+        <item quantity="other">%1$d days late</item>
+    </plurals>
+    <string name="payment_question">%1$s: paid?</string>
+    <string name="payment_due_today">Today</string>
+    <string name="payment_last_amount">last %1$s</string>
+    <string name="payment_last_amount_label">Last amount</string>
+    <string name="payment_paid">Paid</string>
+    <string name="payment_enter_amount">Enter amount</string>
+    <string name="payment_other_amount">Other amount</string>
+    <string name="payment_not_yet">Not yet</string>
+    <string name="payment_remind_tomorrow">Remind me tomorrow</string>
+    <string name="payment_skip">No payment this month</string>
+    <string name="payment_amount_label">Amount you paid (₺)</string>
+    <string name="payment_cancel">Cancel</string>
+    <string name="payment_undo">Undo</string>
+    <string name="payment_added_message">%1$s added to your expenses</string>
+    <string name="payment_marked_message">%1$s marked as paid</string>
+    <string name="payment_skipped_message">%1$s skipped this month</string>
+    <string name="payment_done_confirmed">confirmed by you</string>
+    <string name="payment_done_auto">added automatically</string>
+    <string name="payment_done_skipped">No payment this month</string>
+    <string name="payment_ask_title">Ask me</string>
+    <string name="payment_ask_subtitle">Asks “paid?” on the due date instead of adding it by itself</string>
+    <string name="payment_varies_title">Amount changes every month</string>
+    <string name="payment_varies_subtitle">Like electricity or water; you enter the amount when you pay</string>
+    <string name="reminder_ask_soon_text">Due %1$s · %2$s</string>
+    <string name="reminder_ask_soon_text_hidden">Due %1$s</string>
+</resources>

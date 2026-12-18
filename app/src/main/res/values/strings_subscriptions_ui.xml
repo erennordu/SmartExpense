@@ -10,7 +10,7 @@
     <string name="subs_row_day">Her ayın %1$d. günü</string>
     <string name="subs_add_button">+ Abonelik ekle</string>
     <string name="subs_empty_title">Henüz abonelik yok</string>
-    <string name="subs_empty_message">Dizi, müzik, spor salonu gibi her ay tekrar eden ödemelerini ekle; ödeme günü gelince harcamalara kendisi eklensin.</string>
+    <string name="subs_empty_message">Kira, fatura, dizi, müzik gibi her ay tekrar eden ödemelerini ekle; günü gelince harcamalara kendisi eklensin ya da “ödendi mi?” diye sana sorulsun.</string>
     <string name="subs_marker_description">Abonelik</string>
 
     <string name="subs_dialog_title_add">Abonelik ekle</string>

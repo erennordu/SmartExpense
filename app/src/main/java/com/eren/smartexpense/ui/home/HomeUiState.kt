@@ -42,6 +42,8 @@ import com.eren.smartexpense.data.model.RecurringIncome
 import com.eren.smartexpense.data.model.PaymentKind
 import com.eren.smartexpense.data.model.Subscription
 import com.eren.smartexpense.data.settings.AppSettings
+import com.eren.smartexpense.data.subscriptions.PendingPayment
+import com.eren.smartexpense.data.subscriptions.pendingPayments
 import com.eren.smartexpense.ui.budget.CategoryLimit
 import com.eren.smartexpense.ui.budget.categoryLimits
 import com.eren.smartexpense.ui.budget.limitToWarn
@@ -78,6 +80,7 @@ data class HomeUiState(
     val hasAnyIncome: Boolean = false,               // hiç gelir/düzenli gelir yoksa kart "Gelir ekle" der
     val monthlyIncomeInKurus: Long? = null,          // bütçe penceresindeki gelir ipucu; null = gelir yok (IncomeMath.kt)
     val pendingIncomes: List<PendingIncome> = emptyList(), // "Maaşın yattı mı?" kartında sorulacak gelirler (en üstte)
+    val pendingPayments: List<PendingPayment> = emptyList(), // "Kira ödendi mi?" kartında sorulacak ödemeler
     val topRowExpanded: Boolean = true,              // üst satır (Gelir–Gider + Bütçe) açık mı (ayarlardan)
     val bottomRowExpanded: Boolean = true,           // alt satır (Borçlarım + Abonelikler) açık mı (ayarlardan)
     val limitWarning: CategoryLimit? = null,         // Bütçe kutusundaki uyarı: en sıkışık kategori; null = uyarı yok
@@ -159,6 +162,7 @@ fun buildHomeUiState(
         hasAnyIncome = incomes.isNotEmpty() || recurringIncomes.isNotEmpty(),
         monthlyIncomeInKurus = monthlyIncomeForBudget(recurringIncomes, incomes, month),
         pendingIncomes = pendingIncomes(recurringIncomes, today),
+        pendingPayments = pendingPayments(subscriptions, today),
         topRowExpanded = settings.homeTopRowExpanded,
         bottomRowExpanded = settings.homeBottomRowExpanded,
         limitWarning = limitToWarn(categoryLimits(settings.categoryLimits, spendingByCategory(expenses, month))),

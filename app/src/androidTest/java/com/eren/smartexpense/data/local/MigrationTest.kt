@@ -93,7 +93,7 @@ class MigrationTest {
         //    göç çalışmazsa test hata verir. Veritabanı artık sürüm 4: sürüm 1 dosyası 1->2->3->4 zinciriyle açılır
         //    (uygulama da AppContainer'da ikisini birlikte veriyor).
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
             .build()
         try {
             val rows = database.expenseDao().getAll().first()
@@ -136,7 +136,7 @@ class MigrationTest {
         v2.close()
 
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
             .build()
         try {
             // Eski satır aynen duruyor; yeni subscriptionId null.
@@ -199,7 +199,7 @@ class MigrationTest {
         v3.close()
 
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
             .build()
         try {
             val sub = database.subscriptionDao().getAllOnce().single()
@@ -249,7 +249,7 @@ class MigrationTest {
         v4.close()
 
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
             .build()
         try {
             val subs = database.subscriptionDao().getAllOnce().associateBy { it.id }
@@ -299,7 +299,7 @@ class MigrationTest {
         v5.close()
 
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
             .build()
         try {
             assertEquals(12550L, database.expenseDao().getAll().first().single().amountInKurus)
@@ -348,11 +348,15 @@ class MigrationTest {
         v6.execSQL("INSERT INTO recurring_incomes (id, name, amountInKurus, dayOfMonth, lastAddedMonth) VALUES (5, 'Maaş', 3500000, 1, '2026-12')")
         // lastAddedMonth boş eski şablon: göçten sonra "geçen aya kadar cevaplandı" olmalı (olmayan ay sorulmasın).
         v6.execSQL("INSERT INTO recurring_incomes (id, name, amountInKurus, dayOfMonth, lastAddedMonth) VALUES (6, 'Kira', 1000000, 20, NULL)")
+        v6.execSQL(
+            "INSERT INTO subscriptions (id, name, amountInKurus, category, dayOfMonth, icon, lastChargedMonth) " +
+                "VALUES (1, 'Netflix', 14999, 'ENTERTAINMENT', 7, 'OTHER', '2026-12')",
+        )
         v6.version = 6
         v6.close()
 
         val database = Room.databaseBuilder(context, ExpenseDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
             .build()
         try {
             val dao = database.incomeDao()
@@ -367,6 +371,14 @@ class MigrationTest {
             // Yeni sütunlar yazılıp okunabiliyor mu?
             dao.updateRecurring(template.copy(snoozedUntil = LocalDate.of(2026, 12, 13)))
             assertEquals(LocalDate.of(2026, 12, 13), dao.getRecurringById(5)!!.snoozedUntil)
+            // 7 -> 8: eski abonelik otomatik kalır (askFirst = false), yeni alanlar boştur.
+            val netflix = database.subscriptionDao().getAllOnce().single()
+            assertEquals(14999L, netflix.amountInKurus)
+            assertEquals(false, netflix.askFirst)
+            assertEquals(false, netflix.amountVaries)
+            assertNull(netflix.snoozedUntil)
+            assertNull(netflix.lastAnswer)
+            assertNull(netflix.lastExpenseId)
         } finally {
             database.close()
         }

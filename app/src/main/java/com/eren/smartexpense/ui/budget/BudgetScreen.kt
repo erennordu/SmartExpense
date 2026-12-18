@@ -73,13 +73,13 @@ import com.eren.smartexpense.ui.components.LocalAmountsHidden
 import com.eren.smartexpense.ui.components.SubPageScaffold
 import com.eren.smartexpense.ui.components.categoryColor
 import com.eren.smartexpense.ui.components.hiddenAmountDescription
+import com.eren.smartexpense.ui.components.maskedAmountShort
 import com.eren.smartexpense.ui.components.spokenAs
 import com.eren.smartexpense.ui.home.BudgetDialog
 import com.eren.smartexpense.ui.home.budgetProgress
 import com.eren.smartexpense.ui.theme.AmountTextStyle
 import com.eren.smartexpense.ui.theme.extraColors
 import com.eren.smartexpense.ui.util.formatAmountForInput
-import com.eren.smartexpense.ui.util.formatAmountShort
 
 @Composable
 fun BudgetRoute(onBack: () -> Unit) {
@@ -113,7 +113,7 @@ fun BudgetScreen(
                 if (state.limitsExceedBudget) {
                     item {
                         Text(
-                            text = stringResource(R.string.budget_limits_exceed, shortAmount(state.limitSumInKurus)),
+                            text = stringResource(R.string.budget_limits_exceed, maskedAmountShort(state.limitSumInKurus)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.extraColors.warn,
                             modifier = Modifier.padding(horizontal = 16.dp).testTag("budget_limits_exceed"),
@@ -213,9 +213,9 @@ private fun TotalCard(state: BudgetUiState, onClick: () -> Unit) {
                 ProgressBar(progress.fraction, if (progress.isOver) up else MaterialTheme.colorScheme.primary)
                 ProgressCaption(
                     text = if (progress.isOver) {
-                        stringResource(R.string.home_budget_over, shortAmount(progress.overInKurus))
+                        stringResource(R.string.home_budget_over, maskedAmountShort(progress.overInKurus))
                     } else {
-                        stringResource(R.string.home_budget_left, shortAmount(progress.leftInKurus))
+                        stringResource(R.string.home_budget_left, maskedAmountShort(progress.leftInKurus))
                     },
                     percent = progress.percentUsed,
                     color = if (progress.isOver) up else MaterialTheme.colorScheme.onSurface,
@@ -236,9 +236,9 @@ private fun LimitRow(limit: CategoryLimit, onClick: () -> Unit) {
         LimitStatus.OK -> categoryColor(limit.category) to MaterialTheme.extraColors.text2
     }
     val caption = when (limit.status) {
-        LimitStatus.OVER -> stringResource(R.string.home_budget_over, shortAmount(progress.overInKurus))
-        LimitStatus.NEAR -> stringResource(R.string.budget_near_limit, shortAmount(progress.leftInKurus))
-        LimitStatus.OK -> stringResource(R.string.home_budget_left, shortAmount(progress.leftInKurus))
+        LimitStatus.OVER -> stringResource(R.string.home_budget_over, maskedAmountShort(progress.overInKurus))
+        LimitStatus.NEAR -> stringResource(R.string.budget_near_limit, maskedAmountShort(progress.leftInKurus))
+        LimitStatus.OK -> stringResource(R.string.home_budget_left, maskedAmountShort(progress.leftInKurus))
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -268,7 +268,7 @@ private fun LimitRow(limit: CategoryLimit, onClick: () -> Unit) {
 @Composable
 private fun UnlimitedRow(item: UnlimitedCategory, onClick: () -> Unit) {
     val subtitle = if (item.spentInKurus > 0) {
-        stringResource(R.string.budget_spent_this_month, shortAmount(item.spentInKurus))
+        stringResource(R.string.budget_spent_this_month, maskedAmountShort(item.spentInKurus))
     } else {
         stringResource(R.string.budget_nothing_spent)
     }
@@ -302,8 +302,8 @@ private fun UnlimitedRow(item: UnlimitedCategory, onClick: () -> Unit) {
 // "₺1.650 / ₺1.500": harcanan kalın, sınır soluk. limit null ise yalnız harcanan yazılır.
 @Composable
 private fun SpentOfLimit(spentInKurus: Long, limitInKurus: Long?, style: TextStyle, limitStyle: TextStyle = style) {
-    val spent = shortAmount(spentInKurus)
-    val limit = if (limitInKurus != null) " / " + shortAmount(limitInKurus) else ""
+    val spent = maskedAmountShort(spentInKurus)
+    val limit = if (limitInKurus != null) " / " + maskedAmountShort(limitInKurus) else ""
     val limitSpan = SpanStyle(color = MaterialTheme.extraColors.text2, fontSize = limitStyle.fontSize)
     Text(
         text = buildAnnotatedString {
@@ -345,8 +345,3 @@ private fun ProgressCaption(text: String, percent: Int, color: Color, bold: Bool
         )
     }
 }
-
-// maskedAmount'un kısa hali: "₺1.500,00" yerine "₺1.500" (kuruş varsa yazılır). Gizliyken "•••• ₺".
-@Composable
-private fun shortAmount(kurus: Long): String =
-    if (LocalAmountsHidden.current) stringResource(R.string.amount_hidden) else formatAmountShort(kurus)

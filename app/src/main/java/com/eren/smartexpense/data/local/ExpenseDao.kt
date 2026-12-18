@@ -73,6 +73,10 @@ interface ExpenseDao {
     @Delete
     suspend fun delete(expense: Expense)
 
+    // "Ödedim"i geri almak için: ödemenin eklediği harcamayı id'siyle siler (satır yoksa hiçbir şey olmaz).
+    @Query("DELETE FROM expenses WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
     // Ayarlar > Tüm verileri sil: tablodaki bütün harcamaları siler (tablo kalır, sadece satırlar gider).
     @Query("DELETE FROM expenses")
     suspend fun deleteAll()

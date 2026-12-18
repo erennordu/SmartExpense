@@ -99,6 +99,15 @@ fun reminderTextIds(payment: UpcomingPayment, amountsHidden: Boolean): ReminderT
             ReminderText(R.plurals.reminder_card_soon_title_days, true, daysLeft, listOf(name, daysLeft), R.string.reminder_card_text, emptyList())
         }
     }
+    // Elle ödenen (Bana sor) ödemede "çekilecek" denmez: parayı kullanıcı kendisi yatırır. Günü gelince ayrı soru gider.
+    if (payment.subscription.askFirst) {
+        val title = ReminderText(R.plurals.reminder_soon_title_days, true, daysLeft, listOf(name, daysLeft), R.string.reminder_ask_soon_text_hidden, listOf(date))
+        return if (amountsHidden || payment.subscription.amountVaries) {
+            title
+        } else {
+            title.copy(textRes = R.string.reminder_ask_soon_text, textArgs = listOf(date, formatAmount(payment.subscription.amountInKurus)))
+        }
+    }
     if (daysLeft == 0) {
         return if (amountsHidden) {
             ReminderText(R.string.reminder_today_title, false, 0, listOf(name), R.string.reminder_today_text_hidden, emptyList())

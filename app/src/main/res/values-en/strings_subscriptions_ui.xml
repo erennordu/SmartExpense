@@ -10,7 +10,7 @@
     <string name="subs_row_day">Day %1$d of every month</string>
     <string name="subs_add_button">+ Add subscription</string>
     <string name="subs_empty_title">No subscriptions yet</string>
-    <string name="subs_empty_message">Add monthly payments like streaming, music or the gym; they are added to your expenses automatically on the due day.</string>
+    <string name="subs_empty_message">Add monthly payments like rent, bills or streaming; on the due day they are added to your expenses, or we ask if you paid.</string>
     <string name="subs_marker_description">Subscription</string>
 
     <string name="subs_dialog_title_add">Add subscription</string>

@@ -30,6 +30,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.eren.smartexpense.ui.payments.PaymentsViewModel
+import com.eren.smartexpense.ui.payments.rememberPaymentActions
 import com.eren.smartexpense.ui.subscriptions.rememberAskNotificationPermissionOnce
 
 // Parametreler (hepsi "olunca MainActivity'ye haber ver" callback'leri):
@@ -59,10 +61,15 @@ fun HomeRoute(
     onOpenIncome: () -> Unit = {},
     // Bütçe kutusu: Bütçe sayfasını (toplam + kategori sınırları) açar.
     onOpenBudget: () -> Unit = {},
+    // Ödeme kartındaki "Bu ayın ödemeleri ›".
+    onOpenPayments: () -> Unit = {},
 ) {
     // viewModel(factory = ...): ViewModel yoksa Factory'nin tarifiyle kurar, varsa (yan çevirme) eskisini verir.
     val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
     // collectAsStateWithLifecycle: StateFlow'u Compose durumuna çevirir; ekran görünmezken dinlemeyi bırakır.
+    // Ödeme cevapları "Bu ayın ödemeleri" sayfasıyla aynı ViewModel sınıfından geçer (Ödedim, GERİ AL ...).
+    val paymentsViewModel: PaymentsViewModel = viewModel(factory = PaymentsViewModel.Factory)
+    val paymentActions = rememberPaymentActions(paymentsViewModel)
     val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
 
     // LifecycleEventEffect: ekran her öne geldiğinde (ON_RESUME) bloğu çalıştırır. Telefon gece yarısını
@@ -93,6 +100,10 @@ fun HomeRoute(
         onOpenDebts = onOpenDebts,
         onOpenIncome = onOpenIncome,
         onOpenBudget = onOpenBudget,
+        onOpenPayments = onOpenPayments,
+        onPayPayment = paymentActions.pay,
+        onSkipPayment = paymentActions.skip,
+        onSnoozePayments = paymentsViewModel::snooze,
         onToggleTopRow = homeViewModel::toggleTopRow,
         onToggleBottomRow = homeViewModel::toggleBottomRow,
         onConfirmIncome = { p, amount -> homeViewModel.confirmIncome(p.recurring.id, p.month, amount) },

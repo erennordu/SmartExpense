@@ -88,6 +88,12 @@
                 android:value="true" />
         </service>
 
+        <!-- "Kira ödendi mi?" bildirimindeki Ödedim / Yarın hatırlat düğmelerini dinler.
+             exported="false": sadece bizim bildirimimiz çağırabilir, başka uygulama adımıza harcama ekleyemez. -->
+        <receiver
+            android:name=".notifications.PaymentActionReceiver"
+            android:exported="false" />
+
         <!-- provider (FileProvider): kamera uygulaması bizim cache klasörümüze doğrudan yazamaz,
              çünkü her uygulamanın dosyaları başkasına kapalıdır. FileProvider "content://" adresli
              geçici bir kapı açar ve sadece o adresi aldığı an için izin verir (grantUriPermissions).

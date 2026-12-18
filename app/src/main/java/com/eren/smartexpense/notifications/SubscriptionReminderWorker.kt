@@ -15,6 +15,7 @@
  *   - SmartExpenseApplication.kt / AppContainer.kt -> subscriptionRepository ve settingsRepository
  *   - data/subscriptions/UpcomingPayments.kt       -> paymentsToNotify (seçilen güne uyanlar)
  *   - notifications/ReminderNotifications.kt       -> postReminder
+ *   - notifications/PaymentQuestionNotification.kt -> postPaymentQuestions ("Kira ödendi mi?")
  *
  * Bu dosyayı kullananlar:
  *   - SmartExpenseApplication.onCreate -> scheduleDailyReminders (kayıtlı saatle, plan varsa dokunmaz)
@@ -36,6 +37,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.eren.smartexpense.SmartExpenseApplication
 import com.eren.smartexpense.data.subscriptions.paymentsToNotify
+import com.eren.smartexpense.data.subscriptions.questionsToNotify
 import kotlinx.coroutines.flow.first
 import java.time.Duration
 import java.time.LocalDate
@@ -77,6 +79,8 @@ class SubscriptionReminderWorker(
         for (payment in toNotify) {
             postReminder(applicationContext, payment, settings.amountsHidden)
         }
+        // 3) Günü gelmiş "Bana sor" ödemeleri: hepsi tek bildirimde ("Kira ödendi mi?" / "3 ödeme bekliyor").
+        postPaymentQuestions(applicationContext, questionsToNotify(subscriptions, today), settings.amountsHidden)
         prefs.edit().putString(KEY_LAST_NOTIFIED_DATE, today.toString()).apply()
         return Result.success()
     }

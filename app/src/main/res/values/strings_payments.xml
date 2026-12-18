@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Kira ödendi mi?" kartı, bildirimi ve "Bu ayın ödemeleri" sayfası (ui/payments, ui/home/HomePaymentsCard.kt). -->
+<resources>
+    <string name="payments_title">Bu ayın ödemeleri</string>
+    <string name="payments_see_all">Bu ayın ödemeleri ›</string>
+    <string name="payments_empty">Bu ay için ödeme yok. Kira, fatura ya da aboneliklerini ekleyince burada görünür.</string>
+    <string name="payments_left_label">Bu ay ödenecek</string>
+    <string name="payments_progress">%2$d ödemeden %1$d tanesi ödendi</string>
+    <string name="payments_section_waiting">Bekleyenler</string>
+    <string name="payments_section_coming">Yaklaşanlar</string>
+    <string name="payments_section_done">Ödenenler</string>
+    <plurals name="payments_waiting">
+        <item quantity="one">%1$d ödeme bekliyor</item>
+        <item quantity="other">%1$d ödeme bekliyor</item>
+    </plurals>
+    <plurals name="payment_days_late">
+        <item quantity="one">%1$d gün gecikti</item>
+        <item quantity="other">%1$d gün gecikti</item>
+    </plurals>
+    <string name="payment_question">%1$s ödendi mi?</string>
+    <string name="payment_due_today">Bugün</string>
+    <string name="payment_last_amount">son tutar %1$s</string>
+    <string name="payment_last_amount_label">Son tutar</string>
+    <string name="payment_paid">Ödedim</string>
+    <string name="payment_enter_amount">Tutarı gir</string>
+    <string name="payment_other_amount">Farklı tutar</string>
+    <string name="payment_not_yet">Henüz değil</string>
+    <string name="payment_remind_tomorrow">Yarın hatırlat</string>
+    <string name="payment_skip">Bu ay ödeme yok</string>
+    <string name="payment_amount_label">Ödediğin tutar (₺)</string>
+    <string name="payment_cancel">Vazgeç</string>
+    <string name="payment_undo">Geri al</string>
+    <string name="payment_added_message">%1$s harcamalarına eklendi</string>
+    <string name="payment_marked_message">%1$s ödendi olarak işaretlendi</string>
+    <string name="payment_skipped_message">%1$s bu ay sorulmayacak</string>
+    <string name="payment_done_confirmed">sen onayladın</string>
+    <string name="payment_done_auto">otomatik eklendi</string>
+    <string name="payment_done_skipped">Bu ay ödeme yok</string>
+    <string name="payment_ask_title">Bana sor</string>
+    <string name="payment_ask_subtitle">Ödeme günü “ödendi mi?” diye sorar, kendiliğinden eklemez</string>
+    <string name="payment_varies_title">Tutarı her ay değişir</string>
+    <string name="payment_varies_subtitle">Elektrik, su gibi; öderken tutarı yazarsın</string>
+    <string name="reminder_ask_soon_text">Ödeme günü %1$s · %2$s</string>
+    <string name="reminder_ask_soon_text_hidden">Ödeme günü %1$s</string>
+</resources>

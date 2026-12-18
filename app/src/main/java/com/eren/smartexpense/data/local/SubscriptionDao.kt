@@ -37,6 +37,9 @@ interface SubscriptionDao {
     @Query("SELECT * FROM subscriptions")
     suspend fun getAllOnce(): List<Subscription>
 
+    @Query("SELECT * FROM subscriptions WHERE id = :id")
+    suspend fun getById(id: Long): Subscription?
+
     // Dönen Long: Room'un verdiği yeni id.
     @Insert
     suspend fun insert(subscription: Subscription): Long

@@ -107,6 +107,7 @@ import com.eren.smartexpense.ui.onboarding.OnboardingScreen
 import com.eren.smartexpense.ui.notifications.NotificationSettingsScreen
 import com.eren.smartexpense.ui.menu.AppMenuItem
 import com.eren.smartexpense.ui.menu.AppMenuDrawer
+import com.eren.smartexpense.ui.payments.PaymentsRoute
 import com.eren.smartexpense.ui.about.LicensesScreen
 import com.eren.smartexpense.ui.about.AboutScreen
 import com.eren.smartexpense.ui.debts.DebtsRoute
@@ -226,6 +227,7 @@ private object Routes {
     const val DEBTS = "debts"                                 // Borçlarım (menünün ilk satırı)
     const val INCOME = "income"                               // Gelirlerim (Borçlarım'ın altında)
     const val BUDGET = "budget"                               // Bütçe (ana sayfadaki Bütçe kutusundan)
+    const val PAYMENTS = "payments"                           // Bu ayın ödemeleri (menü ve ana sayfa kartı)
     const val SETTINGS = "settings"                           // Ayarlar
     const val NOTIFICATION_SETTINGS = "notification_settings" // Bildirim ayarları
     const val ABOUT = "about"                                 // Hakkında
@@ -623,6 +625,7 @@ class MainActivity : AppCompatActivity() {
                         scope.launch { drawerState.close() }
                         navController.navigate(
                             when (item) {
+                                AppMenuItem.PAYMENTS -> Routes.PAYMENTS
                                 AppMenuItem.DEBTS -> Routes.DEBTS
                                 AppMenuItem.INCOME -> Routes.INCOME
                                 AppMenuItem.SETTINGS -> Routes.SETTINGS
@@ -689,6 +692,7 @@ class MainActivity : AppCompatActivity() {
                                     onOpenIncome = { navController.navigate(Routes.INCOME) { launchSingleTop = true } },
                                     // launchSingleTop: iki hızlı dokunuş sayfayı iki kez açmasın.
                                     onOpenBudget = { navController.navigate(Routes.BUDGET) { launchSingleTop = true } },
+                                    onOpenPayments = { navController.navigate(Routes.PAYMENTS) { launchSingleTop = true } },
                                 )
                             }
 
@@ -954,6 +958,13 @@ class MainActivity : AppCompatActivity() {
                                     },
                                     onOpenExpenses = { navController.navigateToTab(Routes.EXPENSES) },
                                 )
+                            }
+                            composable(
+                                Routes.PAYMENTS,
+                                enterTransition = { slideInHorizontally { it } },
+                                popExitTransition = { slideOutHorizontally { it } },
+                            ) {
+                                PaymentsRoute(onBack = { navController.popIfOn(Routes.PAYMENTS) })
                             }
                             composable(
                                 Routes.BUDGET,

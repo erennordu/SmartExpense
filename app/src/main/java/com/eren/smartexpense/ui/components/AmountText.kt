@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.eren.smartexpense.R
 import com.eren.smartexpense.ui.theme.AmountTextStyle
 import com.eren.smartexpense.ui.util.formatAmount
+import com.eren.smartexpense.ui.util.formatAmountShort
 
 // CompositionLocal: bir değeri ekran ağacına "havadan" dağıtır (bkz. Theme.kt'deki LocalExtraColors).
 // MainActivity en üstte bir kez provide eder; en alttaki AmountText bile LocalAmountsHidden.current ile okur.
@@ -111,3 +112,8 @@ fun hiddenAmountDescription(text: String): String? {
 // testler onu hâlâ bulabilir. Composable değil; sadece verilen değeri kullanır.
 fun Modifier.spokenAs(description: String?): Modifier =
     if (description == null) this else semantics { contentDescription = description }
+
+// maskedAmount'un kısa hali: "₺1.500,00" yerine "₺1.500" (kuruş varsa yazılır). Gizliyken "•••• ₺". Dar satırlar için.
+@Composable
+fun maskedAmountShort(amountInKurus: Long): String =
+    if (LocalAmountsHidden.current) stringResource(R.string.amount_hidden) else formatAmountShort(amountInKurus)

@@ -35,6 +35,8 @@ fun chargeDateIn(month: YearMonth, dayOfMonth: Int): LocalDate =
 // Taksidi bitmiş abonelik (isFinished) hiçbir zaman "due" olmaz.
 fun isDue(sub: Subscription, today: LocalDate): Boolean {
     if (sub.isFinished) return false
+    // "Bana sor" açıksa kendiliğinden eklenmez; kullanıcı "Ödedim" deyince eklenir (PaymentQuestions.kt).
+    if (sub.askFirst) return false
     // Kart ekstresi harcama olarak eklenmez (tutarı belli değil); sadece hatırlatma gösterilir.
     if (sub.kind == PaymentKind.CARD_STATEMENT) return false
     val thisMonth = YearMonth.from(today)

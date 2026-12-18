@@ -115,6 +115,7 @@ import com.eren.smartexpense.data.income.suggestedBudgetInKurus
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.data.model.Subscription
+import com.eren.smartexpense.data.subscriptions.PendingPayment
 import com.eren.smartexpense.ui.subscriptions.SubscriptionEditorDialog
 import com.eren.smartexpense.ui.components.AmountText
 import com.eren.smartexpense.ui.components.LocalAmountsHidden
@@ -177,6 +178,11 @@ fun HomeScreen(
     onConfirmIncome: (PendingIncome, Long?) -> Unit = { _, _ -> },
     onSnoozeIncome: (PendingIncome) -> Unit = {},
     onAddIncomeExtra: (PendingIncome, String, Long) -> Unit = { _, _, _ -> },
+    // "Kira ödendi mi?" kartı: Ödedim (tutar null = kayıtlı tutar), Bu ay ödeme yok, Henüz değil, sayfayı aç.
+    onPayPayment: (PendingPayment, Long?) -> Unit = { _, _ -> },
+    onSkipPayment: (PendingPayment) -> Unit = {},
+    onSnoozePayments: (List<PendingPayment>) -> Unit = {},
+    onOpenPayments: () -> Unit = {},
 ) {
     // Ana sayfadaki "Abonelik ekle" penceresi açık mı? (Kartın kendisi durumsuz; pencereyi ekran tutar.)
     var showSubscriptionDialog by rememberSaveable { mutableStateOf(false) }
@@ -203,6 +209,7 @@ fun HomeScreen(
         // Boş durumda da görünür: maaşı olup henüz harcaması olmayan biri de "yattı mı?" sorusunu görsün.
         if (!uiState.hasExpensesThisMonth) {
             IncomeConfirmSection(uiState, onConfirmIncome, onSnoozeIncome, onAddIncomeExtra, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            HomePaymentsSection(uiState.pendingPayments, uiState.month, onPayPayment, onSkipPayment, onSnoozePayments, onOpenPayments, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
 
         if (!uiState.hasExpensesThisMonth) {
@@ -240,6 +247,8 @@ fun HomeScreen(
         ) {
             // En üstte: günü gelmiş, cevaplanmamış gelirler için "Maaşın yattı mı?" kartları (yoksa yer kaplamaz).
             IncomeConfirmSection(uiState, onConfirmIncome, onSnoozeIncome, onAddIncomeExtra)
+            // Günü gelmiş, "Bana sor" işaretli ödemeler (yoksa yer kaplamaz).
+            HomePaymentsSection(uiState.pendingPayments, uiState.month, onPayPayment, onSkipPayment, onSnoozePayments, onOpenPayments)
 
             // İki satır: üstte Gelir – Gider + Bütçe, altta Borçlarım + Abonelikler (HomeGrid aşağıda).
             HomeGrid(

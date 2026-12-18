@@ -20,8 +20,10 @@
  */
 package com.eren.smartexpense.data.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import java.time.LocalDate
 
 @Entity(tableName = "subscriptions")
 data class Subscription(
@@ -46,6 +48,20 @@ data class Subscription(
     val totalInstallments: Int? = null,
     // Sadece taksitli alışverişte: girilen toplam fiyat (kuruş); düzenlerken aynen geri doldurmak için.
     val totalPriceInKurus: Long? = null,
+    // --- "Bana sor" (kurallar: data/subscriptions/PaymentQuestions.kt) ---
+    // true: ödeme günü harcama kendiliğinden eklenmez, "ödendi mi?" diye sorulur. Kira gibi elle ödenenler için.
+    // @ColumnInfo(defaultValue): eski satırlar göçte 0 (hayır) alır, yani eskisi gibi otomatik kalır.
+    @ColumnInfo(defaultValue = "0")
+    val askFirst: Boolean = false,
+    // true: tutar her ay değişir (elektrik, su); "Ödedim" yerine tutar sorulur, amountInKurus son ödenen tutardır.
+    @ColumnInfo(defaultValue = "0")
+    val amountVaries: Boolean = false,
+    // "Henüz değil" denince yarının tarihi; o güne kadar sorulmaz.
+    val snoozedUntil: LocalDate? = null,
+    // lastChargedMonth ayına verilen cevap; null = otomatik eklendi ya da hiç sorulmadı.
+    val lastAnswer: PaymentAnswer? = null,
+    // O cevabın (ya da otomatik eklemenin) oluşturduğu harcama; "Geri al" bunu siler.
+    val lastExpenseId: Long? = null,
 ) {
     // Taksitleri bitmiş mi? (Süresizler hiç bitmez.)
     val isFinished: Boolean get() = remainingInstallments != null && remainingInstallments <= 0

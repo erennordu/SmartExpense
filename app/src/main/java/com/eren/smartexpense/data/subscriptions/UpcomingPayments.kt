@@ -57,4 +57,7 @@ fun paymentsToNotify(
     daysBefore: Int,
     onDueDay: Boolean,
 ): List<UpcomingPayment> =
-    upcomingPayments(subscriptions, today).filter { it.daysLeft == daysBefore || (onDueDay && it.daysLeft == 0) }
+    upcomingPayments(subscriptions, today).filter {
+        // "Bana sor" ödemelerinin günü gelince ayrı bildirim gider ("ödendi mi?"); burada ikinci kez hatırlatılmaz.
+        it.daysLeft == daysBefore || (onDueDay && it.daysLeft == 0 && !it.subscription.askFirst)
+    }

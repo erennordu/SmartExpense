@@ -58,6 +58,7 @@ import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Subscription
 import com.eren.smartexpense.data.model.SubscriptionIcon
 import com.eren.smartexpense.ui.addexpense.CategoryPicker
+import com.eren.smartexpense.ui.payments.AskFirstSwitches
 import com.eren.smartexpense.ui.theme.extraColors
 import com.eren.smartexpense.ui.util.formatAmountForInput
 import com.eren.smartexpense.ui.util.parseAmountToKurus
@@ -77,6 +78,10 @@ fun SubscriptionEditorDialog(
     var amountText by rememberSaveable { mutableStateOf(initial?.let { formatAmountForInput(it.amountInKurus) } ?: "") }
     var categoryName by rememberSaveable { mutableStateOf((initial?.category ?: Category.BILLS).name) }
     var dayText by rememberSaveable { mutableStateOf(initial?.dayOfMonth?.toString() ?: "") }
+    var askFirst by rememberSaveable { mutableStateOf(initial?.askFirst ?: false) }
+    // Kullanıcı anahtara kendisi dokunduysa kategori değişince onun seçimi ezilmez.
+    var askTouched by rememberSaveable { mutableStateOf(initial != null) }
+    var amountVaries by rememberSaveable { mutableStateOf(initial?.amountVaries ?: false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
 
     val icon = SubscriptionIcon.fromStored(iconName)
@@ -164,7 +169,11 @@ fun SubscriptionEditorDialog(
                     recent = emptyList(),
                     categoryUncertain = false,
                     categoryNote = null,
-                    onSelect = { categoryName = it.name },
+                    onSelect = {
+                        categoryName = it.name
+                        // Kira ve fatura genelde elle ödenir: "Bana sor" önerilir.
+                        if (!askTouched) askFirst = it == Category.RENT || it == Category.BILLS
+                    },
                 )
                 OutlinedTextField(
                     value = dayText,
@@ -175,6 +184,12 @@ fun SubscriptionEditorDialog(
                     isError = dayText.isNotEmpty() && day !in 1..31,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth().testTag("subscription_day"),
+                )
+                AskFirstSwitches(
+                    askFirst = askFirst,
+                    onAskFirstChange = { askFirst = it; askTouched = true },
+                    amountVaries = amountVaries,
+                    onAmountVariesChange = { amountVaries = it },
                 )
             }
         },
@@ -189,6 +204,8 @@ fun SubscriptionEditorDialog(
                                 category = category,
                                 dayOfMonth = day ?: return@TextButton,
                                 icon = icon,
+                                askFirst = askFirst,
+                                amountVaries = askFirst && amountVaries,
                                 // remainingInstallments'a dokunmuyoruz: copy() eski değeri korur
                                 // (düzenlemede initial'ınki, yeni abonelikte null).
                             ),

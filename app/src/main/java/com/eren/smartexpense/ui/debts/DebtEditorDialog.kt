@@ -67,6 +67,7 @@ import com.eren.smartexpense.data.subscriptions.validateCard
 import com.eren.smartexpense.data.subscriptions.validateLoan
 import com.eren.smartexpense.data.subscriptions.validatePurchase
 import com.eren.smartexpense.ui.components.maskedAmount
+import com.eren.smartexpense.ui.payments.AskFirstSwitches
 import com.eren.smartexpense.ui.theme.extraColors
 import com.eren.smartexpense.ui.util.formatAmountForInput
 import com.eren.smartexpense.ui.util.formatMonthYear
@@ -115,6 +116,8 @@ fun DebtEditorDialog(
         mutableStateOf(if (isLoan) initial?.remainingInstallments?.toString() ?: "" else "")
     }
     var dayText by rememberSaveable { mutableStateOf(initial?.dayOfMonth?.toString() ?: "") }
+    // Yeni kredi/borç ve kart ekstresi elle ödenir: soru açık başlar. Taksitli alışveriş karttan kendisi çekilir.
+    var askFirst by rememberSaveable { mutableStateOf(initial?.askFirst ?: !isPurchase) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
 
     val today = LocalDate.now()
@@ -244,6 +247,8 @@ fun DebtEditorDialog(
                     keyboardType = KeyboardType.Number,
                 )
 
+                AskFirstSwitches(askFirst = askFirst, onAskFirstChange = { askFirst = it })
+
                 // ---- Canlı özet (yeşil kutu) ----
                 val summary: String? = when {
                     isPurchase && purchaseMonthly != null && purchaseRemaining != null && purchaseRemaining >= 1 ->
@@ -322,7 +327,7 @@ fun DebtEditorDialog(
                             remainingInstallments = null,
                         )
                     }
-                    onSave(row)
+                    onSave(row.copy(askFirst = askFirst))
                 },
                 enabled = canSave,
                 modifier = Modifier.testTag("debt_save"),

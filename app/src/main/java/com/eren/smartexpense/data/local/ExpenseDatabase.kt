@@ -126,20 +126,32 @@ val MIGRATION_6_7: Migration = object : Migration(6, 7) {
     }
 }
 
+// MIGRATION_7_8: sürüm 7'den 8'e ("Kira ödendi mi?" sorusu). subscriptions tablosuna beş sütun eklenir, veriler aynen
+// kalır. askFirst = 0: eski ödemeler otomatik eklenmeye devam eder, kullanıcı isterse "Bana sor"u kendisi açar.
+val MIGRATION_7_8: Migration = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE subscriptions ADD COLUMN askFirst INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE subscriptions ADD COLUMN amountVaries INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE subscriptions ADD COLUMN snoozedUntil TEXT")
+        db.execSQL("ALTER TABLE subscriptions ADD COLUMN lastAnswer TEXT")
+        db.execSQL("ALTER TABLE subscriptions ADD COLUMN lastExpenseId INTEGER")
+    }
+}
+
 // @Database:
 //   entities = [Expense::class, Subscription::class] -> bu veritabanındaki tablolar: Expense ("expenses")
 //                  ve Subscription ("subscriptions").
 //   version = 3 -> tablo yapısının sürümü. Sürüm 1'de fromReceipt sütunu yoktu; eklenince 2 oldu (MIGRATION_1_2).
 //                  Abonelikler gelince 3 oldu (MIGRATION_2_3), taksit sütunu gelince 4 (MIGRATION_3_4),
 //                  Borçlarım gelince 5 (MIGRATION_4_5), Gelirlerim gelince 6 (MIGRATION_5_6),
-//                  gelir onay kartı gelince 7 (MIGRATION_6_7).
+//                  gelir onay kartı gelince 7 (MIGRATION_6_7), ödeme soruları gelince 8 (MIGRATION_7_8).
 //   exportSchema = false -> tablo yapısını ayrıca bir JSON dosyasına yazma. Yayından önce
 //                  migration'ları test etmek için true yapılabilir; şimdilik gerek yok.
 // @TypeConverters (sonu s'li): "bu veritabanında Converters sınıfındaki çeviricileri kullan".
 //   Böylece Room, Expense.date (LocalDate) alanını nasıl saklayacağını öğrenir.
 @Database(
     entities = [Expense::class, Subscription::class, Income::class, RecurringIncome::class],
-    version = 7,
+    version = 8,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -178,7 +190,7 @@ abstract class ExpenseDatabase : RoomDatabase() {
                     "smart_expense.db",           // telefondaki dosyanın adı
                 )
                     // addMigrations: eski sürümdeki dosyayı açarken kullanılacak göçler.
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                     .build()
                     .also { instance = it }       // also: oluşanı instance'a da koy, sonra döndür
             }

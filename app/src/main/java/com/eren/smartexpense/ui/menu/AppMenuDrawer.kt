@@ -60,6 +60,7 @@ import com.eren.smartexpense.R
 
 // Menünün satırları, yukarıdan aşağı sırasıyla. icon: AppIcons.kt'deki ikon.
 enum class AppMenuItem(val icon: ImageVector, @param:StringRes val labelRes: Int) {
+    PAYMENTS(AppIcons.Check, R.string.payments_title),
     DEBTS(AppIcons.Card, R.string.menu_debts),
     INCOME(AppIcons.Wallet, R.string.menu_income),
     SETTINGS(AppIcons.Sliders, R.string.menu_settings),

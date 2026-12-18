@@ -23,6 +23,7 @@ package com.eren.smartexpense.data
 import com.eren.smartexpense.data.model.Subscription
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
+import java.time.YearMonth
 
 interface SubscriptionRepository {
     // Bütün abonelikler, canlı akış: biri eklenince/silinince yeni liste gelir. Sıra: ada göre.
@@ -42,4 +43,19 @@ interface SubscriptionRepository {
 
     // Ödeme günü gelmiş ve bu ay henüz eklenmemiş her abonelik için bir harcama ekler (aynı ay en fazla bir kez).
     suspend fun chargeDue(today: LocalDate)
+
+    // --- "Kira ödendi mi?" cevapları. month: hangi ayın ödemesi soruluyordu. ---
+
+    // Ödedim: bugünün tarihiyle harcama ekler. amountInKurus null = kayıtlı tutar. Kart ekstresinde harcama eklenmez.
+    // false: soru artık geçerli değil (zaten cevaplanmış ya da ödeme silinmiş); hiçbir şey değişmedi.
+    suspend fun markPaid(id: Long, month: YearMonth, amountInKurus: Long?, today: LocalDate): Boolean
+
+    // Bu ay ödeme yok: harcama eklenmez, o ay bir daha sorulmaz.
+    suspend fun skipMonth(id: Long, month: YearMonth, today: LocalDate): Boolean
+
+    // Henüz değil: yarına kadar sorma.
+    suspend fun snoozePayment(id: Long, today: LocalDate)
+
+    // Son cevabı geri alır: eklenen harcama silinir, taksit geri gelir, ödeme yeniden "bekliyor" olur.
+    suspend fun undoAnswer(id: Long, month: YearMonth)
 }
