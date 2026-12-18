@@ -56,6 +56,13 @@ class PaymentQuestionsTest {
         assertEquals(YearMonth.of(2027, 1), pending(afterSkipped(rent, december), january)?.month)
     }
 
+    // Bildirimler > Geciken ödemeler kapalı: yalnız ödeme gününde sorulur.
+    @Test
+    fun lateNotificationsOff_asksOnlyOnDueDay() {
+        val days = (0..22).filter { questionsToNotify(listOf(rent), day(18).plusDays(it.toLong()), includeLate = false).isNotEmpty() }
+        assertEquals(listOf(0), days)
+    }
+
     @Test
     fun notifications_dailyForAWeek_thenWeekly() {
         val days = (0..22).filter { questionsToNotify(listOf(rent), day(18).plusDays(it.toLong())).isNotEmpty() }

@@ -62,8 +62,11 @@ fun pendingPayments(
         .sortedWith(compareBy<PendingPayment> { it.dueDate }.thenBy { it.payment.name.lowercase() })
 
 // Bildirim bıktırmasın: ödeme günü ve sonraki 7 gün her gün, ondan sonra 7 günde bir.
-fun questionsToNotify(subscriptions: List<Subscription>, today: LocalDate): List<PendingPayment> =
-    pendingPayments(subscriptions, today).filter { it.daysLate <= 7 || it.daysLate % 7 == 0 }
+// includeLate false (Bildirimler > Geciken ödemeler kapalı): sadece ödeme gününde sorulur.
+fun questionsToNotify(subscriptions: List<Subscription>, today: LocalDate, includeLate: Boolean = true): List<PendingPayment> =
+    pendingPayments(subscriptions, today).filter {
+        it.daysLate == 0 || (includeLate && (it.daysLate <= 7 || it.daysLate % 7 == 0))
+    }
 
 // "Bana sor" yeni açıldı (ya da yeni ödeme eklendi): bu ayın günü geçtiyse bu ay, geçmediyse geçen ay "kapandı"
 // sayılır (günü bugünse hemen bugün sorulur). Böylece kullanıcıya hiç sorulmamış eski aylar "45 gün gecikti" diye çıkmaz.

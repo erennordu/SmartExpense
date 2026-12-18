@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Maaş, bütçe ve ay sonu bildirimleri (notifications/NoticeNotifications.kt). İngilizcesi: values-en/strings_notices.xml -->
+<resources>
+    <string name="notice_channel_name">Maaş, bütçe ve özet</string>
+    <string name="notice_channel_description">Maaş günü sorusu, bütçe sınırı uyarısı ve ay sonu özeti.</string>
+    <string name="notice_income_text">%1$s bekleniyor.</string>
+    <string name="notice_income_text_hidden">Yattıysa gelirlerine ekleyelim.</string>
+    <string name="notice_income_added">%1$s gelirlerine eklendi</string>
+    <plurals name="notice_incomes_waiting">
+        <item quantity="one">%1$d gelir bekliyor</item>
+        <item quantity="other">%1$d gelir bekliyor</item>
+    </plurals>
+    <string name="notice_limit_near_title">%1$s sınırına yaklaştın</string>
+    <string name="notice_limit_over_title">%1$s sınırını aştın</string>
+    <string name="notice_budget_near_title">Aylık bütçenin sonuna yaklaştın</string>
+    <string name="notice_budget_over_title">Aylık bütçeni aştın</string>
+    <string name="notice_limit_near_text">Sınır %1$s · %%%2$d doldu, %3$s kaldı</string>
+    <string name="notice_limit_near_text_hidden">%%%1$d doldu</string>
+    <string name="notice_limit_over_text">Sınır %1$s · %2$s fazla harcadın</string>
+    <string name="notice_limit_over_text_hidden">Ayrıntı için dokun</string>
+    <plurals name="notice_budget_many">
+        <item quantity="one">%1$d bütçe uyarısı</item>
+        <item quantity="other">%1$d bütçe uyarısı</item>
+    </plurals>
+    <string name="notice_summary_title">%1$s özeti hazır</string>
+    <string name="notice_summary_less">Bir önceki aydan %1$s az harcadın.</string>
+    <string name="notice_summary_more">Bir önceki aydan %1$s fazla harcadın.</string>
+    <string name="notice_summary_less_hidden">Bir önceki aydan az harcadın.</string>
+    <string name="notice_summary_more_hidden">Bir önceki aydan fazla harcadın.</string>
+    <string name="notice_summary_same">Bir önceki ayla aynı tutarı harcadın.</string>
+    <string name="notice_summary_total">Toplam %1$s harcadın.</string>
+    <string name="notice_summary_top">En çok: %1$s.</string>
+</resources>

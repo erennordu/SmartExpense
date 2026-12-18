@@ -71,6 +71,7 @@ import com.eren.smartexpense.ui.theme.extraColors
 import com.eren.smartexpense.ui.util.appLocale
 import java.time.YearMonth
 import java.time.format.TextStyle
+import java.util.Locale
 
 // Aynı anda en fazla kaç kart gösterilir; kalanı "+N gelir daha bekliyor" olur.
 const val MAX_CONFIRM_CARDS = 2
@@ -79,14 +80,19 @@ const val MAX_CONFIRM_CARDS = 2
 // Türkçede ad "senin" ekiyle çekimlenir (Maaş -> Maaşın); İngilizcede ad olduğu gibi kullanılır.
 @Composable
 private fun confirmQuestion(pending: PendingIncome, thisMonth: YearMonth): String {
-    val locale = appLocale()
+    val (textRes, args) = incomeQuestion(pending, thisMonth, appLocale())
+    return stringResource(textRes, *args.toTypedArray())
+}
+
+// Cümlenin metin numarası ve boşluklarını dolduran yazılar. Kart ve bildirim (NoticeNotifications.kt) aynısını kullanır.
+internal fun incomeQuestion(pending: PendingIncome, thisMonth: YearMonth, locale: Locale): Pair<Int, List<String>> {
     val name = pending.recurring.name.trim()
     val shown = if (locale.language == "tr") turkishYourForm(name) else name
     return if (pending.month == thisMonth) {
-        stringResource(R.string.income_confirm_question, shown)
+        R.string.income_confirm_question to listOf(shown)
     } else {
         val monthName = pending.month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
-        stringResource(R.string.income_confirm_question_previous, monthName, shown.lowercase(locale))
+        R.string.income_confirm_question_previous to listOf(monthName, shown.lowercase(locale))
     }
 }
 

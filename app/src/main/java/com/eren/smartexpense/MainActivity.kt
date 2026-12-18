@@ -933,6 +933,10 @@ class MainActivity : AppCompatActivity() {
                                     },
                                     onSetDaysBefore = mainViewModel::setRemindDaysBefore,
                                     onSetOnDueDay = mainViewModel::setRemindOnDueDay,
+                                    onSetRemindLatePayments = mainViewModel::setRemindLatePayments,
+                                    onSetIncomeNotices = mainViewModel::setIncomeNotices,
+                                    onSetBudgetNotices = mainViewModel::setBudgetNotices,
+                                    onSetMonthSummaryNotice = mainViewModel::setMonthSummaryNotice,
                                 )
                             }
                             composable(

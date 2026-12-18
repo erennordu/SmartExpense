@@ -4,7 +4,7 @@
  * Ne yapar:
  *   Günde bir kez arka planda çalışır (WorkManager): (1) vakti gelen abonelikleri harcama olarak ekler
  *   (chargeDue), (2) kullanıcının seçtiği "kaç gün önce" (ve istenirse ödeme günü) kuralına uyanlar için bildirim
- *   gösterir. scheduleDailyReminders bu işi her gün kullanıcının seçtiği yerel saate (varsayılan 10:00) planlar.
+ *   gösterir, (3) maaş sorusunu, bütçe uyarısını ve (açıksa) ay sonu özetini gönderir. scheduleDailyReminders bu işi her gün kullanıcının seçtiği yerel saate (varsayılan 10:00) planlar.
  *
  * Ne işe yarar:
  *   Uygulama hiç açılmasa da abonelikler zamanında eklensin ve kullanıcı haberdar olsun.
@@ -16,6 +16,8 @@
  *   - data/subscriptions/UpcomingPayments.kt       -> paymentsToNotify (seçilen güne uyanlar)
  *   - notifications/ReminderNotifications.kt       -> postReminder
  *   - notifications/PaymentQuestionNotification.kt -> postPaymentQuestions ("Kira ödendi mi?")
+ *   - notifications/NoticeRules.kt                 -> maaş, bütçe ve özet kuralları
+ *   - notifications/NoticeNotifications.kt         -> bu üç bildirimi gösterir
  *
  * Bu dosyayı kullananlar:
  *   - SmartExpenseApplication.onCreate -> scheduleDailyReminders (kayıtlı saatle, plan varsa dokunmaz)
@@ -30,12 +32,15 @@
 package com.eren.smartexpense.notifications
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.eren.smartexpense.AppContainer
 import com.eren.smartexpense.SmartExpenseApplication
+import com.eren.smartexpense.data.settings.AppSettings
 import com.eren.smartexpense.data.subscriptions.paymentsToNotify
 import com.eren.smartexpense.data.subscriptions.questionsToNotify
 import kotlinx.coroutines.flow.first
@@ -43,11 +48,15 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.YearMonth
 import java.util.concurrent.TimeUnit
 
 private const val UNIQUE_WORK_NAME = "subscription_reminders"
 private const val PREFS_NAME = "reminder_prefs"
 private const val KEY_LAST_NOTIFIED_DATE = "last_notified_date"
+private const val KEY_LAST_INCOME_DATE = "last_income_date"
+private const val KEY_BUDGET_TOLD = "budget_told_"
+private const val KEY_LAST_SUMMARY_MONTH = "last_summary_month"
 private const val REMINDER_HOUR = 10
 
 class SubscriptionReminderWorker(
@@ -62,27 +71,60 @@ class SubscriptionReminderWorker(
         // 1) Önce vakti gelenleri harcama olarak ekle (uygulama açılışındaki işin aynısı).
         container.subscriptionRepository.chargeDue(today)
 
-        // 2) Bugün zaten bildirim gönderdiysek tekrar etme (iş elle ya da yeniden denemeyle iki kez çalışabilir).
-        val prefs = applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        if (prefs.getString(KEY_LAST_NOTIFIED_DATE, null) == today.toString()) return Result.success()
-
-        // Ayarları oku. Hatırlatmalar kapalıysa hiçbir şey göstermeyiz ve "bugün yapıldı" da yazmayız:
-        // kullanıcı gün içinde tekrar açarsa aynı gün içindeki sonraki çalışmada bildirim yine çıkabilsin.
-        val settings = container.settingsRepository.settings.first()
-        if (!settings.remindersEnabled) return Result.success()
-
-        // İzin yoksa göstermeyi atla ve "yapıldı" yazma: kullanıcı izni sonradan verirse sonraki çalışmada görür.
+        // 2) İzin yoksa hiçbir şey gösterme ve "yapıldı" yazma: izin sonradan verilirse sonraki çalışmada görünür.
         if (!hasNotificationPermission(applicationContext)) return Result.success()
+        val settings = container.settingsRepository.settings.first()
+        val prefs = applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+        // 3) Her bildirim türünün kendi anahtarı (Bildirimler sayfası) ve kendi "haber verildi" işareti var:
+        // biri kapalıyken diğerleri etkilenmez.
+        if (settings.remindersEnabled) notifyPayments(container, settings, prefs, today)
+        if (settings.incomeNotices) notifyIncomes(container, settings, prefs, today)
+        if (settings.budgetNotices) notifyBudget(container, settings, prefs, today)
+        if (settings.monthSummaryNotice) notifyMonthSummary(container, settings, prefs, today)
+        return Result.success()
+    }
+
+    // Yaklaşan ödemeler ve günü gelmiş "Bana sor" ödemeleri. Günde bir kez: iş iki kez çalışırsa tekrar etmez.
+    private suspend fun notifyPayments(container: AppContainer, settings: AppSettings, prefs: SharedPreferences, today: LocalDate) {
+        if (prefs.getString(KEY_LAST_NOTIFIED_DATE, null) == today.toString()) return
         val subscriptions = container.subscriptionRepository.subscriptions.first()
-        val toNotify = paymentsToNotify(subscriptions, today, settings.remindDaysBefore, settings.remindOnDueDay)
-        for (payment in toNotify) {
+        for (payment in paymentsToNotify(subscriptions, today, settings.remindDaysBefore, settings.remindOnDueDay)) {
             postReminder(applicationContext, payment, settings.amountsHidden)
         }
-        // 3) Günü gelmiş "Bana sor" ödemeleri: hepsi tek bildirimde ("Kira ödendi mi?" / "3 ödeme bekliyor").
-        postPaymentQuestions(applicationContext, questionsToNotify(subscriptions, today), settings.amountsHidden)
+        // Hepsi tek bildirimde ("Kira ödendi mi?" / "3 ödeme bekliyor").
+        postPaymentQuestions(
+            applicationContext,
+            questionsToNotify(subscriptions, today, includeLate = settings.remindLatePayments),
+            settings.amountsHidden,
+        )
         prefs.edit().putString(KEY_LAST_NOTIFIED_DATE, today.toString()).apply()
-        return Result.success()
+    }
+
+    // "Maaşın yattı mı?" Günde bir kez.
+    private suspend fun notifyIncomes(container: AppContainer, settings: AppSettings, prefs: SharedPreferences, today: LocalDate) {
+        if (prefs.getString(KEY_LAST_INCOME_DATE, null) == today.toString()) return
+        val questions = incomeQuestionsToNotify(container.incomeRepository.recurring.first(), today)
+        postIncomeQuestions(applicationContext, questions, settings.amountsHidden)
+        prefs.edit().putString(KEY_LAST_INCOME_DATE, today.toString()).apply()
+    }
+
+    // Her sınır için "yaklaştın" ve "aştın" ayda birer kez; ne dendiği "budget_told_GROCERY" gibi anahtarlarda durur.
+    private suspend fun notifyBudget(container: AppContainer, settings: AppSettings, prefs: SharedPreferences, today: LocalDate) {
+        val month = YearMonth.from(today)
+        val alerts = budgetAlerts(container.expenseRepository.expenses.first(), settings.monthlyBudgetInKurus, settings.categoryLimits, month)
+        val marks = alerts.mapNotNull { alert -> prefs.getString(KEY_BUDGET_TOLD + alert.key, null)?.let { alert.key to it } }.toMap()
+        val fresh = newBudgetAlerts(alerts, marks, month)
+        postBudgetAlerts(applicationContext, fresh, settings.amountsHidden)
+        prefs.edit().apply { fresh.forEach { putString(KEY_BUDGET_TOLD + it.key, it.mark(month)) } }.apply()
+    }
+
+    // Biten ayın özeti, yeni ayın ilk günlerinde bir kez.
+    private suspend fun notifyMonthSummary(container: AppContainer, settings: AppSettings, prefs: SharedPreferences, today: LocalDate) {
+        val lastSent = prefs.getString(KEY_LAST_SUMMARY_MONTH, null)
+        val summary = monthSummaryToNotify(container.expenseRepository.expenses.first(), today, lastSent) ?: return
+        postMonthSummary(applicationContext, summary, settings.amountsHidden)
+        prefs.edit().putString(KEY_LAST_SUMMARY_MONTH, summary.month.toString()).apply()
     }
 }
 

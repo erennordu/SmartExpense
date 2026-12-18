@@ -174,6 +174,22 @@ class MainViewModel(
         viewModelScope.launch { settingsRepository.setRemindOnDueDay(enabled) }
     }
 
+    fun setRemindLatePayments(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setRemindLatePayments(enabled) }
+    }
+
+    fun setIncomeNotices(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setIncomeNotices(enabled) }
+    }
+
+    fun setBudgetNotices(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setBudgetNotices(enabled) }
+    }
+
+    fun setMonthSummaryNotice(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setMonthSummaryNotice(enabled) }
+    }
+
     fun setOnboardingSeen(seen: Boolean) {
         viewModelScope.launch { settingsRepository.setOnboardingSeen(seen) }
     }

@@ -44,11 +44,14 @@ data class CategoryLimit(
 ) {
     // Yuvarlanmış yüzdeye değil kuruşlara bakarız: 79,6 ekranda %80 yazar ama henüz uyarı değildir.
     val status: LimitStatus
-        get() = when {
-            spentInKurus > limitInKurus -> LimitStatus.OVER
-            spentInKurus * 100 >= limitInKurus * NEAR_LIMIT_PERCENT -> LimitStatus.NEAR
-            else -> LimitStatus.OK
-        }
+        get() = limitStatus(spentInKurus, limitInKurus)
+}
+
+// Kategori sınırı ve toplam bütçe bildirimi de aynı kuralı kullanır (notifications/NoticeRules.kt).
+fun limitStatus(spentInKurus: Long, limitInKurus: Long): LimitStatus = when {
+    spentInKurus > limitInKurus -> LimitStatus.OVER
+    spentInKurus * 100 >= limitInKurus * NEAR_LIMIT_PERCENT -> LimitStatus.NEAR
+    else -> LimitStatus.OK
 }
 
 // Sınırı olmayan kategori ve bu ay harcanan tutar (0 olabilir).

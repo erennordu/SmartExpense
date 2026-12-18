@@ -11,6 +11,8 @@
  *     accentColor          -> vurgu rengi (AccentColor; varsayılan BLUE, bugünkü renk)
  *     remindersEnabled, reminderHour, reminderMinute, remindDaysBefore, remindOnDueDay
  *                          -> abonelik hatırlatmalarının ayarları (Bildirimler sayfası; hatırlatma işi okur)
+ *     remindLatePayments, incomeNotices, budgetNotices, monthSummaryNotice
+ *                          -> geciken ödeme, maaş, bütçe ve ay sonu bildirimleri açık mı
  *     onboardingSeen       -> ilk açılış tanıtımı görüldü mü
  *     homeTopRowExpanded, homeBottomRowExpanded -> ana sayfadaki iki satır açık mı (varsayılan açık)
  *   settings: bu değerlerin canlı akışı (Flow<AppSettings>); set... fonksiyonları tek tek değiştirir.
@@ -69,6 +71,10 @@ data class AppSettings(
     val reminderMinute: Int = 0,                     // hatırlatma dakikası (0-59)
     val remindDaysBefore: Int = 3,                   // ödemeden kaç gün önce (1, 2, 3, 5, 7)
     val remindOnDueDay: Boolean = true,              // ödeme günü de hatırlatılsın mı
+    val remindLatePayments: Boolean = true, // geciken "Bana sor" ödemeleri tekrar sorulsun mu
+    val incomeNotices: Boolean = true, // "Maaşın yattı mı?" bildirimi
+    val budgetNotices: Boolean = true, // bütçe sınırı bildirimi
+    val monthSummaryNotice: Boolean = false, // ay sonu özeti (isteyen açar)
     val onboardingSeen: Boolean = false,             // ilk açılış tanıtımı görüldü mü
     val homeTopRowExpanded: Boolean = true,          // ana sayfa üst satır (Gelir–Gider + Bütçe) açık mı
     val homeBottomRowExpanded: Boolean = true,       // ana sayfa alt satır (Borçlarım + Abonelikler) açık mı
@@ -100,6 +106,10 @@ class SettingsRepository(context: Context) {
         val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
         val REMIND_DAYS_BEFORE = intPreferencesKey("remind_days_before")
         val REMIND_ON_DUE_DAY = booleanPreferencesKey("remind_on_due_day")
+        val REMIND_LATE_PAYMENTS = booleanPreferencesKey("remind_late_payments")
+        val INCOME_NOTICES = booleanPreferencesKey("income_notices")
+        val BUDGET_NOTICES = booleanPreferencesKey("budget_notices")
+        val MONTH_SUMMARY_NOTICE = booleanPreferencesKey("month_summary_notice")
         val ONBOARDING_SEEN = booleanPreferencesKey("onboarding_seen")
         val HOME_TOP_ROW_EXPANDED = booleanPreferencesKey("home_top_row_expanded")
         val HOME_BOTTOM_ROW_EXPANDED = booleanPreferencesKey("home_bottom_row_expanded")
@@ -129,6 +139,10 @@ class SettingsRepository(context: Context) {
                 reminderMinute = prefs[Keys.REMINDER_MINUTE] ?: 0,
                 remindDaysBefore = prefs[Keys.REMIND_DAYS_BEFORE] ?: 3,
                 remindOnDueDay = prefs[Keys.REMIND_ON_DUE_DAY] ?: true,
+                remindLatePayments = prefs[Keys.REMIND_LATE_PAYMENTS] ?: true,
+                incomeNotices = prefs[Keys.INCOME_NOTICES] ?: true,
+                budgetNotices = prefs[Keys.BUDGET_NOTICES] ?: true,
+                monthSummaryNotice = prefs[Keys.MONTH_SUMMARY_NOTICE] ?: false,
                 onboardingSeen = prefs[Keys.ONBOARDING_SEEN] ?: false,
                 homeTopRowExpanded = prefs[Keys.HOME_TOP_ROW_EXPANDED] ?: true,
                 homeBottomRowExpanded = prefs[Keys.HOME_BOTTOM_ROW_EXPANDED] ?: true,
@@ -196,6 +210,22 @@ class SettingsRepository(context: Context) {
 
     suspend fun setRemindOnDueDay(enabled: Boolean) {
         dataStore.edit { prefs -> prefs[Keys.REMIND_ON_DUE_DAY] = enabled }
+    }
+
+    suspend fun setRemindLatePayments(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.REMIND_LATE_PAYMENTS] = enabled }
+    }
+
+    suspend fun setIncomeNotices(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.INCOME_NOTICES] = enabled }
+    }
+
+    suspend fun setBudgetNotices(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.BUDGET_NOTICES] = enabled }
+    }
+
+    suspend fun setMonthSummaryNotice(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.MONTH_SUMMARY_NOTICE] = enabled }
     }
 
     // "Tanıtımı tekrar göster" için false da yazılabilir; bu yüzden parametre alıyor.

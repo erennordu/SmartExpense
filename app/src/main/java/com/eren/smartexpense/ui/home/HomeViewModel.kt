@@ -35,6 +35,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.eren.smartexpense.SmartExpenseApplication
 import com.eren.smartexpense.data.ExpenseRepository
 import com.eren.smartexpense.data.IncomeRepository
+import com.eren.smartexpense.notifications.cancelIncomeQuestion
 import com.eren.smartexpense.data.SubscriptionRepository
 import com.eren.smartexpense.data.model.Subscription
 import com.eren.smartexpense.data.settings.SettingsRepository
@@ -55,6 +56,7 @@ class HomeViewModel(
     private val settingsRepository: SettingsRepository,
     private val subscriptionRepository: SubscriptionRepository,
     private val incomeRepository: IncomeRepository,
+    private val onIncomeAnswered: () -> Unit, // kartta cevap verilince aynı sorunun bildirimi kaldırılır
 ) : ViewModel() {
 
     // Bugünün tarihi de bir akış: gece yarısı geçince ya da uygulama günler sonra öne gelince
@@ -107,11 +109,13 @@ class HomeViewModel(
     // --- "Maaşın yattı mı?" kartı: her istek depoya gider, kart durum akışından kendiliğinden güncellenir ---
     // amountInKurus null = şablon tutarı ("Evet, yattı"), dolu = "Farklı tutar".
     fun confirmIncome(recurringId: Long, month: YearMonth, amountInKurus: Long? = null) {
+        onIncomeAnswered()
         viewModelScope.launch { incomeRepository.confirm(recurringId, month, amountInKurus) }
     }
 
     // "Henüz değil": yarına kadar gizle.
     fun snoozeIncome(recurringId: Long) {
+        onIncomeAnswered()
         viewModelScope.launch { incomeRepository.snooze(recurringId, LocalDate.now()) }
     }
 
@@ -149,6 +153,7 @@ class HomeViewModel(
                     settingsRepository = application.container.settingsRepository,
                     subscriptionRepository = application.container.subscriptionRepository,
                     incomeRepository = application.container.incomeRepository,
+                    onIncomeAnswered = { cancelIncomeQuestion(application) },
                 )
             }
         }

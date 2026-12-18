@@ -19,6 +19,7 @@
  *
  * Bu dosyayı kullananlar:
  *   - notifications/SubscriptionReminderWorker.kt -> günde bir kez postPaymentQuestions
+ *   - notifications/NoticeNotifications.kt        -> baseNotification, showNotification (ortak kurulum)
  *   - ui/payments/PaymentsViewModel.kt            -> cancelPaymentQuestion
  */
 package com.eren.smartexpense.notifications
@@ -53,7 +54,7 @@ private const val EXTRA_ID = "payment_id"
 private const val EXTRA_MONTH = "payment_month"
 
 // "Kira ödendi · GERİ AL" bildirimi bu süre sonunda kendiliğinden kapanır.
-private const val UNDO_VISIBLE_MS = 60_000L
+internal const val UNDO_VISIBLE_MS = 60_000L
 
 fun cancelPaymentQuestion(context: Context) = NotificationManagerCompat.from(context).cancel(QUESTION_NOTIFICATION_ID)
 
@@ -93,10 +94,11 @@ fun postPaymentQuestions(context: Context, payments: List<PendingPayment>, amoun
             .setContentText(payments.joinToString { it.payment.name })
             .setStyle(style)
     }
-    show(context, builder)
+    showNotification(context, QUESTION_NOTIFICATION_ID, builder)
 }
 
-private fun baseNotification(context: Context): NotificationCompat.Builder {
+// Bütün bildirimlerin ortak kurulumu: simge, dokununca uygulamayı aç, dokununca kapan.
+internal fun baseNotification(context: Context, channelId: String = REMINDER_CHANNEL_ID): NotificationCompat.Builder {
     createReminderChannel(context)
     val openApp = PendingIntent.getActivity(
         context,
@@ -104,7 +106,7 @@ private fun baseNotification(context: Context): NotificationCompat.Builder {
         Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
-    return NotificationCompat.Builder(context, REMINDER_CHANNEL_ID)
+    return NotificationCompat.Builder(context, channelId)
         .setSmallIcon(R.drawable.ic_notification)
         .setContentIntent(openApp)
         .setAutoCancel(true)
@@ -112,9 +114,9 @@ private fun baseNotification(context: Context): NotificationCompat.Builder {
 
 // İzin hasNotificationPermission ile bakıldı; Lint bunu göremediği için uyarı bastırılır.
 @SuppressLint("MissingPermission")
-private fun show(context: Context, builder: NotificationCompat.Builder) {
+internal fun showNotification(context: Context, id: Int, builder: NotificationCompat.Builder) {
     if (hasNotificationPermission(context)) {
-        NotificationManagerCompat.from(context).notify(QUESTION_NOTIFICATION_ID, builder.build())
+        NotificationManagerCompat.from(context).notify(id, builder.build())
     }
 }
 
@@ -160,8 +162,9 @@ class PaymentActionReceiver : BroadcastReceiver() {
                 // false: uygulamada zaten cevaplanmış; ikinci kez eklenmedi, bildirim de çıkmaz.
                 if (!repository.markPaid(id, month, null, LocalDate.now())) return
                 val message = if (payment.kind == PaymentKind.CARD_STATEMENT) R.string.payment_marked_message else R.string.payment_added_message
-                show(
+                showNotification(
                     app,
+                    QUESTION_NOTIFICATION_ID,
                     baseNotification(app)
                         .setContentTitle(app.getString(message, payment.name))
                         .setTimeoutAfter(UNDO_VISIBLE_MS)

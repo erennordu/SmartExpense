@@ -9,8 +9,8 @@
     <string name="notif_permission_title">Notifications are off</string>
     <string name="notif_permission_body">Allow app notifications to see reminders. Tap to open settings.</string>
 
-    <string name="notif_reminders_title">Subscription reminders</string>
-    <string name="notif_reminders_subtitle">Daily notification for upcoming payments</string>
+    <string name="notif_reminders_title">Payment reminders</string>
+    <string name="notif_reminders_subtitle">Rent, bills, debts and subscriptions</string>
 
     <string name="notif_time_title">Reminder time</string>
     <string name="notif_time_dialog_title">Reminder time</string>
@@ -33,4 +33,17 @@
         <item quantity="one">%1$s payment in %2$d day</item>
         <item quantity="other">%1$s payment in %2$d days</item>
     </plurals>
+
+    <string name="notif_section_payments">Payments</string>
+    <string name="notif_section_money">Income and budget</string>
+    <string name="notif_section_summary">Summary</string>
+    <string name="notif_section_time">Time</string>
+    <string name="notif_late_title">Late payments</string>
+    <string name="notif_late_subtitle">Until you tap “Paid”: daily for a week, then weekly</string>
+    <string name="notif_income_title">Payday</string>
+    <string name="notif_income_subtitle">Asks whether your salary arrived</string>
+    <string name="notif_budget_title">Budget alerts</string>
+    <string name="notif_budget_subtitle" formatted="false">At 80% of a limit and when you go over, once each</string>
+    <string name="notif_summary_title">Monthly summary</string>
+    <string name="notif_summary_subtitle">Once a month: more or less than the month before</string>
 </resources>

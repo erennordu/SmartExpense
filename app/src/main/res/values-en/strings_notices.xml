@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Salary, budget and month summary notifications. Turkish: values/strings_notices.xml -->
+<resources>
+    <string name="notice_channel_name">Salary, budget and summary</string>
+    <string name="notice_channel_description">Payday question, budget limit alerts and the monthly summary.</string>
+    <string name="notice_income_text">%1$s expected.</string>
+    <string name="notice_income_text_hidden">If it arrived, we will add it to your income.</string>
+    <string name="notice_income_added">%1$s added to your income</string>
+    <plurals name="notice_incomes_waiting">
+        <item quantity="one">%1$d income waiting</item>
+        <item quantity="other">%1$d incomes waiting</item>
+    </plurals>
+    <string name="notice_limit_near_title">Close to your %1$s limit</string>
+    <string name="notice_limit_over_title">Over your %1$s limit</string>
+    <string name="notice_budget_near_title">Close to your monthly budget</string>
+    <string name="notice_budget_over_title">Over your monthly budget</string>
+    <string name="notice_limit_near_text">Limit %1$s · %2$d%% used, %3$s left</string>
+    <string name="notice_limit_near_text_hidden">%1$d%% used</string>
+    <string name="notice_limit_over_text">Limit %1$s · %2$s over</string>
+    <string name="notice_limit_over_text_hidden">Tap for details</string>
+    <plurals name="notice_budget_many">
+        <item quantity="one">%1$d budget alert</item>
+        <item quantity="other">%1$d budget alerts</item>
+    </plurals>
+    <string name="notice_summary_title">Your %1$s summary is ready</string>
+    <string name="notice_summary_less">You spent %1$s less than the month before.</string>
+    <string name="notice_summary_more">You spent %1$s more than the month before.</string>
+    <string name="notice_summary_less_hidden">You spent less than the month before.</string>
+    <string name="notice_summary_more_hidden">You spent more than the month before.</string>
+    <string name="notice_summary_same">You spent the same as the month before.</string>
+    <string name="notice_summary_total">You spent %1$s in total.</string>
+    <string name="notice_summary_top">Most on: %1$s.</string>
+</resources>

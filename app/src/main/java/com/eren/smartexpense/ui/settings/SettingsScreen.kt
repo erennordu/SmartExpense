@@ -273,7 +273,7 @@ fun SettingsScreen(
 
 // Bölüm başlığı: küçük, ana renkte yazı. @StringRes yerine Int alıyoruz (R.string.xxx bir Int'tir).
 @Composable
-private fun SectionTitle(titleRes: Int) {
+internal fun SectionTitle(titleRes: Int) {
     Text(
         text = stringResource(titleRes),
         style = MaterialTheme.typography.labelLarge,
@@ -285,7 +285,7 @@ private fun SectionTitle(titleRes: Int) {
 // Satırları saran yuvarlak köşeli, çerçeveli kart. content: içine konacak satırlar
 // (ColumnScope.() -> Unit: içeride Column gibi alt alta yerleştirme yapılabilir).
 @Composable
-private fun SettingsCard(content: @Composable () -> Unit) {
+internal fun SettingsCard(content: @Composable () -> Unit) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,

@@ -11,8 +11,8 @@
     <string name="notif_permission_title">Bildirimler kapalı</string>
     <string name="notif_permission_body">Hatırlatmaları görebilmek için uygulama bildirimlerine izin ver. Dokun, ayarlara gidelim.</string>
 
-    <string name="notif_reminders_title">Abonelik hatırlatmaları</string>
-    <string name="notif_reminders_subtitle">Yaklaşan ödemeler için günlük bildirim</string>
+    <string name="notif_reminders_title">Ödeme hatırlatmaları</string>
+    <string name="notif_reminders_subtitle">Kira, fatura, borç ve abonelikler</string>
 
     <string name="notif_time_title">Hatırlatma saati</string>
     <string name="notif_time_dialog_title">Hatırlatma saati</string>
@@ -33,4 +33,17 @@
     <plurals name="reminder_soon_title_days">
         <item quantity="other">%1$s ödemesi %2$d gün sonra</item>
     </plurals>
+
+    <string name="notif_section_payments">Ödemeler</string>
+    <string name="notif_section_money">Gelir ve bütçe</string>
+    <string name="notif_section_summary">Özet</string>
+    <string name="notif_section_time">Saat</string>
+    <string name="notif_late_title">Geciken ödemeler</string>
+    <string name="notif_late_subtitle">“Ödedim” diyene kadar: ilk hafta her gün, sonra haftada bir</string>
+    <string name="notif_income_title">Maaş günü</string>
+    <string name="notif_income_subtitle">“Maaşın yattı mı?” diye sorar</string>
+    <string name="notif_budget_title">Bütçe uyarısı</string>
+    <string name="notif_budget_subtitle" formatted="false">Sınırın %80’inde ve aşınca, birer kez</string>
+    <string name="notif_summary_title">Ay sonu özeti</string>
+    <string name="notif_summary_subtitle">Ayda bir: bir önceki aya göre az mı çok mu</string>
 </resources>

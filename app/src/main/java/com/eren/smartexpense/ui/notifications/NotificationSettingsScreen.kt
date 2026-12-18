@@ -2,12 +2,15 @@
  * NotificationSettingsScreen.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   Menü > Bildirimler sayfası. Üstte (bildirim izni yoksa) uyarı kartı, altında: hatırlatmalar açık/kapalı,
- *   hatırlatma saati (saat seçici penceresi), kaç gün önce (1, 2, 3, 5, 7 seçenekli pencere) ve
- *   "ödeme günü de hatırlat" anahtarı. Hatırlatmalar kapalıyken alttaki satırlar soluk ve dokunulamaz olur.
+ *   Menü > Bildirimler sayfası. Üstte (bildirim izni yoksa) uyarı kartı, altında dört bölüm:
+ *     Ödemeler       -> hatırlatmalar, geciken ödemeler, ödeme günü, kaç gün önce (1, 2, 3, 5, 7)
+ *     Gelir ve bütçe -> maaş günü sorusu, bütçe uyarısı
+ *     Özet           -> ay sonu özeti (kapalı gelir)
+ *     Saat           -> hepsinin ortak saati (saat seçici penceresi)
+ *   Ödeme hatırlatmaları kapalıyken o bölümün diğer satırları soluk ve dokunulamaz olur.
  *
  * Ne işe yarar:
- *   Kullanıcı abonelik bildirimlerinin ne zaman ve ne kadar önceden geleceğini kendisi seçer.
+ *   Kullanıcı hangi bildirimlerin, ne zaman ve ne kadar önceden geleceğini kendisi seçer.
  *   Bu dosya sadece ekranı çizer ve seçimi yukarıya bildirir (state hoisting: durum burada tutulmaz,
  *   ayarlar dışarıdan gelir, değişiklikler lambda'larla dışarıya gider).
  *
@@ -17,6 +20,7 @@
  *
  * Ne çağırır:
  *   - ui/components/SubPageScaffold.kt        -> üst çubuk + geri oku
+ *   - ui/settings/SettingsScreen.kt           -> SectionTitle, SettingsCard (Ayarlar ile aynı görünüm)
  *   - notifications/ReminderNotifications.kt  -> hasNotificationPermission (izin var mı?)
  *   - res/values/strings_notification_settings.xml -> metinler
  */
@@ -65,6 +69,8 @@ import com.eren.smartexpense.R
 import com.eren.smartexpense.data.settings.AppSettings
 import com.eren.smartexpense.notifications.hasNotificationPermission
 import com.eren.smartexpense.ui.components.SubPageScaffold
+import com.eren.smartexpense.ui.settings.SectionTitle
+import com.eren.smartexpense.ui.settings.SettingsCard
 import java.util.Locale
 
 // "Kaç gün önce" seçenekleri (sıra ekranda da böyle görünür).
@@ -78,6 +84,10 @@ fun NotificationSettingsScreen(
     onSetTime: (hour: Int, minute: Int) -> Unit,
     onSetDaysBefore: (Int) -> Unit,
     onSetOnDueDay: (Boolean) -> Unit,
+    onSetRemindLatePayments: (Boolean) -> Unit,
+    onSetIncomeNotices: (Boolean) -> Unit,
+    onSetBudgetNotices: (Boolean) -> Unit,
+    onSetMonthSummaryNotice: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
 
@@ -92,45 +102,92 @@ fun NotificationSettingsScreen(
     var showTimeDialog by remember { mutableStateOf(false) }
     var showDaysDialog by remember { mutableStateOf(false) }
 
-    // Altındaki satırlar hatırlatmalar kapalıyken devre dışı.
+    // Ödeme kartındaki diğer satırlar ödeme hatırlatmaları kapalıyken devre dışı.
     val rowsEnabled = settings.remindersEnabled
+    val anyEnabled = with(settings) { remindersEnabled || incomeNotices || budgetNotices || monthSummaryNotice }
 
     SubPageScaffold(title = stringResource(R.string.menu_notifications), onBack = onBack) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (!hasPermission) {
                 PermissionWarningCard(onClick = { openAppNotificationSettings(context) })
             }
 
-            SwitchRow(
-                title = stringResource(R.string.notif_reminders_title),
-                subtitle = stringResource(R.string.notif_reminders_subtitle),
-                checked = settings.remindersEnabled,
-                enabled = true,
-                onCheckedChange = onSetEnabled,
-            )
-            ValueRow(
-                title = stringResource(R.string.notif_time_title),
-                value = String.format(Locale.ROOT, "%02d:%02d", settings.reminderHour, settings.reminderMinute),
-                enabled = rowsEnabled,
-                onClick = { showTimeDialog = true },
-            )
-            ValueRow(
-                title = stringResource(R.string.notif_days_title),
-                value = pluralStringResource(R.plurals.notif_days_value, settings.remindDaysBefore, settings.remindDaysBefore),
-                enabled = rowsEnabled,
-                onClick = { showDaysDialog = true },
-            )
-            SwitchRow(
-                title = stringResource(R.string.notif_due_day_title),
-                subtitle = stringResource(R.string.notif_due_day_subtitle),
-                checked = settings.remindOnDueDay,
-                enabled = rowsEnabled,
-                onCheckedChange = onSetOnDueDay,
-            )
+            SectionTitle(R.string.notif_section_payments)
+            SettingsCard {
+                SwitchRow(
+                    title = stringResource(R.string.notif_reminders_title),
+                    subtitle = stringResource(R.string.notif_reminders_subtitle),
+                    checked = settings.remindersEnabled,
+                    enabled = true,
+                    onCheckedChange = onSetEnabled,
+                )
+                SwitchRow(
+                    title = stringResource(R.string.notif_late_title),
+                    subtitle = stringResource(R.string.notif_late_subtitle),
+                    checked = settings.remindLatePayments,
+                    enabled = rowsEnabled,
+                    onCheckedChange = onSetRemindLatePayments,
+                )
+                SwitchRow(
+                    title = stringResource(R.string.notif_due_day_title),
+                    subtitle = stringResource(R.string.notif_due_day_subtitle),
+                    checked = settings.remindOnDueDay,
+                    enabled = rowsEnabled,
+                    onCheckedChange = onSetOnDueDay,
+                )
+                ValueRow(
+                    title = stringResource(R.string.notif_days_title),
+                    value = pluralStringResource(R.plurals.notif_days_value, settings.remindDaysBefore, settings.remindDaysBefore),
+                    enabled = rowsEnabled,
+                    onClick = { showDaysDialog = true },
+                )
+            }
+
+            SectionTitle(R.string.notif_section_money)
+            SettingsCard {
+                SwitchRow(
+                    title = stringResource(R.string.notif_income_title),
+                    subtitle = stringResource(R.string.notif_income_subtitle),
+                    checked = settings.incomeNotices,
+                    enabled = true,
+                    onCheckedChange = onSetIncomeNotices,
+                )
+                SwitchRow(
+                    title = stringResource(R.string.notif_budget_title),
+                    subtitle = stringResource(R.string.notif_budget_subtitle),
+                    checked = settings.budgetNotices,
+                    enabled = true,
+                    onCheckedChange = onSetBudgetNotices,
+                )
+            }
+
+            SectionTitle(R.string.notif_section_summary)
+            SettingsCard {
+                SwitchRow(
+                    title = stringResource(R.string.notif_summary_title),
+                    subtitle = stringResource(R.string.notif_summary_subtitle),
+                    checked = settings.monthSummaryNotice,
+                    enabled = true,
+                    onCheckedChange = onSetMonthSummaryNotice,
+                )
+            }
+
+            // Saat bütün bildirimlerin ortak saati; bu yüzden ödeme kartının içinde değil.
+            SectionTitle(R.string.notif_section_time)
+            SettingsCard {
+                ValueRow(
+                    title = stringResource(R.string.notif_time_title),
+                    value = String.format(Locale.ROOT, "%02d:%02d", settings.reminderHour, settings.reminderMinute),
+                    enabled = anyEnabled,
+                    onClick = { showTimeDialog = true },
+                )
+            }
         }
     }
 
@@ -175,7 +232,7 @@ private fun PermissionWarningCard(onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(top = 8.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {

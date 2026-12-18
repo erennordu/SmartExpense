@@ -46,6 +46,9 @@ import com.eren.smartexpense.ui.util.formatDayMonth
 
 const val REMINDER_CHANNEL_ID = "payment_reminders"
 
+// Maaş, bütçe ve ay sonu özeti ayrı kanalda: kullanıcı telefon ayarlarından ödemelere dokunmadan kapatabilir.
+const val NOTICE_CHANNEL_ID = "income_budget_notices"
+
 // Kanal Android 8 (API 26) ve üstünde var; minSdk 26 olduğu için sürüm kontrolü gerekmez.
 // Aynı kanalı tekrar oluşturmak zararsız (var olanı değiştirmez), o yüzden her açılışta çağrılabilir.
 fun createReminderChannel(context: Context) {
@@ -56,7 +59,14 @@ fun createReminderChannel(context: Context) {
     ).apply {
         description = context.getString(R.string.reminder_channel_description)
     }
-    context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+    val notices = NotificationChannel(
+        NOTICE_CHANNEL_ID,
+        context.getString(R.string.notice_channel_name),
+        NotificationManager.IMPORTANCE_DEFAULT,
+    ).apply {
+        description = context.getString(R.string.notice_channel_description)
+    }
+    context.getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(channel, notices))
 }
 
 // Android 13 (API 33) ve sonrasında POST_NOTIFICATIONS izni verilmiş olmalı. Her sürümde kullanıcı uygulamanın

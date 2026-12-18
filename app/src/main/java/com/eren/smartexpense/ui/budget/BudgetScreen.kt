@@ -71,6 +71,7 @@ import com.eren.smartexpense.ui.components.AppIcons
 import com.eren.smartexpense.ui.components.CategoryIcon
 import com.eren.smartexpense.ui.components.LocalAmountsHidden
 import com.eren.smartexpense.ui.components.SubPageScaffold
+import com.eren.smartexpense.ui.subscriptions.rememberAskNotificationPermissionOnce
 import com.eren.smartexpense.ui.components.categoryColor
 import com.eren.smartexpense.ui.components.hiddenAmountDescription
 import com.eren.smartexpense.ui.components.maskedAmountShort
@@ -85,7 +86,20 @@ import com.eren.smartexpense.ui.util.formatAmountForInput
 fun BudgetRoute(onBack: () -> Unit) {
     val viewModel: BudgetViewModel = viewModel(factory = BudgetViewModel.Factory)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    BudgetScreen(state = state, onSaveBudget = viewModel::setBudget, onSaveLimit = viewModel::setLimit, onBack = onBack)
+    // Sınır uyarısı bildirimi gidebilsin diye izin bir kez sorulur (daha önce sorulduysa bir şey yapmaz).
+    val askNotificationPermission = rememberAskNotificationPermissionOnce()
+    BudgetScreen(
+        state = state,
+        onSaveBudget = { kurus ->
+            viewModel.setBudget(kurus)
+            if (kurus != null) askNotificationPermission()
+        },
+        onSaveLimit = { category, kurus ->
+            viewModel.setLimit(category, kurus)
+            if (kurus != null) askNotificationPermission()
+        },
+        onBack = onBack,
+    )
 }
 
 // state null: veriler henüz gelmedi, sadece başlık görünür.
