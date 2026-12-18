@@ -66,7 +66,7 @@ yazmak için geliştirildi. Kod dosyalarının başında "bu dosya ne yapar, kim
 Uygulamayı açtığında ayın özetini dört kartta görürsün:
 
 - **Gelir – Gider:** Bu ay ne kadar geldi, ne kadar gitti ve kalan para. Ay sonu tahminini de gösterir.
-- **Bütçe:** Aylık bütçenin yüzde kaçını kullandığını gösteren bir çubuk. Bütçeyi aşarsan kart uyarır.
+- **Bütçe:** Aylık bütçenin yüzde kaçını kullandığını gösteren bir çubuk. Bütçeyi aşarsan ya da bir kategori sınırına yaklaşırsan kart uyarır.
 - **Borçlarım:** Taksitler, krediler ve kart ekstreleri. Yaklaşan ödeme de burada görünür.
 - **Abonelikler:** Netflix, Spotify, spor salonu gibi her ay tekrar eden ödemeler.
 
@@ -74,6 +74,7 @@ Kartlar satır satır açılıp kapanır; ayrıntıyı istemiyorsan sadece başl
 Altında **son harcamalar** listelenir. Sağ üstteki göz simgesiyle tüm tutarları gizleyebilirsin. Bu, kalabalık bir yerde telefonu açtığında işe yarar.
 
 Maaş günün geldiğinde ana sayfa **"Maaşın yattı mı?"** diye sorar: "Evet", "Farklı tutar" ya da "Henüz değil" diyerek gelirini tek dokunuşla onaylarsın.
+Kira ya da fatura günü geldiğinde de aynı şekilde **"Ödendi mi?"** diye sorabilir.
 
 <br clear="right">
 
@@ -100,7 +101,8 @@ Yapay zekânın okuduğu hiçbir şey sen onaylamadan kaydedilmez. İnternet yok
 - Üstteki çiplerle **kategoriye göre süz**: Market, Yeme-İçme, Ulaşım, Faturalar ve diğerleri.
 - **Ara:** "migros" yazsan da "MİGROS" yazsan da bulur (Türkçe karakterlere duyarsız arama).
 - Bir harcamaya dokunup **düzenle**, menüden **sil**. Yanlışlıkla sildiysen "Geri al" ile geri getir.
-- Üstteki **Abonelikler** sekmesinde düzenli ödemelerini yönetirsin. Ödeme günü gelince harcama kendiliğinden eklenir ve bildirim gelir.
+- Üstteki **Abonelikler** sekmesinde düzenli ödemelerini yönetirsin. Ödeme günü gelince harcama kendiliğinden eklenir;
+  istersen uygulama eklemeden önce sana sorar.
 
 <br clear="right">
 
@@ -129,6 +131,31 @@ Yapay zekânın okuduğu hiçbir şey sen onaylamadan kaydedilmez. İnternet yok
 - **Gider:** Bu ayın toplam gideri, gelirine oranı ve kalan para. Altında **kategorilere göre dağılım** çubukları ve
   bu ayın tüm giderleri yer alır. Bir gidere dokunursan düzenleme formu açılır.
 
+### 🎯 Bütçe: Kategori kategori sınır koy
+
+- Aylık toplam bütçenin yanında **her kategoriye ayrı sınır** koyarsın: "Markete ayda en fazla ₺3.000".
+- Sınır koyarken geçen ay o kategoriye ne kadar harcadığını görür, önerilen tutarlardan birini seçebilirsin.
+- Sınırın **%80'ine** gelince ve sınırı aşınca uygulama uyarır.
+
+### ✅ Bu ayın ödemeleri: Ne ödendi, ne kaldı?
+
+- Kira, fatura, abonelik ve borçların **Bekleyenler**, **Yaklaşanlar** ve **Ödenenler** diye ayrılır; bu ay daha ne kadar ödeyeceğin en üstte yazar.
+- Bir ödemede **"Bana sor"** açıksa harcama kendiliğinden eklenmez. "Ödedim", "Henüz değil" ya da "Bu ay ödeme yok" dersin.
+- Elektrik, su gibi **tutarı her ay değişen** ödemelerde, öderken o ayın tutarını yazarsın.
+
+### 🔔 Bildirimler: Uygulamayı açmadan haberin olsun
+
+| Bildirim | Ne zaman gelir? |
+|---|---|
+| Ödeme hatırlatması | Ödeme gününden önce; kaç gün önce ve saat kaçta olacağını sen seçersin |
+| "Ödendi mi?" sorusu | "Bana sor" açık olan ödemelerin gününde |
+| Geciken ödeme | "Ödedim" diyene kadar ilk hafta her gün, sonra haftada bir |
+| Maaş günü | "Maaşın yattı mı?" sorusu |
+| Bütçe uyarısı | Bir sınırın %80'ine gelince ve sınır aşılınca, birer kez |
+| Ay sonu özeti | Ayda bir, bir önceki aya göre az mı çok mu harcadığın (başlangıçta kapalıdır) |
+
+Her biri ayarlardan ayrı ayrı açılıp kapatılır. Tutarları gizlediysen bildirimlerde de tutar yazmaz.
+
 ### ✨ Asistan: Harcamalarına soru sor
 
 <img src="docs/screenshots/assistant.png" width="230" align="right" alt="Asistan">
@@ -151,9 +178,9 @@ Asistan **harcama da ekleyebilir**: "Dün Migros'a 250 TL ekle" yazarsan bir ön
 | Karanlık / açık tema | Sistem ayarını takip eder ya da elle seçilir; vurgu rengini değiştirebilirsin |
 | Türkçe / English | Uygulama içinden dil değiştirme, telefonun dilinden bağımsız |
 | Tutarları gizle | Ekrandaki tüm para tutarlarını tek dokunuşla maskeler |
-| Hatırlatmalar | Abonelik ve borç ödemeleri için günü gelince bildirim |
 | CSV dışa aktarma | Tüm harcamalarını Excel'de açılabilen bir dosyaya aktarır |
 | Tanıtım ekranı | İlk açılışta uygulamayı dört sayfada tanıtır |
+| Hareketli açılış logosu | Açılışta logodaki grafik çizilir (Android 12 ve sonrası) |
 
 ---
 
@@ -200,9 +227,9 @@ Modelin cevabı bir JSON şemasına bağlıdır ve uygulama tarafında ayrıca d
 | Arayüz | Jetpack Compose, Material 3 |
 | Mimari | MVVM, tek yönlü veri akışı, Repository deseni |
 | Asenkron işler | Kotlin Coroutines, Flow / StateFlow |
-| Veritabanı | Room (7 sürüm, migration testleriyle) |
+| Veritabanı | Room (8 sürüm, migration testleriyle) |
 | Ayarlar | DataStore |
-| Arka plan işleri | WorkManager (otomatik ödeme kaydı, hatırlatma bildirimleri) |
+| Arka plan işleri | WorkManager (otomatik ödeme kaydı; ödeme, maaş, bütçe ve ay sonu bildirimleri) |
 | Yapay zekâ | Claude API (`anthropic-java` SDK) |
 | Test | JUnit, Compose UI Test, Room migration testleri |
 | Bağımlılık yönetimi | Gradle Version Catalog (`libs.versions.toml`) |
@@ -252,8 +279,8 @@ app/src/main/java/com/eren/smartexpense/
 │   ├── income/            gelir ve ay sonu tahmini
 │   ├── settings/          DataStore ayarları
 │   └── export/            CSV dışa aktarma
-├── notifications/         hatırlatma işi ve bildirimler
-└── ui/                    her ekran kendi klasöründe (home, expenses, summary, income, ask…)
+├── notifications/         günlük iş, bildirim kuralları ve bildirimler
+└── ui/                    her ekran kendi klasöründe (home, expenses, budget, payments, income, ask…)
 ```
 
 Daha fazla ayrıntı: [Mimari](docs/ARCHITECTURE.md) · [Room rehberi](docs/ROOM-GUIDE.md) · [Fiş okuma rehberi](docs/RECEIPT-GUIDE.md)
@@ -299,8 +326,8 @@ Android Studio'da projeyi aç ve ▶ Run'a bas, ya da komut satırından:
 
 | Test türü | Dosya | Test sayısı | Neyi kontrol eder? |
 |---|---|---|---|
-| Birim testleri (`src/test`) | 41 | 365 | Fiş ve soru çözümleyiciler, para ve tarih hesapları, ViewModel'ler |
-| Cihaz testleri (`src/androidTest`) | 29 | 202 | Compose ekranları, veritabanı sorguları, migration'lar, arka plan işleri |
+| Birim testleri (`src/test`) | 45 | 380 | Fiş ve soru çözümleyiciler, para ve tarih hesapları, bildirim kuralları, ViewModel'ler |
+| Cihaz testleri (`src/androidTest`) | 36 | 226 | Compose ekranları, veritabanı sorguları, migration'lar, arka plan işleri |
 
 Cihaz testleri bir emülatör ya da bağlı bir telefon gerektirir.
 
@@ -320,7 +347,9 @@ Cihaz testleri bir emülatör ya da bağlı bir telefon gerektirir.
 ## Yol haritası
 
 - [ ] API anahtarını bir sunucunun arkasına taşımak (yayın öncesi zorunlu)
-- [ ] Kategori bazında bütçeler ("Markete ayda en fazla ₺3.000")
+- [x] Kategori bazında bütçeler
+- [x] Ödeme onayı ve bu ayın ödemeleri sayfası
+- [x] Maaş günü, bütçe ve ay sonu bildirimleri
 - [ ] Hızlı giriş: son mağazalar, tek dokunuşla "Dün"
 - [ ] Uygulama kilidi (parmak izi / PIN)
 - [ ] Sesle harcama girişi
