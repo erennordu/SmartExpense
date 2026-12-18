@@ -8,10 +8,10 @@
  * Ne işe yarar:
  *   Soru sorma özelliğinin "anlama" adımı. Adımlar: anahtar var mı bak -> soruyu + bugünün tarihini
  *   içeren Türkçe talimatı gönder -> Claude'dan JSON şemasına uyan bir cevap iste -> parseSpendingQueryJson
- *   ile çöz -> hata olursa 4 hata türünden birine çevir.
+ *   ile çöz -> hata olursa 5 hata türünden birine çevir.
  *   Gizlilik: Claude'a SADECE soru metni ve bugünün tarihi gider; harcamalarınız asla gitmez.
  *   Cevabı (toplamı) Claude değil, biz harcamalardan hesaplarız (SpendingAnswer.kt).
- *   Hata türleri: ReceiptScanException'ın 4 türü (anahtar yok, anahtar geçersiz, internet yok, anlaşılmadı)
+ *   Hata türleri: ReceiptScanException'ın 5 türü (anahtar yok, anahtar geçersiz, internet yok, hizmet kullanılamıyor, anlaşılmadı)
  *   her Claude çağrısı için aynı olduğundan fişteki sınıfı aynen kullanıyoruz.
  *
  * Kullandığı dosyalar:
@@ -19,6 +19,7 @@
  *   - data/ask/SpendingQueryParser.kt   -> parseSpendingQueryJson: Claude'un JSON metnini SpendingQuery'ye çevirir
  *   - data/ask/SpendingQuery.kt         -> döndürülen paket ve QueryType (şemadaki tür listesi)
  *   - data/receipt/ReceiptScanner.kt    -> fırlatılan hata türleri (ReceiptScanException)
+ *   - data/receipt/ClaudeErrors.kt      -> SDK hatasını o türlere çevirir
  *   - data/model/Category.kt            -> şemadaki ve talimattaki kategori listesi (Category.entries)
  *   - Anthropic Java SDK                -> API isteği (com.anthropic.*)
  *
@@ -32,10 +33,7 @@ package com.eren.smartexpense.data.ask
 import com.anthropic.client.AnthropicClient
 import com.anthropic.client.okhttp.AnthropicOkHttpClient
 import com.anthropic.core.JsonValue
-import com.anthropic.errors.AnthropicIoException
-import com.anthropic.errors.AnthropicServiceException
-import com.anthropic.errors.PermissionDeniedException
-import com.anthropic.errors.UnauthorizedException
+import com.anthropic.errors.AnthropicException
 import com.anthropic.models.messages.ContentBlockParam
 import com.anthropic.models.messages.JsonOutputFormat
 import com.anthropic.models.messages.MessageCreateParams
@@ -44,6 +42,7 @@ import com.anthropic.models.messages.StopReason
 import com.anthropic.models.messages.TextBlockParam
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.receipt.ReceiptScanException
+import com.eren.smartexpense.data.receipt.claudeErrorToScanException
 import java.time.Duration
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -96,14 +95,9 @@ class ClaudeQuestionParser(
             } catch (e: ReceiptScanException) {
                 // Kendi fırlattığımız hatalar aşağıdaki "diğer hata" yakalayıcılarına takılmasın.
                 throw e
-            } catch (e: UnauthorizedException) { // 401: anahtar geçersiz
-                throw ReceiptScanException.InvalidKey()
-            } catch (e: PermissionDeniedException) { // 403: anahtarın izni yok
-                throw ReceiptScanException.InvalidKey()
-            } catch (e: AnthropicIoException) { // internet yok / bağlantı koptu
-                throw ReceiptScanException.Network()
-            } catch (e: AnthropicServiceException) { // sunucunun verdiği diğer hatalar (aşırı yük, 400 vb.)
-                throw ReceiptScanException.Unreadable()
+            } catch (e: AnthropicException) {
+                // SDK'nın bütün hatalarının ortak üst sınıfı; hangi türe çevrileceği ClaudeErrors.kt'de.
+                throw claudeErrorToScanException(e)
             }
         }
     }

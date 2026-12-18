@@ -12,10 +12,11 @@
  *   Cevapta ayrıca "emin olmadığım alanlar" (uncertainFields) ve kısa neden (uncertaintyNote) de istenir;
  *   form bunlarla sarı "⚠ Kontrol et" kartlarını çizer.
  *   Adımlar: anahtar var mı bak -> fotoğrafı + Türkçe talimatı gönder -> Claude'dan JSON şemasına
- *   uyan bir cevap iste -> parseReceiptJson ile çöz -> hata olursa 4 hata türünden birine çevir.
+ *   uyan bir cevap iste -> parseReceiptJson ile çöz -> hata olursa 5 hata türünden birine çevir.
  *
  * Kullandığı dosyalar:
  *   - data/receipt/ReceiptScanner.kt  -> uyguladığı sözleşme ve fırlattığı hata türleri
+ *   - data/receipt/ClaudeErrors.kt    -> SDK hatasını bizim hata türümüze çevirir
  *   - data/receipt/ReceiptParser.kt   -> parseReceiptJson: Claude'un JSON metnini ScannedReceipt'e çevirir
  *   - data/receipt/ScannedReceipt.kt  -> döndürdüğü paket
  *   - data/model/Category.kt          -> şemadaki izin verilen kategori listesi (Category.entries)
@@ -31,10 +32,7 @@ package com.eren.smartexpense.data.receipt
 import com.anthropic.client.AnthropicClient
 import com.anthropic.client.okhttp.AnthropicOkHttpClient
 import com.anthropic.core.JsonValue
-import com.anthropic.errors.AnthropicIoException
-import com.anthropic.errors.AnthropicServiceException
-import com.anthropic.errors.PermissionDeniedException
-import com.anthropic.errors.UnauthorizedException
+import com.anthropic.errors.AnthropicException
 import com.anthropic.models.messages.Base64ImageSource
 import com.anthropic.models.messages.ContentBlockParam
 import com.anthropic.models.messages.ImageBlockParam
@@ -102,14 +100,9 @@ class ClaudeReceiptScanner(
             } catch (e: ReceiptScanException) {
                 // Kendi fırlattığımız hatalar aşağıdaki "diğer hata" yakalayıcılarına takılmasın.
                 throw e
-            } catch (e: UnauthorizedException) { // 401: anahtar geçersiz
-                throw ReceiptScanException.InvalidKey()
-            } catch (e: PermissionDeniedException) { // 403: anahtarın izni yok
-                throw ReceiptScanException.InvalidKey()
-            } catch (e: AnthropicIoException) { // internet yok / bağlantı koptu
-                throw ReceiptScanException.Network()
-            } catch (e: AnthropicServiceException) { // sunucunun verdiği diğer hatalar (aşırı yük, 400 vb.)
-                throw ReceiptScanException.Unreadable()
+            } catch (e: AnthropicException) {
+                // SDK'nın bütün hatalarının ortak üst sınıfı; hangi türe çevrileceği ClaudeErrors.kt'de.
+                throw claudeErrorToScanException(e)
             }
         }
     }

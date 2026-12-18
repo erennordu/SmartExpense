@@ -34,6 +34,8 @@
     <string name="scan_error_reason_not_receipt">Bu fotoğrafta bir fiş görünmüyor.</string>
     <string name="scan_error_title_network">Bağlantı yok</string>
     <string name="scan_error_reason_network">İnternete bağlanınca okuyabiliriz.</string>
+    <string name="scan_error_title_unavailable">Hizmet şu an kullanılamıyor</string>
+    <string name="scan_error_reason_unavailable">Sorun fişinde değil. Sonra tekrar deneyebilirsin.</string>
     <string name="scan_error_title_no_key">Fiş okuma henüz hazır değil</string>
     <string name="scan_error_reason_no_key">Claude API anahtarı eklenmedi.</string>
     <string name="scan_error_title_invalid_key">Fiş okuma şu an çalışmıyor</string>

@@ -18,7 +18,7 @@
  *   Bu dosya renkleri sadece MaterialTheme.colorScheme ve MaterialTheme.extraColors'tan alır (sabit renk yok).
  *
  * Kullandığı dosyalar:
- *   - data/receipt/ImageLoader.kt        -> calculateInSampleSize (küçük resim için küçültme katsayısı)
+ *   - data/receipt/ImageLoader.kt        -> calculateInSampleSize (küçük resim için küçültme katsayısı), rotateToUpright (yan fotoğrafı düzeltir)
  *   - data/model/Category.kt             -> kategori listesi ve adları (labelRes)
  *   - ui/components/CategoryVisuals.kt   -> Category.icon(): çipteki ikon
  *   - ui/theme/Theme.kt                  -> MaterialTheme.extraColors (warn*, ai*, down, text2)
@@ -34,8 +34,6 @@ import androidx.compose.material3.Icon
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Matrix
-import android.media.ExifInterface
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -44,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import com.eren.smartexpense.data.receipt.calculateInSampleSize
+import com.eren.smartexpense.data.receipt.rotateToUpright
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.BorderStroke
@@ -115,30 +114,8 @@ internal suspend fun decodeReceiptThumbnail(context: Context, uri: Uri): Bitmap?
             }
             val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
                 ?: return@withContext null
-            // EXIF yönü: kamera fotoğrafı yan kaydedip yönü etikete yazar; etiketi okuyup bitmap'i döndürürüz.
-            // Yeni bir InputStream gerekir (ilki tüketildi). Okunamazsa derece 0 sayılır, resim döndürülmez.
-            val degrees = try {
-                resolver.openInputStream(uri)?.use { stream ->
-                    when (ExifInterface(stream).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-                        ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                        ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                        ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                        else -> 0f
-                    }
-                } ?: 0f
-            } catch (e: Exception) {
-                0f
-            }
-            if (degrees == 0f) {
-                decoded
-            } else {
-                val matrix = Matrix().apply { postRotate(degrees) }
-                try {
-                    Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
-                } catch (e: Exception) {
-                    decoded
-                }
-            }
+            // Yan kaydedilmiş fotoğrafı düzelt (ImageLoader.kt); Claude'a giden resim de aynı fonksiyonla düzeltilir.
+            rotateToUpright(resolver, uri, decoded)
         } catch (e: Exception) {
             null
         }

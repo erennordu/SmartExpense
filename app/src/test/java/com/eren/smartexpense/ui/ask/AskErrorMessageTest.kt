@@ -5,6 +5,7 @@
  *   askErrorMessage'ın hatayı doğru mesaja çevirdiğini telefon olmadan dener:
  *     - anahtar yok / ağ hatası -> soru ekranına özel mesajlar (ask_error_...; tarama mesajları \"elle gir\" der, burada yanlış olur)
  *     - anahtar geçersiz -> taramayla ortak mesaj (scan_error_invalid_key)
+ *     - hizmet kullanılamıyor (bakiye bitti, Claude yoğun) -> "şu an cevap veremiyorum" mesajı
  *     - "okunamadı" ve beklenmeyen her hata -> "Soruyu anlayamadım" mesajı (fiş mesajı değil)
  *
  * Kullandığı dosyalar:
@@ -36,6 +37,11 @@ class AskErrorMessageTest {
     @Test
     fun `network uses ask message`() {
         assertEquals(R.string.ask_error_network, askErrorMessage(ReceiptScanException.Network()))
+    }
+
+    @Test
+    fun `unavailable service does not blame the question`() {
+        assertEquals(R.string.ask_error_unavailable, askErrorMessage(ReceiptScanException.Unavailable()))
     }
 
     @Test

@@ -2,8 +2,9 @@
  * ImageLoader.kt
  * ------------------------------------------------------------
  * Ne yapar:
- *   İki şey içerir:
+ *   Şunları içerir:
  *     - calculateInSampleSize: "fotoğrafı kaç kat küçülterek açayım?" sorusunun cevabını hesaplar
+ *     - exifRotationDegrees ve rotateToUpright: yan kaydedilmiş fotoğrafı düzeltir
  *     - ImageLoader: seçilen/çekilen fotoğrafı (Uri) okur, uzun kenarı en fazla 1568 piksele indirir
  *       ve JPEG bayt dizisi (ByteArray) olarak verir
  *
@@ -18,16 +19,21 @@
  *   - Android'in BitmapFactory ve ContentResolver sınıfları -> fotoğrafı açmak için
  *
  * Bu dosyayı kullananlar:
- *   - ui/addexpense/ExpenseFormParts.kt -> calculateInSampleSize: banner küçük resmini küçülterek açar
+ *   - ui/addexpense/ExpenseFormParts.kt -> calculateInSampleSize: banner küçük resmini küçülterek açar,
+ *     rotateToUpright ile düzeltir
  *   - AppContainer.kt -> tek bir ImageLoader oluşturup saklar
  *   - ui/scan/ReceiptScanViewModel.kt -> loadJpeg ile fotoğrafı ClaudeReceiptScanner.scan'e vermeden önce hazırlar
- *   - test/.../data/receipt/ImageLoaderTest.kt -> calculateInSampleSize'ı dener
+ *   - test/.../data/receipt/ImageLoaderTest.kt -> calculateInSampleSize ve exifRotationDegrees'i dener
+ *   - androidTest/.../data/receipt/ImageLoaderRotationTest.kt -> yan fotoğrafın dik çıktığını gerçek Bitmap ile dener
  */
 package com.eren.smartexpense.data.receipt
 
+import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import java.io.ByteArrayOutputStream
 
@@ -46,6 +52,34 @@ fun calculateInSampleSize(width: Int, height: Int, maxEdge: Int = MAX_EDGE): Int
         sampleSize *= 2
     }
     return sampleSize
+}
+
+// EXIF: fotoğraf dosyasının içindeki bilgi etiketleri (çekim tarihi, yön...). Telefon dik çekilen fotoğrafı çoğu
+// zaman yan kaydeder ve yön etiketine "göstermeden önce şu kadar döndür" yazar. Bu fonksiyon etiketi dereceye çevirir.
+fun exifRotationDegrees(orientation: Int): Float = when (orientation) {
+    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+    else -> 0f // etiket yok ya da "normal": döndürme
+}
+
+// Uri'deki fotoğrafın yön etiketini okuyup bitmap'i dik hale getirir. BitmapFactory etiketi kendisi uygulamaz.
+// Etiket okunamazsa ya da döndürme başarısız olursa bitmap olduğu gibi döner: yan fotoğraf, hiç fotoğraf olmamasından iyidir.
+fun rotateToUpright(resolver: ContentResolver, uri: Uri, bitmap: Bitmap): Bitmap = try {
+    // Yeni bir InputStream gerekir: fotoğrafı açarken kullanılan akış sonuna kadar okundu.
+    val orientation = resolver.openInputStream(uri)?.use { stream ->
+        ExifInterface(stream).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+    } ?: ExifInterface.ORIENTATION_NORMAL
+    val degrees = exifRotationDegrees(orientation)
+    if (degrees == 0f) {
+        bitmap
+    } else {
+        // Matrix: "resmi şu kadar döndür" gibi dönüşümleri tutan Android sınıfı.
+        val matrix = Matrix().apply { postRotate(degrees) }
+        Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+    }
+} catch (e: Exception) {
+    bitmap
 }
 
 // context: fotoğrafı Uri'den okumak için ContentResolver gerekiyor, o da Context'ten geliyor.
@@ -84,10 +118,15 @@ class ImageLoader(private val context: Context) {
             decoded
         }
 
-        // 4. aşama: JPEG'e sıkıştır (85 = iyi kalite, makul boyut) ve baytları ver.
+        // 4. aşama: yan kaydedildiyse dik hale getir. Aşağıda yeniden JPEG yapınca yön etiketi kaybolur;
+        // burada döndürmezsek Claude fişi yan görürdü. (Küçülttükten sonra döndürmek daha az bellek ister.)
+        val upright = rotateToUpright(resolver, uri, scaled)
+
+        // 5. aşama: JPEG'e sıkıştır (85 = iyi kalite, makul boyut) ve baytları ver.
         val output = ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.JPEG, 85, output)
-        // Belleği hemen geri ver; ikisi aynı nesne olabilir, o yüzden kontrol ediyoruz.
+        upright.compress(Bitmap.CompressFormat.JPEG, 85, output)
+        // Belleği hemen geri ver; bazıları aynı nesne olabilir, o yüzden kontrol ediyoruz.
+        if (upright !== scaled) upright.recycle()
         if (scaled !== decoded) scaled.recycle()
         decoded.recycle()
         return output.toByteArray()

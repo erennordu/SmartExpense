@@ -28,6 +28,8 @@
     <string name="scan_error_reason_not_receipt">There does not seem to be a receipt in this photo.</string>
     <string name="scan_error_title_network">No connection</string>
     <string name="scan_error_reason_network">We can read it once you are online.</string>
+    <string name="scan_error_title_unavailable">The service is unavailable right now</string>
+    <string name="scan_error_reason_unavailable">Your receipt is fine. You can try again later.</string>
     <string name="scan_error_title_no_key">Receipt reading is not ready yet</string>
     <string name="scan_error_reason_no_key">The Claude API key has not been added.</string>
     <string name="scan_error_title_invalid_key">Receipt reading is not working right now</string>

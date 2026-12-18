@@ -43,6 +43,12 @@ class ScanErrorMessageTest {
         assertEquals(R.string.scan_error_network, scanErrorMessage(ReceiptScanException.Network()))
     }
 
+    // Bakiye bitti / Claude yoğun: kullanıcı sorunu fişte aramasın.
+    @Test
+    fun unavailable_mapsToUnavailableMessage() {
+        assertEquals(R.string.scan_error_unavailable, scanErrorMessage(ReceiptScanException.Unavailable()))
+    }
+
     @Test
     fun unreadable_mapsToUnreadableMessage() {
         assertEquals(R.string.scan_error_unreadable, scanErrorMessage(ReceiptScanException.Unreadable()))
@@ -60,6 +66,7 @@ class ScanErrorMessageTest {
         assertEquals(ScanErrorKind.NO_API_KEY, scanErrorKind(ReceiptScanException.NoApiKey()))
         assertEquals(ScanErrorKind.INVALID_KEY, scanErrorKind(ReceiptScanException.InvalidKey()))
         assertEquals(ScanErrorKind.NETWORK, scanErrorKind(ReceiptScanException.Network()))
+        assertEquals(ScanErrorKind.UNAVAILABLE, scanErrorKind(ReceiptScanException.Unavailable()))
         assertEquals(ScanErrorKind.UNREADABLE, scanErrorKind(ReceiptScanException.Unreadable()))
         assertEquals(ScanErrorKind.UNREADABLE, scanErrorKind(IllegalStateException()))
     }

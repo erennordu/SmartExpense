@@ -5,7 +5,7 @@
  *   Fiş taramanın o an hangi aşamada olduğunu anlatan 4 durumu tanımlar:
  *   Idle (bekliyor), Loading (Claude okuyor), Success (okunan bilgiler hazır),
  *   Error (okunamadı, ekrana yazılacak mesajın numarasıyla ve hatanın türüyle: ScanErrorKind).
- *   ScanErrorKind: hatanın 4 türü (anahtar yok, anahtar geçersiz, internet yok, fiş okunamadı).
+ *   ScanErrorKind: hatanın 5 türü (anahtar yok, anahtar geçersiz, internet yok, hizmet kullanılamıyor, fiş okunamadı).
  *
  * Ne işe yarar:
  *   ViewModel durumu bu paketle ekrana bildirir; ekran sadece "hangi durumdayız?" diye bakıp
@@ -30,9 +30,9 @@ import com.eren.smartexpense.data.receipt.ScannedReceipt
 import com.eren.smartexpense.data.receipt.UnreadableReason
 
 // Hatanın türü. Mesaj numarası (messageRes) sadece bir yazıyı seçer; tür ise EKRANIN DAVRANIŞINI seçer:
-// ör. sadece NETWORK'te "Sonra oku" butonu çıkar (internet gelince okunabilir), UNREADABLE'da ipuçları gösterilir.
+// ör. NETWORK ve UNAVAILABLE'da "Sonra oku" butonu çıkar (fotoğraf iyi, sonra okunabilir), UNREADABLE'da ipuçları gösterilir.
 // enum class: sabit, kapalı bir seçenek listesi (Category gibi).
-enum class ScanErrorKind { NO_API_KEY, INVALID_KEY, NETWORK, UNREADABLE }
+enum class ScanErrorKind { NO_API_KEY, INVALID_KEY, NETWORK, UNAVAILABLE, UNREADABLE }
 
 // sealed interface: olası durumların listesi KAPALI; alt türler sadece bu dosyada yazılabilir.
 // Ekranda "when" ile her durumu ele alırken birini unutursak derleyici uyarır.

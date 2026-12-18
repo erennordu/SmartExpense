@@ -69,7 +69,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 // Hata -> mesaj eşlemesi (top-level: ViewModel olmadan test edilebilir). Anahtar yok / geçersiz / ağ hatası
-// Anahtar yok ve ağ hatası için soru ekranına özel mesajlar var: taramadaki mesajlar "elle girebilirsin"
+// Anahtar yok, ağ hatası ve hizmet kullanılamıyor için soru ekranına özel mesajlar var: taramadaki mesajlar "elle girebilirsin"
 // der, bu ekranda yanlış olurdu. Geçersiz anahtar mesajı iki ekranda da aynı olduğundan taramadan alınır.
 // ReceiptScanException.Unreadable'ın mesajı "Fiş okunamadı"dır; soru ekranında anlamsız olacağı için
 // o ve beklenmeyen her hata "Soruyu anlayamadım" mesajına gider.
@@ -78,7 +78,8 @@ fun askErrorMessage(error: Throwable): Int = when (error) {
     is ReceiptScanException.NoApiKey -> R.string.ask_error_no_key
     is ReceiptScanException.Network -> R.string.ask_error_network
     is ReceiptScanException.InvalidKey -> scanErrorMessage(error)
-
+    // Bakiye bitti / Claude yoğun: soruyu değiştirmek işe yaramaz, "anlayamadım" demek yanıltırdı.
+    is ReceiptScanException.Unavailable -> R.string.ask_error_unavailable
     else -> R.string.ask_error_not_understood
 }
 

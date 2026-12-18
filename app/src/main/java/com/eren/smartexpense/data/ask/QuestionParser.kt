@@ -7,7 +7,7 @@
  * Ne işe yarar:
  *   Soruyu kimin anladığını (Claude mu, testteki sahte çözücü mü, ileride bir sunucu mu) gizler.
  *   Soru ekranı sadece bu sözleşmeyi bilir; arkadaki sınıf değişince ekran etkilenmez.
- *   Hata olursa ReceiptScanException türlerinden biri fırlatılır (ReceiptScanner ile aynı 4 tür).
+ *   Hata olursa ReceiptScanException türlerinden biri fırlatılır (ReceiptScanner ile aynı 5 tür).
  *
  * Kullandığı dosyalar:
  *   - data/ask/SpendingQuery.kt             -> parse'ın döndürdüğü paket

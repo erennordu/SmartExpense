@@ -81,6 +81,7 @@ fun ScanErrorSheet(
     val titleRes = when (kind) {
         ScanErrorKind.UNREADABLE -> R.string.scan_error_title_unreadable
         ScanErrorKind.NETWORK -> R.string.scan_error_title_network
+        ScanErrorKind.UNAVAILABLE -> R.string.scan_error_title_unavailable
         ScanErrorKind.NO_API_KEY -> R.string.scan_error_title_no_key
         ScanErrorKind.INVALID_KEY -> R.string.scan_error_title_invalid_key
     }
@@ -94,6 +95,7 @@ fun ScanErrorSheet(
             null -> R.string.scan_error_reason_unreadable
         }
         ScanErrorKind.NETWORK -> R.string.scan_error_reason_network
+        ScanErrorKind.UNAVAILABLE -> R.string.scan_error_reason_unavailable
         ScanErrorKind.NO_API_KEY -> R.string.scan_error_reason_no_key
         ScanErrorKind.INVALID_KEY -> R.string.scan_error_reason_invalid_key
     }

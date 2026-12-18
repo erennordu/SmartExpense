@@ -831,8 +831,8 @@ class MainActivity : AppCompatActivity() {
                                         },
                                         // Sayfayı kapat, form boş kalsın (Idle).
                                         onManual = { scanViewModel.reset() },
-                                        // "Sonra oku" sadece internet yokken: fotoğraf sonra okunabilir.
-                                        onLater = if (error.kind == ScanErrorKind.NETWORK) {
+                                        // "Sonra oku" internet yokken ya da hizmet kullanılamazken: fotoğraf iyi, sonra okunabilir.
+                                        onLater = if (error.kind == ScanErrorKind.NETWORK || error.kind == ScanErrorKind.UNAVAILABLE) {
                                             {
                                                 val uri = scanViewModel.lastUri
                                                 if (uri != null) {

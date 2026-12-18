@@ -64,6 +64,7 @@ fun scanErrorMessage(error: Throwable): Int =
             is ReceiptScanException.NoApiKey -> R.string.scan_error_no_key
             is ReceiptScanException.InvalidKey -> R.string.scan_error_invalid_key
             is ReceiptScanException.Network -> R.string.scan_error_network
+            is ReceiptScanException.Unavailable -> R.string.scan_error_unavailable
             is ReceiptScanException.Unreadable -> R.string.scan_error_unreadable
         }
     } else {
@@ -79,6 +80,7 @@ fun scanErrorKind(error: Throwable): ScanErrorKind =
             is ReceiptScanException.NoApiKey -> ScanErrorKind.NO_API_KEY
             is ReceiptScanException.InvalidKey -> ScanErrorKind.INVALID_KEY
             is ReceiptScanException.Network -> ScanErrorKind.NETWORK
+            is ReceiptScanException.Unavailable -> ScanErrorKind.UNAVAILABLE
             is ReceiptScanException.Unreadable -> ScanErrorKind.UNREADABLE
         }
     } else {
