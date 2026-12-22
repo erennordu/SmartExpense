@@ -24,6 +24,7 @@
  *   - ui/summary/MonthlySummary.kt     -> MonthlySummary, CategoryTotal (percent)
  *   - ui/components/CategoryVisuals.kt -> categoryColor (dilim rengi)
  *   - ui/components/AmountText.kt      -> maskedAmount (göz düğmesiyle gizlenince "•••• ₺")
+ *   - ui/home/HomeCardParts.kt        -> shrinkToFit (ortadaki tutar sığmazsa yazıyı küçültür)
  *   - res/values(-en)/strings_donut.xml
  */
 package com.eren.smartexpense.ui.summary
@@ -47,6 +48,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -54,6 +56,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -67,6 +70,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -77,10 +81,14 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.eren.smartexpense.R
 import com.eren.smartexpense.ui.components.categoryColor
 import com.eren.smartexpense.ui.components.maskedAmount
+import com.eren.smartexpense.ui.home.shrinkToFit
 import kotlin.math.min
 import kotlin.math.sqrt
 
@@ -88,6 +96,11 @@ import kotlin.math.sqrt
 private val DonutSize = 220.dp
 private val RingWidth = 26.dp
 private val SelectedRingWidth = 36.dp
+
+// Ortadaki boşluk 148 dp'lik bir daire (220 - 2 x 36). Daire yukarı ve aşağı doğru daraldığı için üstteki ad
+// daha dar, tam ortadaki tutar biraz daha geniş olabilir.
+private val CenterTitleMaxWidth = 112.dp
+private val CenterAmountMaxWidth = 132.dp
 
 // Animasyon süreleri (milisaniye).
 private const val GROW_MILLIS = 700
@@ -238,20 +251,39 @@ private fun CenterLabel(summary: MonthlySummary, slices: List<DonutSlice>, selec
     val amount = maskedAmount(slice?.amountInKurus ?: summary.totalInKurus)
     val percent = slice?.let { s -> summary.categories.first { it.category == s.category }.percent }
 
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag(DONUT_CENTER_TITLE_TAG),
-        )
-        Text(text = amount, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        if (percent != null) {
+    // Halka sabit boyda olduğu için telefonun "büyük yazı" ayarı burada en fazla normal boya (1f) kadar uygulanır.
+    // Aynı ad ve tutar alttaki listede büyük yazıyla zaten okunuyor.
+    val density = LocalDensity.current
+    val centerDensity = Density(density.density, density.fontScale.coerceAtMost(1f))
+    // CompositionLocalProvider: içindeki yazılara dışarıdakinden farklı bir ayar (burada yazı ölçeği) verir.
+    CompositionLocalProvider(LocalDensity provides centerDensity) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = stringResource(R.string.analysis_donut_share, percent),
-                style = MaterialTheme.typography.bodySmall,
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                // widthIn(max): en fazla bu kadar genişle. Sığmayan ad alt satıra geçer, iki satır ortalanır.
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = CenterTitleMaxWidth).testTag(DONUT_CENTER_TITLE_TAG),
             )
+            Text(
+                text = amount,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                // Tutar bölünmez: tek satırda kalır, sığmazsa yazısı küçülür (shrinkToFit, HomeCardParts.kt).
+                maxLines = 1,
+                autoSize = shrinkToFit(MaterialTheme.typography.titleLarge),
+                modifier = Modifier.widthIn(max = CenterAmountMaxWidth),
+            )
+            if (percent != null) {
+                Text(
+                    text = stringResource(R.string.analysis_donut_share, percent),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
