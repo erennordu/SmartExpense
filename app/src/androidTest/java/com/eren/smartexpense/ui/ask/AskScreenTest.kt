@@ -10,7 +10,9 @@
  *     - cevap beklenirken gönder butonu kapalı mı
  *     - yazıp gönderince onAsk doğru metinle çağrılıyor ve yazı kutusu boşalıyor mu
  *     - örnek soru çipine dokununca onAsk o soruyla çağrılıyor mu; cevap beklerken çipler kapalı mı
- *     - cevaptan sonra "Sonraki soru" çipleri görünüyor mu
+ *     - sohbette mesaj varken örnek sorular artık görünmüyor mu
+ *     - taksit / abonelik kartı doğru bilgileri gösteriyor, düğmeleri doğru kart numarasıyla haber veriyor mu
+ *     - kaydedilmiş harcama kartında "Şunu kaydedeyim mi?" sorusu yok mu
  *     - başlık ve alt satır görünüyor mu; gizli tutar ekran okuyucuya "Tutar gizli" diye okunuyor mu
  *     - tutarlar gizliyken cevap "••••" gösteriyor, gerçek tutarı göstermiyor mu
  *
@@ -19,7 +21,8 @@
  *   Bu testler cihazda/emülatörde çalışır (androidTest/ klasörü).
  *
  * Kullandığı dosyalar:
- *   - main/.../ui/ask/AskScreen.kt, ChatMessage.kt (AskUiState), data/ask/SpendingAnswer.kt
+ *   - main/.../ui/ask/AskScreen.kt, ChatMessage.kt (AskUiState), data/ask/SpendingAnswer.kt, ExpenseDraft.kt
+ *   - main/.../data/model/Subscription.kt, PaymentKind.kt -> taksit / abonelik kartının verisi
  *   - main/.../ui/components/AmountText.kt -> LocalAmountsHidden (gizli tutar testi), amount_hidden metni
  *   - main/.../ui/util/Formatters.kt -> beklenen yazıyı formatAmount ile üretiyoruz (para biçimi görünmez karakterler içerebilir)
  *   - res/values/strings.xml         -> metinler testte de koddan okunuyor; cevap cümleleri de şablondan kurulduğu için
@@ -32,8 +35,10 @@
 package com.eren.smartexpense.ui.ask
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
@@ -50,17 +55,21 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.eren.smartexpense.R
+import com.eren.smartexpense.data.ask.ExpenseDraft
 import com.eren.smartexpense.data.ask.QueryType
 import com.eren.smartexpense.data.ask.SpendingAnswer
 import com.eren.smartexpense.data.ask.SpendingQuery
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.model.PaymentKind
+import com.eren.smartexpense.data.model.Subscription
 import com.eren.smartexpense.ui.components.LocalAmountsHidden
 import com.eren.smartexpense.ui.summary.analysisMonthName
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
 import com.eren.smartexpense.ui.util.appLocale
 import com.eren.smartexpense.ui.util.formatAmount
 import com.eren.smartexpense.ui.util.formatDifference
+import com.eren.smartexpense.ui.util.formatFullDate
 import com.eren.smartexpense.ui.util.formatMonthYear
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -305,24 +314,12 @@ class AskScreenTest {
     }
 
     @Test
-    fun nextQuestionChipsShowAfterAnswerAndSendWhenTapped() {
-        val asked = mutableListOf<String>()
-        setScreen(
-            AskUiState(messages = listOf(ChatMessage.Answer(SpendingAnswer.Total(december, 19850, 2)))),
-            onAsk = { asked += it },
-        )
+    fun exampleQuestionsAreNotShownOnceThereIsAMessage() {
+        showAnswer(totalWithBasis)
 
-        composeRule.onNodeWithText(context.getString(R.string.assistant_next_question)).assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(R.string.ask_example_3)).assertIsEnabled().performClick()
-
-        assertEquals(listOf(context.getString(R.string.ask_example_3)), asked)
-    }
-
-    @Test
-    fun nextQuestionChipsAreHiddenWhileAsking() {
-        setScreen(AskUiState(messages = listOf(ChatMessage.Thinking), isAsking = true))
-
-        composeRule.onAllNodesWithText(context.getString(R.string.assistant_next_question)).assertCountEquals(0)
+        for (example in listOf(R.string.ask_example_1, R.string.ask_example_2, R.string.ask_example_3)) {
+            composeRule.onAllNodesWithText(context.getString(example)).assertCountEquals(0)
+        }
     }
 
     @Test
@@ -398,7 +395,21 @@ class AskScreenTest {
         composeRule.onNodeWithText(context.getString(R.string.assistant_subtitle)).assertIsDisplayed()
     }
 
-    // ---- Dayandığı harcamalar (basis), "Bu nasıl hesaplandı?" çipi ve karşılaştırma çubukları ----
+    @Test
+    fun clearButtonShowsOnlyWhenThereIsAChatAndCallsOnClear() {
+        var state by mutableStateOf(AskUiState())
+        var cleared = 0
+        composeRule.setContent {
+            SmartExpenseTheme { AskScreen(uiState = state, onAsk = {}, onClear = { cleared++ }) }
+        }
+        val clear = context.getString(R.string.assistant_clear)
+        composeRule.onNodeWithText(clear).assertDoesNotExist()
+        state = AskUiState(messages = listOf(ChatMessage.Question("Bu ay?")))
+        composeRule.onNodeWithText(clear).performClick()
+        assertEquals(1, cleared)
+    }
+
+    // ---- Dayandığı harcamalar (basis) ve karşılaştırma çubukları ----
 
     private val migros = Expense(
         id = 11, storeName = "Migros", amountInKurus = 12550,
@@ -430,11 +441,10 @@ class AskScreenTest {
     }
 
     @Test
-    fun emptyBasisShowsNeitherBasisRowNorHowCalculatedChip() {
+    fun emptyBasisShowsNoBasisRow() {
         showAnswer(SpendingAnswer.Total(december, 0, 0))
 
         composeRule.onAllNodesWithText(basisTitle(0), substring = true).assertCountEquals(0)
-        composeRule.onAllNodesWithText(context.getString(R.string.assistant_how_calculated)).assertCountEquals(0)
     }
 
     @Test
@@ -478,17 +488,6 @@ class AskScreenTest {
     }
 
     @Test
-    fun howCalculatedChipOpensTheSheetWithoutAskingClaude() {
-        val asked = mutableListOf<String>()
-        setScreen(AskUiState(messages = listOf(ChatMessage.Answer(totalWithBasis))), onAsk = { asked += it })
-
-        composeRule.onNodeWithText(context.getString(R.string.assistant_how_calculated)).performClick()
-
-        composeRule.onNodeWithText("Migros").assertIsDisplayed()
-        assertEquals(emptyList<String>(), asked)
-    }
-
-    @Test
     fun compareAnswerShowsTwoLabelledBarsWithAmounts() {
         val query = SpendingQuery(
             type = QueryType.COMPARE,
@@ -528,5 +527,166 @@ class AskScreenTest {
         val second = tracks[1].getUnclippedBoundsInRoot()
         assertEquals(first.width, second.width)
         assertEquals(first.left, second.left)
+    }
+
+    // ---- Harcama ve taksit / abonelik kartları ----
+
+    private val furniture = ChatMessage.PaymentSuggestion(
+        id = 7,
+        payment = Subscription(
+            name = "Mobilya", amountInKurus = 40000, category = Category.SHOPPING, dayOfMonth = 5,
+            remainingInstallments = 5, kind = PaymentKind.INSTALLMENT_PURCHASE,
+            totalInstallments = 5, totalPriceInKurus = 200000,
+        ),
+        firstPayment = LocalDate.of(2027, 1, 5),
+    )
+    private val netflix = ChatMessage.PaymentSuggestion(
+        id = 8,
+        payment = Subscription(
+            name = "Netflix", amountInKurus = 14999, category = Category.ENTERTAINMENT, dayOfMonth = 10,
+        ),
+        firstPayment = LocalDate.of(2027, 1, 10),
+    )
+
+    // Tek kartlı ekran. Düğmelere basılınca kart numarası ilgili fonksiyona gelir.
+    private fun showCard(
+        card: ChatMessage.Suggestion,
+        hidden: Boolean = false,
+        onConfirm: (Long) -> Unit = {},
+        onUndo: (Long) -> Unit = {},
+        onEdit: (Long) -> Unit = {},
+    ) {
+        composeRule.setContent {
+            SmartExpenseTheme {
+                CompositionLocalProvider(LocalAmountsHidden provides hidden) {
+                    AskScreen(
+                        uiState = AskUiState(messages = listOf(card)),
+                        onAsk = {},
+                        onConfirmSuggestion = onConfirm,
+                        onUndoSuggestion = onUndo,
+                        onEditSuggestion = onEdit,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun installmentsText(count: Int, amount: String) =
+        context.resources.getQuantityString(R.plurals.assistant_payment_installments, count, count, amount)
+
+    @Test
+    fun installmentCardShowsTotalInstallmentsAndFirstDate() {
+        showCard(furniture)
+
+        composeRule.onNodeWithText(context.getString(R.string.assistant_payment_title_installment)).assertIsDisplayed()
+        composeRule.onNodeWithText("Mobilya").assertIsDisplayed()
+        composeRule.onNodeWithText(formatAmount(200000)).assertIsDisplayed()
+        composeRule.onNodeWithText(installmentsText(5, formatAmount(40000))).assertIsDisplayed()
+        composeRule.onNodeWithText(
+            context.getString(R.string.assistant_payment_first_installment, formatFullDate(furniture.firstPayment)),
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun subscriptionCardShowsMonthlyAmountCategoryAndFirstDate() {
+        showCard(netflix)
+
+        composeRule.onNodeWithText(context.getString(R.string.assistant_payment_title_subscription)).assertIsDisplayed()
+        composeRule.onNodeWithText("Netflix").assertIsDisplayed()
+        composeRule.onNodeWithText(formatAmount(14999)).assertIsDisplayed()
+        composeRule.onNodeWithText(
+            context.getString(R.string.assistant_payment_monthly, categoryLabel(Category.ENTERTAINMENT)),
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText(
+            context.getString(R.string.assistant_payment_first_payment, formatFullDate(netflix.firstPayment)),
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun paymentCardSaveAndEditReportTheCardId() {
+        val confirmed = mutableListOf<Long>()
+        val edited = mutableListOf<Long>()
+        showCard(furniture, onConfirm = { confirmed += it }, onEdit = { edited += it })
+
+        composeRule.onNodeWithText(context.getString(R.string.assistant_suggestion_save)).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.assistant_suggestion_edit)).performClick()
+
+        assertEquals(listOf(7L), confirmed)
+        assertEquals(listOf(7L), edited)
+    }
+
+    @Test
+    fun savedPaymentCardHasNoTitleAndUndoReportsTheCardId() {
+        val undone = mutableListOf<Long>()
+        // expenseId (99) kaydın numarası; Geri al ise KARTIN numarasını (8) bildirmeli.
+        showCard(netflix.copy(status = SuggestionStatus.Saved(expenseId = 99)), onUndo = { undone += it })
+
+        composeRule.onAllNodesWithText(context.getString(R.string.assistant_payment_title_subscription))
+            .assertCountEquals(0)
+        composeRule.onNodeWithText(context.getString(R.string.assistant_suggestion_undo)).performClick()
+
+        assertEquals(listOf(8L), undone)
+    }
+
+    @Test
+    fun paymentCardHidesBothAmounts() {
+        showCard(furniture, hidden = true)
+
+        composeRule.onNodeWithText(context.getString(R.string.amount_hidden)).assertIsDisplayed()
+        composeRule.onNodeWithText(installmentsText(5, context.getString(R.string.amount_hidden))).assertIsDisplayed()
+        composeRule.onAllNodesWithText(formatAmount(200000), substring = true).assertCountEquals(0)
+        composeRule.onAllNodesWithText(formatAmount(40000), substring = true).assertCountEquals(0)
+        // Ekran okuyucu cümledeki noktalar yerine "Tutar gizli" demeli.
+        composeRule.onNodeWithContentDescription(
+            installmentsText(5, context.getString(R.string.amount_hidden_description)),
+        ).assertIsDisplayed()
+    }
+
+    private val coffee = ChatMessage.ExpenseSuggestion(
+        id = 3,
+        draft = ExpenseDraft("Starbucks", 7300, LocalDate.of(2026, 12, 2), Category.FOOD, note = null),
+    )
+
+    @Test
+    fun savedExpenseCardShowsNoQuestionTitle() {
+        showCard(coffee.copy(status = SuggestionStatus.Saved(expenseId = 12)))
+
+        composeRule.onNodeWithText("Starbucks").assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.assistant_suggestion_saved)).assertIsDisplayed()
+        composeRule.onAllNodesWithText(context.getString(R.string.assistant_suggestion_title)).assertCountEquals(0)
+    }
+
+    @Test
+    fun pendingExpenseCardAsksWhetherToSave() {
+        showCard(coffee)
+
+        composeRule.onNodeWithText(context.getString(R.string.assistant_suggestion_title)).assertIsDisplayed()
+    }
+
+    // Animasyon bir kez başlar ve bunu haber verir; sürerken Geri al çalışır.
+    @Test
+    fun savedAnimationReportsOnceAndUndoWorksWhileItPlays() {
+        val saved = coffee.copy(status = SuggestionStatus.Saved(expenseId = 12))
+        var state by mutableStateOf(AskUiState(messages = listOf(saved), justSavedId = saved.id))
+        val shown = mutableListOf<Long>()
+        val undone = mutableListOf<Long>()
+        // autoAdvance = false: zamanı test ilerletir, animasyonun ortasında durabiliriz.
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            SmartExpenseTheme {
+                AskScreen(
+                    uiState = state,
+                    onAsk = {},
+                    onUndoSuggestion = { undone += it },
+                    onSavedAnimationShown = { shown += it; state = state.copy(justSavedId = null) },
+                )
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.onNodeWithText(context.getString(R.string.assistant_suggestion_undo)).performClick()
+        composeRule.mainClock.advanceTimeBy(3_000)
+
+        assertEquals(listOf(saved.id), shown)
+        assertEquals(listOf(saved.id), undone)
     }
 }

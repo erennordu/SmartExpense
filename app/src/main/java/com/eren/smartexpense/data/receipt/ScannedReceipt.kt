@@ -57,4 +57,7 @@ data class ScannedReceipt(
     // Fiş okunamadıysa Claude'un söylediği ana neden; okunduysa ya da neden bilinmiyorsa null.
     // Varsayılan null: eski çağrılar ve testler bu alanı yazmak zorunda kalmaz.
     val unreadableReason: UnreadableReason? = null,
+    // Tarih çok eski mi (60 günden fazla)? Bunu yapay zekâ değil KOD söyler (ReceiptParser.kt): yapay zekâ yılı yanlış
+    // okuyup "eminim" diyebiliyor. true ise DATE, uncertainFields içinde de olur ve form tarih kartını sarı yapar.
+    val dateLooksOld: Boolean = false,
 )

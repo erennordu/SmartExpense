@@ -26,6 +26,8 @@ import com.eren.smartexpense.data.ask.SpendingAnswer
 import com.eren.smartexpense.data.ask.SpendingQuery
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.model.Subscription
+import java.io.File
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -38,16 +40,26 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AskViewModelTest {
 
+    // TemporaryFolder: her test için boş bir klasör açar, test bitince siler.
+    @get:Rule
+    val folder = TemporaryFolder()
+
     private val today = LocalDate.of(2026, 12, 11)
 
     // Sahte parser: ne verirsek onu döndürür; Claude'a hiç gitmez.
-    private class FakeParser(var result: SpendingQuery) : QuestionParser {
-        override suspend fun parse(question: String): SpendingQuery = result
+    // gate: verilirse açılana kadar cevap gelmez (yavaş internet gibi).
+    private class FakeParser(var result: SpendingQuery, val gate: CompletableDeferred<Unit>? = null) : QuestionParser {
+        override suspend fun parse(question: String): SpendingQuery {
+            gate?.await()
+            return result
+        }
     }
 
     // Kaydetme ve silme çağrılarını sayan sahte depo.
@@ -62,6 +74,16 @@ class AskViewModelTest {
             saveGate?.await() // kapı açılana kadar bekler: "ilk kayıt hâlâ sürerken" durumunu taklit eder
             if (failSave) throw IllegalStateException("disk full")
             saved += expense
+            return newId
+        }
+
+        val savedPayments = mutableListOf<Subscription>()
+        val deletedPayments = mutableListOf<Subscription>()
+
+        suspend fun savePayment(payment: Subscription, today: LocalDate): Long {
+            saveGate?.await()
+            if (failSave) throw IllegalStateException("disk full")
+            savedPayments += payment
             return newId
         }
 
@@ -89,30 +111,106 @@ class AskViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(parser: FakeParser, store: FakeStore) = AskViewModel(
+    private fun viewModel(parser: FakeParser, store: FakeStore, memory: ChatMemory = ChatMemory()) = AskViewModel(
         parser = parser,
         expenses = flowOf(emptyList()),
         saveExpense = store::save,
         deleteExpense = store::delete,
+        savePayment = store::savePayment,
+        deletePayment = { store.deletedPayments += it },
         today = { today },
+        memory = memory,
     )
 
     private fun AskViewModel.lastSuggestion() =
         uiState.value.messages.last() as ChatMessage.ExpenseSuggestion
 
+    private fun AskViewModel.lastPayment() =
+        uiState.value.messages.last() as ChatMessage.PaymentSuggestion
+
+    // Harcama hemen kaydedildiği için Pending kart yalnızca ilk kayıt başarısız olursa kalır; o durumu kurar.
+    private fun viewModelWithPendingCard(store: FakeStore): AskViewModel {
+        store.failSave = true
+        val vm = viewModel(FakeParser(addQuery), store)
+        vm.ask("dün Migros'a 250 TL ekle")
+        store.failSave = false
+        return vm
+    }
+
     @Test
-    fun `add expense question produces a pending suggestion`() {
+    fun `harcama Kaydet'e basılmadan hemen kaydedilir`() {
         val store = FakeStore()
         val vm = viewModel(FakeParser(addQuery), store)
 
         vm.ask("dün Migros'a 250 TL ekle")
 
         val suggestion = vm.lastSuggestion()
-        assertEquals(SuggestionStatus.Pending, suggestion.status)
-        assertEquals("Migros", suggestion.draft.storeName)
-        assertEquals(25000L, suggestion.draft.amountInKurus)
+        assertEquals(SuggestionStatus.Saved(77L), suggestion.status)
+        assertEquals("Migros", store.saved.single().storeName)
+        assertEquals(25000L, store.saved.single().amountInKurus)
+        assertEquals(LocalDate.of(2026, 12, 10), store.saved.single().date)
         assertEquals(false, vm.uiState.value.isAsking)
-        assertTrue("Kaydet'e basılmadan hiçbir şey yazılmamalı", store.saved.isEmpty())
+    }
+
+    // Uygulama tamamen kapanıp açılırsa: yeni ChatMemory aynı dosyayı okur.
+    @Test
+    fun `sohbet uygulama kapatılıp açılınca dosyadan geri gelir`() {
+        val file = File(folder.root, "chat.bin")
+        val first = viewModel(FakeParser(addQuery), FakeStore(), ChatMemory(file))
+        first.ask("dün Migros'a 250 TL ekle")
+
+        val second = viewModel(FakeParser(addQuery), FakeStore(), ChatMemory(file))
+        assertEquals(first.uiState.value.messages, second.uiState.value.messages)
+        // Eski kayıt için animasyon yeniden oynamamalı.
+        assertEquals(null, second.uiState.value.justSavedId)
+
+        // Yeni kart eskisiyle aynı numarayı almamalı (yoksa Geri al ikisini karıştırırdı).
+        second.ask("dün Migros'a 250 TL ekle")
+        assertEquals(listOf(1L, 2L), second.uiState.value.messages.filterIsInstance<ChatMessage.ExpenseSuggestion>().map { it.id })
+    }
+
+    @Test
+    fun `temizle sohbeti ve dosyayı siler, kayıtlara dokunmaz`() {
+        val file = File(folder.root, "chat.bin")
+        val store = FakeStore()
+        val vm = viewModel(FakeParser(addQuery), store, ChatMemory(file))
+        vm.ask("dün Migros'a 250 TL ekle")
+        assertTrue(file.exists())
+
+        vm.clearChat()
+
+        assertEquals(AskUiState(), vm.uiState.value)
+        assertEquals(false, file.exists())
+        assertTrue(store.deleted.isEmpty())
+    }
+
+    @Test
+    fun `kaydedilen kart animasyon için bir kez işaretlenir`() {
+        val vm = viewModel(FakeParser(addQuery), FakeStore())
+        vm.ask("dün Migros'a 250 TL ekle")
+        assertEquals(1L, vm.uiState.value.justSavedId)
+
+        vm.savedAnimationShown(1L)
+        assertEquals(null, vm.uiState.value.justSavedId)
+
+        // İkinci kayıt gelmişken birincinin geç kalan haberi ikincinin animasyonunu iptal etmemeli.
+        vm.ask("dün Migros'a 250 TL ekle")
+        vm.savedAnimationShown(1L)
+        assertEquals(2L, vm.uiState.value.justSavedId)
+    }
+
+    // Cevap beklerken temizlenirse geç gelen cevap boş sohbete düşmemeli, harcama da kaydedilmemeli.
+    @Test
+    fun `cevap beklerken temizlenince soru iptal olur`() {
+        val gate = CompletableDeferred<Unit>()
+        val store = FakeStore()
+        val vm = viewModel(FakeParser(addQuery, gate), store)
+        vm.ask("dün Migros'a 250 TL ekle")
+        vm.clearChat()
+        gate.complete(Unit)
+
+        assertEquals(AskUiState(), vm.uiState.value)
+        assertTrue(store.saved.isEmpty())
     }
 
     @Test
@@ -135,14 +233,12 @@ class AskViewModelTest {
     }
 
     @Test
-    fun `confirm saves the expense and marks the card saved`() {
+    fun `confirm after a failed save tries again`() {
         val store = FakeStore()
-        val vm = viewModel(FakeParser(addQuery), store)
-        vm.ask("dün Migros'a 250 TL ekle")
+        val vm = viewModelWithPendingCard(store)
 
         vm.confirmSuggestion(vm.lastSuggestion().id)
 
-        assertEquals(1, store.saved.size)
         assertEquals(25000L, store.saved.single().amountInKurus)
         assertEquals(SuggestionStatus.Saved(77L), vm.lastSuggestion().status)
     }
@@ -167,8 +263,6 @@ class AskViewModelTest {
         val store = FakeStore().apply { failSave = true }
         val vm = viewModel(FakeParser(addQuery), store)
         vm.ask("dün Migros'a 250 TL ekle")
-
-        vm.confirmSuggestion(vm.lastSuggestion().id)
 
         assertEquals(SuggestionStatus.Pending, vm.lastSuggestion().status)
         assertTrue(store.saved.isEmpty())
@@ -206,8 +300,7 @@ class AskViewModelTest {
     @Test
     fun `undo on a pending card does nothing`() {
         val store = FakeStore()
-        val vm = viewModel(FakeParser(addQuery), store)
-        vm.ask("dün Migros'a 250 TL ekle")
+        val vm = viewModelWithPendingCard(store)
 
         vm.undoSuggestion(vm.lastSuggestion().id)
 
@@ -233,8 +326,7 @@ class AskViewModelTest {
     @Test
     fun `edit hands the card off and returns its draft`() {
         val store = FakeStore()
-        val vm = viewModel(FakeParser(addQuery), store)
-        vm.ask("dün Migros'a 250 TL ekle")
+        val vm = viewModelWithPendingCard(store)
         val card = vm.lastSuggestion()
 
         val handedDraft = vm.editSuggestion(card.id)
@@ -248,8 +340,7 @@ class AskViewModelTest {
     fun `confirm after edit saves nothing`() {
         // Düzenle → formda Kaydet → Asistan sekmesine dönüş → karttaki Kaydet: ikinci kayıt olmamalı.
         val store = FakeStore()
-        val vm = viewModel(FakeParser(addQuery), store)
-        vm.ask("dün Migros'a 250 TL ekle")
+        val vm = viewModelWithPendingCard(store)
         val id = vm.lastSuggestion().id
         vm.editSuggestion(id)
 
@@ -261,8 +352,7 @@ class AskViewModelTest {
 
     @Test
     fun `edit twice hands off only once`() {
-        val vm = viewModel(FakeParser(addQuery), FakeStore())
-        vm.ask("dün Migros'a 250 TL ekle")
+        val vm = viewModelWithPendingCard(FakeStore())
         val id = vm.lastSuggestion().id
 
         val first = vm.editSuggestion(id)
@@ -289,8 +379,7 @@ class AskViewModelTest {
     @Test
     fun `undo after edit does nothing`() {
         val store = FakeStore()
-        val vm = viewModel(FakeParser(addQuery), store)
-        vm.ask("dün Migros'a 250 TL ekle")
+        val vm = viewModelWithPendingCard(store)
         val id = vm.lastSuggestion().id
         vm.editSuggestion(id)
 
@@ -320,5 +409,67 @@ class AskViewModelTest {
 
         val last = vm.uiState.value.messages.last() as ChatMessage.Answer
         assertEquals(SpendingAnswer.Unsupported, last.answer)
+    }
+
+    // --- Taksit ve abonelik: önce sorulur ---
+
+    private val installmentQuery = SpendingQuery(
+        type = QueryType.ADD_INSTALLMENT, store = "Mobilya", amountInKurus = 200000L, installments = 5,
+    )
+
+    @Test
+    fun `taksit önce sorulur, Kaydet'e basınca bir kez yazılır`() {
+        val store = FakeStore()
+        val vm = viewModel(FakeParser(installmentQuery), store)
+        vm.ask("2000 liralık 5 taksitli mobilya aldım")
+
+        val card = vm.lastPayment()
+        assertEquals(SuggestionStatus.Pending, card.status)
+        assertEquals(40000L, card.payment.amountInKurus)
+        assertEquals(LocalDate.of(2027, 1, 11), card.firstPayment)
+        assertTrue("Kaydet'e basılmadan yazılmamalı", store.savedPayments.isEmpty())
+
+        vm.confirmSuggestion(card.id)
+        vm.confirmSuggestion(card.id)
+        assertEquals(listOf(card.payment), store.savedPayments)
+        assertEquals(SuggestionStatus.Saved(77L), vm.lastPayment().status)
+    }
+
+    @Test
+    fun `kaydedilen taksit geri alınınca gerçek numarasıyla silinir`() {
+        val store = FakeStore()
+        val vm = viewModel(FakeParser(installmentQuery), store)
+        vm.ask("mobilya")
+        vm.confirmSuggestion(vm.lastPayment().id)
+        vm.undoSuggestion(vm.lastPayment().id)
+
+        assertEquals(77L, store.deletedPayments.single().id)
+        assertEquals(SuggestionStatus.Undone, vm.lastPayment().status)
+    }
+
+    @Test
+    fun `pencerede düzeltilen taksit kaydedilir ve kart düzeltilmiş halini gösterir`() {
+        val store = FakeStore()
+        val vm = viewModel(FakeParser(installmentQuery), store)
+        vm.ask("mobilya")
+        val id = vm.lastPayment().id
+        assertEquals("Harcama yolu bu kartı devretmemeli", null, vm.editSuggestion(id))
+        val edited = vm.pendingPayment(id)!!.copy(name = "Koltuk", dayOfMonth = 20)
+
+        vm.saveEditedPayment(id, edited)
+
+        assertEquals(listOf(edited), store.savedPayments)
+        assertEquals("Koltuk", vm.lastPayment().payment.name)
+        assertEquals(LocalDate.of(2026, 12, 20), vm.lastPayment().firstPayment)
+        assertEquals("Kaydedilen kart bir daha düzenlenmez", null, vm.pendingPayment(id))
+        vm.saveEditedPayment(id, edited)
+        assertEquals(1, store.savedPayments.size)
+    }
+
+    @Test
+    fun `eksik taksit bilgisi kart yerine yönlendirme verir`() {
+        val vm = viewModel(FakeParser(installmentQuery.copy(installments = null)), FakeStore())
+        vm.ask("taksitle mobilya aldım")
+        assertEquals(ChatMessage.Error(R.string.assistant_payment_needs_details), vm.uiState.value.messages.last())
     }
 }

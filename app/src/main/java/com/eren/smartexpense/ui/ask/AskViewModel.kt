@@ -8,17 +8,22 @@
  *     3) Room'daki harcamaları okur ve answerQuery ile cevabı HESAPLAR (para hesabı Claude'da değil, bizde),
  *     4) "Düşünüyorum…" balonunu cevapla (hata olursa hata balonuyla) değiştirir.
  *   Durum AskUiState olarak uiState'ten akar.
- *   Soru yerine "dün Migros'a 250 TL ekle" gibi bir KAYIT isteği gelirse (ADD_EXPENSE): buildExpenseDraft taslağı
- *   doğrular; hazırsa sohbette "Şunu kaydedeyim mi?" kartı çıkar. Kayıt ancak kullanıcı Kaydet'e basınca
- *   confirmSuggestion ile yazılır; undoSuggestion ("Geri al") kaydı siler.
- *   editSuggestion ("Düzenle") kartı forma devreder (HandedOff) ve taslağı verir; böylece formda kaydedip
- *   dönünce karttaki Kaydet aynı harcamayı ikinci kez yazmaz.
- *   Ek dosyalar: data/ask/ExpenseDraft.kt (doğrulama), data/ExpenseRepository.kt (saveExpense/deleteExpense'in gerçek karşılığı).
+ *   Soru yerine KAYIT isteği gelirse:
+ *     - Harcama ("dün Migros'a 250 TL ekle"): buildExpenseDraft doğrular ve kayıt HEMEN yazılır. Kartta "Kaydedildi"
+ *       ve "Geri al" çıkar. Yazılamazsa kart Kaydet / Düzenle düğmeleriyle kalır.
+ *     - Taksit ya da abonelik: buildPayment doğrular, kart önce SORAR; kullanıcı Kaydet'e basınca yazılır. Her ay
+ *       tekrarlayan bir kaydın yanlış girilmesi tek bir harcamadan daha zararlı olduğu için.
+ *   undoSuggestion ("Geri al") iki türde de kaydı siler.
+ *   Düzenle: harcamada editSuggestion kartı forma devreder (HandedOff). Taksit/abonelikte pendingPayment bilgileri
+ *   düzenleme penceresine verir, saveEditedPayment pencerede düzeltilen kaydı yazar.
+ *   Ek dosyalar: data/ask/ExpenseDraft.kt ve PaymentDraft.kt (doğrulama), data/ExpenseRepository.kt ve
+ *   data/SubscriptionRepository.kt (kaydetme/silme fonksiyonlarının gerçek karşılığı).
  *
  * Ne işe yarar:
  *   MVVM'deki "ViewModel": AskScreen sadece çizer, sorunun nasıl cevaplanacağı burada. Sohbet burada
- *   durduğu için telefon yan çevrilince kaybolmaz. Ekrandan çıkılınca (geri) ViewModel de silinir ve
- *   sohbet silinir; sohbet veritabanına kaydedilmez (tasarım böyle).
+ *   durduğu için telefon yan çevrilince ya da başka sekmeye geçince kaybolmaz (ViewModel uygulama penceresine bağlı,
+ *   bkz. AskRoute.kt). Diske de yazıldığı için (ChatSaver.kt) uygulama tamamen
+ *   kapansa bile geri gelir. clearChat ("Temizle") siler.
  *
  * Kullandığı dosyalar:
  *   - data/ask/QuestionParser.kt   -> soruyu sorguya çeviren sözleşme (constructor'dan gelir)
@@ -26,6 +31,7 @@
  *   - data/model/Expense.kt        -> harcama listesinin eleman tipi
  *   - data/receipt/ReceiptScanner.kt -> ReceiptScanException: hata türüne göre mesaj seçmek için
  *   - ui/ask/ChatMessage.kt        -> ChatMessage ve AskUiState
+ *   - ui/ask/ChatSaver.kt          -> encodeChat / decodeChat: sohbeti saklanabilir baytlara çevirir
  *   - ui/scan/ReceiptScanViewModel.kt -> scanErrorMessage: geçersiz anahtar mesajı ortak
  *   - AppContainer.kt              -> Factory, parser'ı ve harcama akışını oradan alıyor
  *   - lifecycle-viewmodel-compose, kotlinx-coroutines -> ViewModel, viewModelScope, MutableStateFlow
@@ -53,13 +59,17 @@ import com.eren.smartexpense.data.ask.QueryType
 import com.eren.smartexpense.data.ask.QuestionParser
 import com.eren.smartexpense.data.ask.answerQuery
 import com.eren.smartexpense.data.ask.buildExpenseDraft
+import com.eren.smartexpense.data.ask.buildPayment
+import com.eren.smartexpense.data.ask.firstPaymentDate
 import com.eren.smartexpense.data.ask.toExpense
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.model.Subscription
 import java.time.LocalDate
 import com.eren.smartexpense.data.receipt.ReceiptScanException
 import com.eren.smartexpense.ui.scan.scanErrorMessage
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -92,18 +102,52 @@ class AskViewModel(
     // Gerçek uygulamada ExpenseRepository.addExpense; testte sahtesi. ViewModel veritabanını doğrudan bilmez.
     private val saveExpense: suspend (Expense) -> Long,
     private val deleteExpense: suspend (Expense) -> Unit,
+    // Taksit ve abonelik için aynısı (gerçekte SubscriptionRepository.add ve delete).
+    private val savePayment: suspend (Subscription, LocalDate) -> Long,
+    private val deletePayment: suspend (Subscription) -> Unit,
     // Bugünün tarihi dışarıdan verilir ki test "bugün 2026-12-11" diyebilsin. Varsayılan: gerçek bugün.
     private val today: () -> LocalDate = { LocalDate.now() },
+    // Sohbetin diskteki kopyası: uygulama kapanıp açılınca buradan okunur (bkz. ChatSaver.kt).
+    private val memory: ChatMemory = ChatMemory(),
 ) : ViewModel() {
 
+    // Önceki açılıştan kalan sohbet (yoksa boş).
+    private val restored = decodeChat(memory.bytes)
+
     // Her öneri kartına verilen sıra numarası (kartı sohbet listesinde bulmak için).
-    private var nextSuggestionId = 1L
+    // Geri gelen kartlar varsa onların en büyüğünden devam eder; aynı numara iki karta verilmesin.
+    private var nextSuggestionId = (restored.filterIsInstance<ChatMessage.Suggestion>().maxOfOrNull { it.id } ?: 0L) + 1
+
+    // Job: başlatılan işin "kumandası"; sohbet temizlenince süren soruyu iptal etmek için tutuyoruz.
+    private var askJob: Job? = null
 
     // MutableStateFlow: "şu anki değeri" olan, değiştirilebilir akış. private: sadece bu sınıf değiştirir.
-    private val _uiState = MutableStateFlow(AskUiState())
+    private val _uiState = MutableStateFlow(AskUiState(messages = restored))
 
     // Ekrana sadece-okunur hali açılır; ekran dinler ama değiştiremez (ReceiptScanViewModel'deki kalıp).
     val uiState: StateFlow<AskUiState> = _uiState.asStateFlow()
+
+    init {
+        // collect: sohbet her değiştiğinde yeni halini sakla. Boş sohbette dosya da silinir.
+        viewModelScope.launch {
+            _uiState.collect { memory.bytes = if (it.messages.isEmpty()) null else encodeChat(it.messages) }
+        }
+        // Temizle ya da Ayarlar > Tüm verileri sil: beklenen cevabı da iptal et ki boş sohbete sonradan düşmesin.
+        viewModelScope.launch {
+            memory.cleared.collect {
+                askJob?.cancel()
+                _uiState.value = AskUiState()
+            }
+        }
+    }
+
+    /** Ekran "Kaydedildi" animasyonunu başlattı: aynı kartta bir daha oynamasın. */
+    fun savedAnimationShown(messageId: Long) {
+        _uiState.update { if (it.justSavedId == messageId) it.copy(justSavedId = null) else it }
+    }
+
+    /** "Temizle"ye basıldı: yalnızca sohbet silinir, kaydedilen harcama ve taksitler durur. */
+    fun clearChat() = memory.clear()
 
     fun ask(question: String) {
         // trim: baştaki ve sondaki boşlukları atar.
@@ -132,18 +176,27 @@ class AskViewModel(
         // viewModelScope.launch: bir coroutine başlatır. Bu coroutine ana iş parçacığında (Main) çalışır; ekran
         // donmaz çünkü parser ağ çağrısını Dispatchers.IO'ya geçirir ve cevap beklerken coroutine askıya
         // alınır (suspend), ana iş parçacığını bloklamaz. ViewModel silinirse iş kendiliğinden iptal edilir.
-        viewModelScope.launch {
+        askJob = viewModelScope.launch {
             val reply: ChatMessage = try {
                 val query = parser.parse(trimmed)
-                if (query.type == QueryType.ADD_EXPENSE) {
-                    // Kayıt isteği: hesap yok, kod önce taslağı doğrular. Hazırsa öneri kartı, değilse yönlendirme.
-                    when (val result = buildExpenseDraft(query, today())) {
+                when (query.type) {
+                    // Kayıt isteği: hesap yok, kod önce bilgileri doğrular. Hazırsa kart, değilse yönlendirme.
+                    QueryType.ADD_EXPENSE -> when (val result = buildExpenseDraft(query, today())) {
                         is DraftResult.Ready -> ChatMessage.ExpenseSuggestion(nextSuggestionId++, result.draft)
                         DraftResult.NeedsDetails -> ChatMessage.Error(R.string.assistant_add_needs_details)
                     }
-                } else {
+
+                    QueryType.ADD_INSTALLMENT, QueryType.ADD_SUBSCRIPTION -> {
+                        val payment = buildPayment(query, today())
+                        if (payment == null) {
+                            ChatMessage.Error(R.string.assistant_payment_needs_details)
+                        } else {
+                            ChatMessage.PaymentSuggestion(nextSuggestionId++, payment, firstPaymentDate(payment.dayOfMonth, today()))
+                        }
+                    }
+
                     // first(): akışın ilk (yani şu anki güncel) listesini alıp akışı dinlemeyi bırakır.
-                    ChatMessage.Answer(answerQuery(query, expenses.first()))
+                    else -> ChatMessage.Answer(answerQuery(query, expenses.first()))
                 }
             } catch (e: CancellationException) {
                 // İptal bir hata değildir; yutarsak coroutine düzgün kapanmaz. Aynen yukarı fırlatıyoruz.
@@ -158,38 +211,60 @@ class AskViewModel(
                     isAsking = false,
                 )
             }
+            // Harcama için ayrıca sormuyoruz: Kaydet'e basılmış gibi hemen yaz (yanlışsa kartta "Geri al" var).
+            if (reply is ChatMessage.ExpenseSuggestion) confirmSuggestion(reply.id)
         }
     }
 
     /**
-     * Karttaki "Kaydet"e basıldı. Yalnızca kart Pending ise çalışır; ilk basışta kart HEMEN Saving olur,
-     * böylece kayıt bitmeden gelen ikinci basış (çift dokunuş) yok sayılır ve tek harcama yazılır.
+     * Kartı kaydeder: harcamada kendiliğinden, taksit/abonelikte "Kaydet"e basılınca çağrılır. Yalnızca kart Pending
+     * ise çalışır; ilk çağrıda kart HEMEN Saving olur, böylece kayıt bitmeden gelen ikinci basış (çift dokunuş) yok
+     * sayılır ve tek kayıt yazılır.
      */
     fun confirmSuggestion(messageId: Long) {
-        var toSave: ChatMessage.ExpenseSuggestion? = null
-        _uiState.update { state ->
-            // update lambda'sı çakışmada yeniden çalışabilir: toSave her seferinde baştan atanır.
-            toSave = null
-            val card = state.suggestion(messageId)
-            if (card != null && card.status == SuggestionStatus.Pending) {
-                toSave = card
-                state.withStatus(messageId, SuggestionStatus.Saving)
-            } else {
-                state
-            }
-        }
-        val card = toSave ?: return
+        val card = takeCard(messageId, from = { it == SuggestionStatus.Pending }, to = SuggestionStatus.Saving) ?: return
         viewModelScope.launch {
             try {
-                val newId = saveExpense(card.draft.toExpense())
-                _uiState.update { it.withStatus(messageId, SuggestionStatus.Saved(newId)) }
+                val newId = when (card) {
+                    is ChatMessage.ExpenseSuggestion -> saveExpense(card.draft.toExpense())
+                    is ChatMessage.PaymentSuggestion -> savePayment(card.payment, today())
+                }
+                _uiState.update { state ->
+                    val saved = state.withStatus(messageId, SuggestionStatus.Saved(newId))
+                    // Kayıt sürerken sohbet temizlendiyse kart yoktur; oynatacak bir şey de yok.
+                    if (state.messages.any { it is ChatMessage.Suggestion && it.id == messageId }) {
+                        saved.copy(justSavedId = messageId)
+                    } else {
+                        saved
+                    }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // Kayıt başarısız: kart eski haline döner, kullanıcı tekrar deneyebilir.
+                // Kayıt başarısız: kart düğmeli haline döner, kullanıcı tekrar deneyebilir.
                 _uiState.update { it.withStatus(messageId, SuggestionStatus.Pending) }
             }
         }
+    }
+
+    /** Taksit/abonelik kartında "Düzenle": pencereye doldurulacak bilgiler. Kart Pending değilse null (pencere açılmaz). */
+    fun pendingPayment(messageId: Long): Subscription? =
+        (_uiState.value.suggestion(messageId) as? ChatMessage.PaymentSuggestion)
+            ?.takeIf { it.status == SuggestionStatus.Pending }?.payment
+
+    /** Düzenleme penceresinde Kaydet: kartın bilgilerini düzeltilenle değiştirir ve kaydeder. */
+    fun saveEditedPayment(messageId: Long, edited: Subscription) {
+        if (pendingPayment(messageId) == null) return
+        _uiState.update { state ->
+            state.withCard(messageId) {
+                if (it is ChatMessage.PaymentSuggestion) {
+                    it.copy(payment = edited, firstPayment = firstPaymentDate(edited.dayOfMonth, today()))
+                } else {
+                    it
+                }
+            }
+        }
+        confirmSuggestion(messageId)
     }
 
     /**
@@ -199,18 +274,10 @@ class AskViewModel(
      * böylece formda kaydedip geri dönünce aynı harcama ikinci kez yazılmaz.
      */
     fun editSuggestion(messageId: Long): ExpenseDraft? {
-        var handedOff: ExpenseDraft? = null
-        _uiState.update { state ->
-            handedOff = null
-            val card = state.suggestion(messageId)
-            if (card != null && card.status == SuggestionStatus.Pending) {
-                handedOff = card.draft
-                state.withStatus(messageId, SuggestionStatus.HandedOff)
-            } else {
-                state
-            }
-        }
-        return handedOff
+        // Taksit/abonelik kartının kendi yolu var (pendingPayment); onu devretme.
+        if (_uiState.value.suggestion(messageId) !is ChatMessage.ExpenseSuggestion) return null
+        val card = takeCard(messageId, from = { it == SuggestionStatus.Pending }, to = SuggestionStatus.HandedOff)
+        return (card as? ChatMessage.ExpenseSuggestion)?.draft
     }
 
     /**
@@ -218,41 +285,52 @@ class AskViewModel(
      * sonra kaydedilen harcama (gerçek numarasıyla) silinir.
      */
     fun undoSuggestion(messageId: Long) {
-        var toDelete: Expense? = null
-        _uiState.update { state ->
-            toDelete = null
-            val card = state.suggestion(messageId)
-            val status = card?.status
-            if (card != null && status is SuggestionStatus.Saved) {
-                // copy(id = ...): taslaktan kurulan Expense'in numarasını, kaydedilenin gerçek numarasıyla değiştirir.
-                toDelete = card.draft.toExpense().copy(id = status.expenseId)
-                state.withStatus(messageId, SuggestionStatus.Undone)
-            } else {
-                state
-            }
-        }
-        val expense = toDelete ?: return
+        val card = takeCard(messageId, from = { it is SuggestionStatus.Saved }, to = SuggestionStatus.Undone) ?: return
+        // Kartın geri almadan önceki aşaması; kaydın gerçek numarası içinde.
+        val saved = card.status as SuggestionStatus.Saved
         viewModelScope.launch {
             try {
-                deleteExpense(expense)
+                // copy(id = ...): karttaki bilgilerin numarasını, veritabanındaki gerçek numarayla değiştirir.
+                when (card) {
+                    is ChatMessage.ExpenseSuggestion -> deleteExpense(card.draft.toExpense().copy(id = saved.expenseId))
+                    is ChatMessage.PaymentSuggestion -> deletePayment(card.payment.copy(id = saved.expenseId))
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // Silinemedi: kart "Kaydedildi" haline döner, kayıt hâlâ duruyor.
-                _uiState.update { it.withStatus(messageId, SuggestionStatus.Saved(expense.id)) }
+                _uiState.update { it.withStatus(messageId, saved) }
             }
         }
     }
 
-    // Sohbetteki belirli numaralı öneri kartını bulur (yoksa null).
-    private fun AskUiState.suggestion(messageId: Long): ChatMessage.ExpenseSuggestion? =
-        messages.filterIsInstance<ChatMessage.ExpenseSuggestion>().find { it.id == messageId }
+    // Kart beklenen aşamadaysa (from) yeni aşamaya (to) geçirir ve kartın ESKİ halini verir; değilse null.
+    // Kontrol ve değişiklik tek adımda (update) olduğu için iki hızlı basıştan yalnızca biri kartı alabilir.
+    private fun takeCard(messageId: Long, from: (SuggestionStatus) -> Boolean, to: SuggestionStatus): ChatMessage.Suggestion? {
+        var taken: ChatMessage.Suggestion? = null
+        _uiState.update { state ->
+            // update lambda'sı çakışmada yeniden çalışabilir: taken her seferinde baştan atanır.
+            taken = state.suggestion(messageId)?.takeIf { from(it.status) }
+            if (taken == null) state else state.withStatus(messageId, to)
+        }
+        return taken
+    }
 
-    // O kartın aşamasını değiştirilmiş yeni bir AskUiState verir; diğer balonlara dokunmaz.
-    private fun AskUiState.withStatus(messageId: Long, status: SuggestionStatus): AskUiState =
-        copy(messages = messages.map {
-            if (it is ChatMessage.ExpenseSuggestion && it.id == messageId) it.copy(status = status) else it
-        })
+    // Sohbetteki belirli numaralı kartı bulur (yoksa null).
+    private fun AskUiState.suggestion(messageId: Long): ChatMessage.Suggestion? =
+        messages.filterIsInstance<ChatMessage.Suggestion>().find { it.id == messageId }
+
+    // O kartı change'in verdiğiyle değiştirir; diğer balonlara dokunmaz.
+    private fun AskUiState.withCard(messageId: Long, change: (ChatMessage.Suggestion) -> ChatMessage): AskUiState =
+        copy(messages = messages.map { if (it is ChatMessage.Suggestion && it.id == messageId) change(it) else it })
+
+    // O kartın aşamasını değiştirir. when'in iki dalı da copy çağırır; copy her data class'ın kendisinindir.
+    private fun AskUiState.withStatus(messageId: Long, status: SuggestionStatus): AskUiState = withCard(messageId) {
+        when (it) {
+            is ChatMessage.ExpenseSuggestion -> it.copy(status = status)
+            is ChatMessage.PaymentSuggestion -> it.copy(status = status)
+        }
+    }
 
     companion object {
         // SummaryViewModel.Factory ile aynı kalıp: gerekenleri AppContainer'dan alıp ViewModel'i kurar.
@@ -266,6 +344,9 @@ class AskViewModel(
                     // ::addExpense: "bu fonksiyonun kendisi" (çağırmadan). ViewModel ihtiyaç olunca çağırır.
                     saveExpense = repository::addExpense,
                     deleteExpense = repository::deleteExpense,
+                    savePayment = application.container.subscriptionRepository::add,
+                    deletePayment = application.container.subscriptionRepository::delete,
+                    memory = application.container.chatMemory,
                 )
             }
         }

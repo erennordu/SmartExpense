@@ -10,11 +10,12 @@
  *     - cevaptaki tutarlar kalın yazılır (AnswerText.kt); tutarlar göz ikonuyla gizlenebilir
  *     - henüz hiç mesaj yokken kısa bir ipucu ve TIKLANABİLİR örnek sorular (çip): çipe dokunmak
  *       o soruyu aynen gönderir (çip: dolgulu, ince çerçeveli yuvarlak dikdörtgen, AskChip)
- *     - cevaptan sonra, yazı kutusunun üstünde "Sonraki soru" etiketiyle aynı örnek sorular yine çip olarak durur
- *       (cevap beklerken ve klavye açıkken gizli)
+ *       (sohbet başlayınca örnek sorular kaybolur)
  *     - dayanağı olan her cevabın içinde "📄 Dayandığı harcamalar (N) ›" satırı: dokununca alt sayfa (ModalBottomSheet)
  *       cevabın hesaplandığı harcamaları listeler; bir satıra dokunmak onEditExpense(id) ile düzenlemeyi açar
- *     - son cevabın dayanağı varsa "Sonraki soru" çiplerinin ilki "Bu nasıl hesaplandı?": soru göndermez, aynı alt sayfayı açar
+ *     - harcama kartı: harcama kendiliğinden kaydedilir, kart "Kaydedildi" + Geri al gösterir; kayıt başarısız olursa
+ *       "Şunu kaydedeyim mi?" sorusu ve Kaydet / Düzenle düğmeleri çıkar
+ *     - taksit / abonelik kartı: her ay tekrarladığı için önce sorar, kullanıcı Kaydet'e basınca kaydedilir
  *     - karşılaştırma cevabında cümlenin altında iki çubuk (bu dönem dolu, karşılaştırılan taralı; Analiz ile aynı BarRow)
  *     - altta tek yuvarlak hap: yazı alanı ve içinde sağ uçta yuvarlak gönder butonu (yazı boşsa ya da cevap beklenirken
  *       gönder kapalı; klavyedeki "Gönder" tuşu da aynı işi yapar)
@@ -30,8 +31,10 @@
  *   - AssistantHeader   -> başlık + alt satır
  *   - EmptyHint         -> mesaj yokken gösterilen ipucu ve örnek soru çipleri
  *   - MessageBubble     -> tek bir balon (türe göre renk, hizalama ve içerik)
- *   - AskChip           -> tasarımdaki öneri çipi (EmptyHint ve SuggestionStrip kullanır)
- *   - SuggestionStrip   -> cevaptan sonra "Sonraki soru" çipleri (sığmayan alt satıra geçer; klavye açıkken gizli)
+ *   - AskChip           -> tasarımdaki öneri çipi (EmptyHint kullanır)
+ *   - ExpenseSuggestionCard -> harcama kartı
+ *   - PaymentSuggestionCard -> taksitli alışveriş ya da abonelik kartı
+ *   - SuggestionActions -> iki kartın altındaki ortak düğmeler ve durum yazıları
  *   - CompareBars       -> karşılaştırma cevabının altındaki iki çubuk
  *   - BasisRowButton    -> cevabın içindeki "Dayandığı harcamalar (N)" satırı
  *   - BasisSheet / BasisRow -> alt sayfa ve içindeki harcama satırları
@@ -39,14 +42,17 @@
  *
  * Kullandığı dosyalar:
  *   - ui/ask/ChatMessage.kt -> AskUiState ve balon türleri
+ *   - ui/ask/SavedCheck.kt  -> kayıt animasyonu: yeşil çerçeve, tik, titreşim
  *   - ui/ask/AnswerText.kt  -> answerText: cevap balonunun cümlesi (tutarlar maskedAmount'tan geçer)
  *   - ui/theme/Theme.kt     -> MaterialTheme.extraColors.text2
- *   - ui/components/AmountText.kt -> LocalAmountsHidden (gizliyken ekran okuyucu açıklaması), AmountText (alt sayfadaki tutarlar)
+ *   - ui/components/AmountText.kt -> LocalAmountsHidden (gizliyken ekran okuyucu açıklaması), AmountText (alt sayfadaki
+ *                                    ve kartlardaki tutarlar), maskedAmount / hiddenAmountDescription / spokenAs (cümle içindeki tutar)
  *   - ui/components/ComparisonBars.kt -> BarRow, barAmountDescription: karşılaştırma çubukları (Analiz ile ortak)
  *   - ui/components/CategoryVisuals.kt -> CategoryIcon, categoryColor
  *   - data/ask/SpendingAnswer.kt  -> answer.basis: dayandığı harcamalar
+ *   - data/model/Subscription.kt, PaymentKind.kt -> taksit / abonelik kartının bilgileri
  *   - res/values/strings.xml -> ask_... yazıları (örnek sorular, hatalar, placeholder)
- *   - res/values/strings_assistant.xml -> assistant_... yazıları (başlık, alt satır, "Sonraki soru")
+ *   - res/values/strings_assistant.xml -> assistant_... yazıları (başlık, alt satır, kartların yazıları)
  *   - material-icons-core    -> gönder ikonu (Icons.AutoMirrored.Filled.Send)
  *
  * Bu dosyayı kullananlar:
@@ -111,6 +117,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -122,12 +132,16 @@ import androidx.compose.ui.unit.dp
 import com.eren.smartexpense.R
 import com.eren.smartexpense.data.ask.SpendingAnswer
 import com.eren.smartexpense.data.model.Expense
+import com.eren.smartexpense.data.model.PaymentKind
 import com.eren.smartexpense.ui.components.AmountText
 import com.eren.smartexpense.ui.components.BarRow
 import com.eren.smartexpense.ui.components.CategoryIcon
 import com.eren.smartexpense.ui.components.LocalAmountsHidden
 import com.eren.smartexpense.ui.components.barAmountDescription
 import com.eren.smartexpense.ui.components.categoryColor
+import com.eren.smartexpense.ui.components.hiddenAmountDescription
+import com.eren.smartexpense.ui.components.maskedAmount
+import com.eren.smartexpense.ui.components.spokenAs
 import com.eren.smartexpense.ui.theme.extraColors
 import com.eren.smartexpense.ui.util.formatFullDate
 
@@ -141,11 +155,15 @@ fun AskScreen(
     modifier: Modifier = Modifier,
     // Dayandığı harcamalar listesinde bir satıra dokunulunca haber verir (AskRoute -> MainActivity düzenleme formunu açar).
     onEditExpense: (Long) -> Unit = {},
-    // Harcama ekleme önerisi kartının düğmeleri. Karta numarasıyla haber verilir (birkaç kart olabilir).
+    // Harcama ve taksit/abonelik kartlarının düğmeleri. Karta numarasıyla haber verilir (birkaç kart olabilir).
     onConfirmSuggestion: (Long) -> Unit = {},
     onUndoSuggestion: (Long) -> Unit = {},
-    // "Düzenle": formu bu taslakla dolu açmak için AskRoute -> MainActivity'ye iletilir.
+    // "Düzenle": formu karttaki bilgilerle dolu açmak için AskRoute -> MainActivity'ye iletilir.
     onEditSuggestion: (Long) -> Unit = {},
+    // Başlıktaki "Temizle": sohbeti siler (kaydedilen harcamalar durur).
+    onClear: () -> Unit = {},
+    // "Kaydedildi" animasyonu bu kartta başladı (ViewModel işareti kaldırır, bir daha oynamaz).
+    onSavedAnimationShown: (Long) -> Unit = {},
 ) {
     // Açık "Dayandığı harcamalar" alt sayfasının hangi mesaja ait olduğu (mesajın listedeki sırası); null = kapalı.
     // Harcama listesini değil sırayı saklıyoruz: Int rememberSaveable ile döndürmede kalır, liste kalmazdı.
@@ -203,7 +221,8 @@ fun AskScreen(
                 // yazı kutusu klavyenin altında kalmaz.
                 .imePadding(),
         ) {
-            AssistantHeader()
+            // Boş sohbette silinecek bir şey yok: null verince düğme çizilmez.
+            AssistantHeader(onClear = if (uiState.messages.isEmpty()) null else onClear)
 
             if (uiState.messages.isEmpty()) {
                 // weight(1f): Column'da yazı kutusu dışında kalan bütün yüksekliği bu parça alır.
@@ -235,25 +254,10 @@ fun AskScreen(
                             onConfirmSuggestion = onConfirmSuggestion,
                             onUndoSuggestion = onUndoSuggestion,
                             onEditSuggestion = onEditSuggestion,
+                            playSaved = message is ChatMessage.Suggestion && message.id == uiState.justSavedId,
+                            onSavedAnimationShown = onSavedAnimationShown,
                         )
                     }
-                }
-                // Cevap beklenirken ya da klavye açıkken öneri şeridi gizlenir (tıklanamaz olurdu / klavyeyle
-                // birlikte liste çok kısalırdı).
-                if (!uiState.isAsking && !isKeyboardVisible) {
-                    // Son mesaj dayanağı olan bir cevapsa şeridin ilk çipi "Bu nasıl hesaplandı?" olur.
-                    // Bu çip Claude'a soru göndermez; son cevabın alt sayfasını açar.
-                    val lastIndex = uiState.messages.lastIndex
-                    val lastAnswer = uiState.messages.lastOrNull() as? ChatMessage.Answer
-                    SuggestionStrip(
-                        suggestions = suggestions,
-                        onSuggestion = ::sendSuggestion,
-                        onHowCalculated = if (lastAnswer != null && lastAnswer.answer.basis.isNotEmpty()) {
-                            { basisMessageIndex = lastIndex }
-                        } else {
-                            null
-                        },
-                    )
                 }
             }
 
@@ -338,8 +342,22 @@ private fun BasisRow(expense: Expense, onClick: () -> Unit) {
 // Başlık: "Asistan" ve altında asistanın ne yapabildiğini söyleyen satır (beklentiyi doğru kurar).
 // Tasarımda başlıkta süs yok; yapay zekâ işareti sadece ekran okuyucu açıklamasında (MessageBubble) durur.
 @Composable
-private fun AssistantHeader() {
-    Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) {
+private fun AssistantHeader(onClear: (() -> Unit)?) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // weight(1f): başlık kalan yeri alır, "Temizle" sağda kalır.
+        AssistantTitle(Modifier.weight(1f))
+        if (onClear != null) {
+            TextButton(onClick = onClear) { Text(stringResource(R.string.assistant_clear)) }
+        }
+    }
+}
+
+@Composable
+private fun AssistantTitle(modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
         Text(
             text = stringResource(R.string.assistant_title),
             style = MaterialTheme.typography.headlineMedium,
@@ -386,40 +404,6 @@ private fun EmptyHint(
     }
 }
 
-// Cevaptan sonra yazı kutusunun üstünde duran "Sonraki soru" şeridi. FlowRow: çipler yan yana dizilir,
-// sığmayan alt satıra geçer (mockup'taki gibi).
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SuggestionStrip(
-    suggestions: List<String>,
-    onSuggestion: (String) -> Unit,
-    // null değilse ilk çip "Bu nasıl hesaplandı?" olur ve dokununca bu çağrılır (soru gönderilmez).
-    onHowCalculated: (() -> Unit)? = null,
-) {
-    Column(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.assistant_next_question),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.extraColors.text2,
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (onHowCalculated != null) {
-                AskChip(text = stringResource(R.string.assistant_how_calculated), onClick = onHowCalculated)
-            }
-            for (question in suggestions) {
-                AskChip(text = question, onClick = { onSuggestion(question) })
-            }
-        }
-    }
-}
-
 // Tasarımdaki öneri çipi: surfaceVariant dolgulu, ince outlineVariant çerçeveli, 12dp yuvarlak köşeli, yarı kalın yazı.
 // Material'ın SuggestionChip'i yalnız çerçeveli olduğu için kendimiz çiziyoruz. Surface(onClick = ...): dokunulabilir
 // yüzey; enabled = false iken dokunulmaz (ekran okuyucuya da "kapalı" denir), görünüş de soluklaşır.
@@ -452,7 +436,14 @@ private fun MessageBubble(
     onConfirmSuggestion: (Long) -> Unit,
     onUndoSuggestion: (Long) -> Unit,
     onEditSuggestion: (Long) -> Unit,
+    playSaved: Boolean,
+    onSavedAnimationShown: (Long) -> Unit,
 ) {
+    // Kayıt animasyonunun ilerleyişi (SavedCheck.kt); oynamıyorken hep 1.
+    val savedProgress = rememberSavedProgress(playSaved) {
+        if (message is ChatMessage.Suggestion) onSavedAnimationShown(message.id)
+    }
+    val isSaved = message is ChatMessage.Suggestion && message.status is SuggestionStatus.Saved
     val isQuestion = message is ChatMessage.Question
     val aiMarkerDescription = stringResource(R.string.assistant_ai_marker_description)
     Row(
@@ -468,7 +459,23 @@ private fun MessageBubble(
             color = if (isQuestion) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
             border = if (isQuestion) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             // widthIn(max = 320.dp): tasarımda balon ve cevap kartı ekranın yaklaşık 4/5 genişliğinde; daha uzun yazı alt satıra geçer.
-            modifier = Modifier.widthIn(max = 320.dp),
+            modifier = Modifier
+                .widthIn(max = 320.dp)
+                .then(
+                    if (isSaved) {
+                        Modifier
+                            // graphicsLayer: yazıları yeniden ölçmeden, çizilmiş kartı büyütüp küçültür.
+                            .graphicsLayer {
+                                val scale = 0.94f + 0.06f * phase(savedProgress(), 0, 260)
+                                scaleX = scale
+                                scaleY = scale
+                            }
+                            .savedFrame(MaterialTheme.extraColors.down, corner = 24.dp, progress = savedProgress)
+                    } else {
+                        // Geri al'a basıldıysa çerçeve de hemen kaybolur.
+                        Modifier
+                    },
+                ),
         ) {
             if (message is ChatMessage.Question) {
                 Text(
@@ -482,7 +489,9 @@ private fun MessageBubble(
                 // o düğüm ve içerik tek duraktan okunur.
                 Box(modifier = Modifier.padding(14.dp).semantics(mergeDescendants = true) {}) {
                     Spacer(Modifier.size(0.dp).semantics { contentDescription = aiMarkerDescription })
-                    AssistantBubbleContent(message, onShowBasis, onConfirmSuggestion, onUndoSuggestion, onEditSuggestion)
+                    AssistantBubbleContent(
+                        message, onShowBasis, onConfirmSuggestion, onUndoSuggestion, onEditSuggestion, savedProgress,
+                    )
                 }
             }
         }
@@ -498,6 +507,7 @@ private fun AssistantBubbleContent(
     onConfirmSuggestion: (Long) -> Unit,
     onUndoSuggestion: (Long) -> Unit,
     onEditSuggestion: (Long) -> Unit,
+    savedProgress: () -> Float,
 ) {
     when (message) {
         is ChatMessage.Question -> Text(text = message.text)
@@ -507,6 +517,15 @@ private fun AssistantBubbleContent(
             onConfirm = { onConfirmSuggestion(message.id) },
             onUndo = { onUndoSuggestion(message.id) },
             onEdit = { onEditSuggestion(message.id) },
+            savedProgress = savedProgress,
+        )
+
+        is ChatMessage.PaymentSuggestion -> PaymentSuggestionCard(
+            message = message,
+            onConfirm = { onConfirmSuggestion(message.id) },
+            onUndo = { onUndoSuggestion(message.id) },
+            onEdit = { onEditSuggestion(message.id) },
+            savedProgress = savedProgress,
         )
 
         ChatMessage.Thinking -> Row(
@@ -554,9 +573,10 @@ private fun AssistantBubbleContent(
     }
 }
 
-// "Şunu kaydedeyim mi?" kartı. Üstte başlık, ortada harcamanın özeti (dayanak satırıyla aynı görünüm:
-// kategori simgesi, mağaza, "kategori · tarih", tutar), altta kartın aşamasına göre düğmeler:
-//   Pending -> Kaydet / Düzenle   Saving -> "Kaydediliyor…"   Saved -> "Kaydedildi" + Geri al   Undone -> "Geri alındı"
+// Harcama kartı. Ortada harcamanın özeti (dayanak satırıyla aynı görünüm: kategori simgesi, mağaza,
+// "kategori · tarih", tutar), altta kartın aşamasına göre düğmeler (SuggestionActions).
+// Harcamayı ViewModel kendiliğinden kaydeder; bu yüzden "Şunu kaydedeyim mi?" başlığı yalnızca Pending'de görünür:
+// otomatik kayıt başarısız olmuştur, kullanıcı Kaydet ile yeniden dener.
 // Hiçbir şey burada kaydedilmez; ekran yalnızca "bastı" diye haber verir, işi ViewModel yapar.
 @Composable
 private fun ExpenseSuggestionCard(
@@ -564,14 +584,17 @@ private fun ExpenseSuggestionCard(
     onConfirm: () -> Unit,
     onUndo: () -> Unit,
     onEdit: () -> Unit,
+    savedProgress: () -> Float,
 ) {
     val draft = message.draft
     val categoryName = stringResource(draft.category.labelRes)
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            text = stringResource(R.string.assistant_suggestion_title),
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        if (message.status == SuggestionStatus.Pending) {
+            Text(
+                text = stringResource(R.string.assistant_suggestion_title),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -585,50 +608,180 @@ private fun ExpenseSuggestionCard(
                     color = MaterialTheme.extraColors.text2,
                 )
             }
-            AmountText(
-                amountInKurus = draft.amountInKurus,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
+            CardAmount(draft.amountInKurus, savedProgress)
+        }
+        SuggestionActions(message.status, onConfirm = onConfirm, onUndo = onUndo, onEdit = onEdit, savedProgress = savedProgress)
+    }
+}
+
+// Taksitli alışveriş ya da abonelik kartı; görünümü harcama kartıyla aynı. Hangisi olduğunu payment.kind söyler:
+//   taksit   -> ad, toplam fiyat, "5 taksit, ayda ₺400,00", "İlk taksit: ..."
+//   abonelik -> ad, aylık tutar, "Her ay · kategori", "İlk ödeme: ..."
+// Harcamadan farkı: her ay tekrarladığı için kendiliğinden kaydedilmez, başlıktaki soruyla onay beklenir.
+@Composable
+private fun PaymentSuggestionCard(
+    message: ChatMessage.PaymentSuggestion,
+    onConfirm: () -> Unit,
+    onUndo: () -> Unit,
+    onEdit: () -> Unit,
+    savedProgress: () -> Float,
+) {
+    val payment = message.payment
+    val isInstallment = payment.kind == PaymentKind.INSTALLMENT_PURCHASE
+    // Taksit sayısı ve toplam fiyat veritabanında boş olabilen alanlar; ?: soldaki null ise sağdakini kullanır.
+    val installmentCount = payment.totalInstallments ?: payment.remainingInstallments ?: 1
+    // Sağdaki kalın tutar: taksitte toplam fiyat, abonelikte her ay ödenen.
+    val mainAmount = if (isInstallment) {
+        payment.totalPriceInKurus ?: (payment.amountInKurus * installmentCount)
+    } else {
+        payment.amountInKurus
+    }
+    val details = if (isInstallment) {
+        // pluralStringResource: sayıya göre tekil/çoğul kalıbı seçer. İlk sayı seçim için, gerisi %1$d ve %2$s boşlukları için.
+        pluralStringResource(
+            R.plurals.assistant_payment_installments,
+            installmentCount,
+            installmentCount,
+            maskedAmount(payment.amountInKurus),
+        )
+    } else {
+        stringResource(R.string.assistant_payment_monthly, stringResource(payment.category.labelRes))
+    }
+    val firstPaymentRes = if (isInstallment) {
+        R.string.assistant_payment_first_installment
+    } else {
+        R.string.assistant_payment_first_payment
+    }
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (message.status == SuggestionStatus.Pending) {
+            Text(
+                text = stringResource(
+                    if (isInstallment) {
+                        R.string.assistant_payment_title_installment
+                    } else {
+                        R.string.assistant_payment_title_subscription
+                    },
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
-        when (message.status) {
-            SuggestionStatus.Pending -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onConfirm, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.assistant_suggestion_save))
-                }
-                OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.assistant_suggestion_edit))
-                }
-            }
-
-            SuggestionStatus.Saving -> Text(
-                text = stringResource(R.string.assistant_suggestion_saving),
-                color = MaterialTheme.extraColors.text2,
-            )
-
-            is SuggestionStatus.Saved -> Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            CategoryIcon(payment.category, size = 44.dp)
+            Column(modifier = Modifier.weight(1f)) {
+                PaymentNameAndAmount(payment.name, mainAmount, savedProgress)
                 Text(
-                    text = stringResource(R.string.assistant_suggestion_saved),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    text = details,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.extraColors.text2,
+                    // Tutarlar gizliyken ekran okuyucu cümledeki noktalar yerine "Tutar gizli" der.
+                    modifier = Modifier.spokenAs(hiddenAmountDescription(details)),
                 )
-                TextButton(onClick = onUndo) { Text(stringResource(R.string.assistant_suggestion_undo)) }
+                Text(
+                    text = stringResource(firstPaymentRes, formatFullDate(message.firstPayment)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.extraColors.text2,
+                )
             }
-
-            SuggestionStatus.Undone -> Text(
-                text = stringResource(R.string.assistant_suggestion_undone),
-                color = MaterialTheme.extraColors.text2,
-            )
-
-            // Düzenle'ye basıldı: iş forma devredildi. Düz yazı, düğme yok (kartın Kaydet'i ikinci kayıt yapardı).
-            SuggestionStatus.HandedOff -> Text(
-                text = stringResource(R.string.assistant_suggestion_handed_off),
-                color = MaterialTheme.extraColors.text2,
-            )
         }
+        SuggestionActions(message.status, onConfirm = onConfirm, onUndo = onUndo, onEdit = onEdit, savedProgress = savedProgress)
+    }
+}
+
+// Ad solda, tutar sağda. Row yerine FlowRow: dar ekranda ya da büyük yazıda ikisi yan yana sığmazsa
+// tutar alt satıra geçer, ad ezilmez. SpaceBetween: ikisi aynı satırdaysa iki uca yaslar.
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PaymentNameAndAmount(name: String, amountInKurus: Long, savedProgress: () -> Float) {
+    FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(
+            text = name,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(end = 8.dp),
+        )
+        CardAmount(amountInKurus, savedProgress)
+    }
+}
+
+// Karttaki kalın tutar; kayıt animasyonunda bir an yeşile döner ve büyür. lerp: iki renk arasındaki ara rengi verir.
+@Composable
+private fun CardAmount(amountInKurus: Long, savedProgress: () -> Float) {
+    val pulse = savedPulse(savedProgress())
+    AmountText(
+        amountInKurus = amountInKurus,
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = FontWeight.Bold,
+        color = lerp(MaterialTheme.colorScheme.onSurface, MaterialTheme.extraColors.down, pulse),
+        modifier = Modifier.graphicsLayer {
+            scaleX = 1f + 0.12f * pulse
+            scaleY = 1f + 0.12f * pulse
+            // Sağ kenarından büyür; kartın dışına taşmaz.
+            transformOrigin = TransformOrigin(1f, 0.5f)
+        },
+    )
+}
+
+// İki kartın (harcama, taksit/abonelik) ortak alt kısmı; kartın aşamasına göre değişir:
+//   Pending -> Kaydet / Düzenle   Saving -> "Kaydediliyor…"   Saved -> "Kaydedildi" + Geri al
+//   Undone  -> "Geri alındı"      HandedOff -> "Düzenlemek için forma gönderildi"
+// FlowRow: büyük yazıda iki düğme yan yana sığmazsa Düzenle alt satıra geçer. weight(1f): satırı eşit paylaşırlar.
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SuggestionActions(
+    status: SuggestionStatus,
+    onConfirm: () -> Unit,
+    onUndo: () -> Unit,
+    onEdit: () -> Unit,
+    savedProgress: () -> Float,
+) {
+    when (status) {
+        SuggestionStatus.Pending -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onConfirm, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.assistant_suggestion_save))
+            }
+            OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.assistant_suggestion_edit))
+            }
+        }
+
+        SuggestionStatus.Saving -> Text(
+            text = stringResource(R.string.assistant_suggestion_saving),
+            color = MaterialTheme.extraColors.text2,
+        )
+
+        is SuggestionStatus.Saved -> Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            SavedCheck(
+                disc = MaterialTheme.extraColors.down,
+                tick = MaterialTheme.colorScheme.surface,
+                progress = savedProgress,
+            )
+            // weight(1f): yazı kalan yeri alır; düğme sağa yaslanır ve büyük yazıda da ezilmez.
+            Text(
+                text = stringResource(R.string.assistant_suggestion_saved),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f).graphicsLayer { alpha = phase(savedProgress(), 940, 1180) },
+            )
+            // Geri al animasyonu beklemez: baştan beri görünür ve basılabilir.
+            TextButton(onClick = onUndo) { Text(stringResource(R.string.assistant_suggestion_undo)) }
+        }
+
+        SuggestionStatus.Undone -> Text(
+            text = stringResource(R.string.assistant_suggestion_undone),
+            color = MaterialTheme.extraColors.text2,
+        )
+
+        // Düzenle'ye basıldı: iş forma devredildi. Düz yazı, düğme yok (kartın Kaydet'i ikinci kayıt yapardı).
+        SuggestionStatus.HandedOff -> Text(
+            text = stringResource(R.string.assistant_suggestion_handed_off),
+            color = MaterialTheme.extraColors.text2,
+        )
     }
 }
 

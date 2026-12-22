@@ -5,6 +5,7 @@
  *   Abonelik ekleme / düzenleme penceresi: simge tablosu (simgeler), ad, aylık tutar, kategori çipleri ve
  *   ödeme günü (1-31). Taksit alanı yoktur; taksitli ödemeler Borçlarım sayfasındadır. "Kaydet" ad boş değilse, tutar > 0 ise ve gün 1..31 ise açılır. Düzenlerken "Sil" de çıkar;
  *   silmeden önce kısa bir onay sorulur ("geçmiş harcamalar silinmez").
+ *   prefill verilirse form dolu açılır ama yine YENİ kayıttır ("ekle" başlığı, Sil yok): asistanın önerdiği abonelik için.
  *
  * Ne işe yarar:
  *   Kullanıcı aboneliği bir kez girer; nasıl kaydedileceğini (ekle mi güncelle mi) ViewModel belirler.
@@ -19,6 +20,7 @@
  *
  * Bu dosyayı kullananlar:
  *   - ui/subscriptions/SubscriptionsScreen.kt -> ekle ve satıra dokununca düzenle
+ *   - ui/ask/AskRoute.kt -> sohbetteki abonelik kartında "Düzenle"ye basılınca (prefill ile)
  *   - androidTest/.../ui/subscriptions/SubscriptionsScreenTest.kt
  */
 package com.eren.smartexpense.ui.subscriptions
@@ -64,6 +66,7 @@ import com.eren.smartexpense.ui.util.formatAmountForInput
 import com.eren.smartexpense.ui.util.parseAmountToKurus
 
 // initial: null = yeni abonelik, doluysa düzenleme. onSave'e verilen abonelikte yeni ise id = 0.
+// prefill: yeni aboneliğin hazır bilgileri; yalnızca initial null iken kullanılır.
 @OptIn(ExperimentalLayoutApi::class) // FlowRow henüz "deneysel" işaretli; bilerek kullanıyoruz.
 @Composable
 fun SubscriptionEditorDialog(
@@ -71,17 +74,21 @@ fun SubscriptionEditorDialog(
     onSave: (Subscription) -> Unit,
     onDelete: (Subscription) -> Unit,
     onDismiss: () -> Unit,
+    prefill: Subscription? = null,
 ) {
+    // Alanların ilk değeri buradan gelir: düzenlemede kayıtlı satır, yoksa hazır bilgi, o da yoksa null (boş form).
+    // "Düzenleme mi, yeni mi?" sorusunu ise hep initial cevaplar.
+    val source = initial ?: prefill
     // rememberSaveable: ekran döndürülünce yazılanlar kaybolmasın. Enum'lar adıyla (String) saklanır.
-    var iconName by rememberSaveable { mutableStateOf((initial?.icon ?: SubscriptionIcon.OTHER).name) }
-    var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
-    var amountText by rememberSaveable { mutableStateOf(initial?.let { formatAmountForInput(it.amountInKurus) } ?: "") }
-    var categoryName by rememberSaveable { mutableStateOf((initial?.category ?: Category.BILLS).name) }
-    var dayText by rememberSaveable { mutableStateOf(initial?.dayOfMonth?.toString() ?: "") }
-    var askFirst by rememberSaveable { mutableStateOf(initial?.askFirst ?: false) }
+    var iconName by rememberSaveable { mutableStateOf((source?.icon ?: SubscriptionIcon.OTHER).name) }
+    var name by rememberSaveable { mutableStateOf(source?.name ?: "") }
+    var amountText by rememberSaveable { mutableStateOf(source?.let { formatAmountForInput(it.amountInKurus) } ?: "") }
+    var categoryName by rememberSaveable { mutableStateOf((source?.category ?: Category.BILLS).name) }
+    var dayText by rememberSaveable { mutableStateOf(source?.dayOfMonth?.toString() ?: "") }
+    var askFirst by rememberSaveable { mutableStateOf(source?.askFirst ?: false) }
     // Kullanıcı anahtara kendisi dokunduysa kategori değişince onun seçimi ezilmez.
     var askTouched by rememberSaveable { mutableStateOf(initial != null) }
-    var amountVaries by rememberSaveable { mutableStateOf(initial?.amountVaries ?: false) }
+    var amountVaries by rememberSaveable { mutableStateOf(source?.amountVaries ?: false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
 
     val icon = SubscriptionIcon.fromStored(iconName)
@@ -197,7 +204,8 @@ fun SubscriptionEditorDialog(
             TextButton(
                 onClick = {
                     onSave(
-                        (initial ?: Subscription(name = "", amountInKurus = 0, category = category, dayOfMonth = 1))
+                        // prefill'de id = 0: hazır bilgiyle açılsa da yeni kayıttır, numarayı Room verir.
+                        (initial ?: prefill?.copy(id = 0) ?: Subscription(name = "", amountInKurus = 0, category = category, dayOfMonth = 1))
                             .copy(
                                 name = name.trim(),
                                 amountInKurus = amountInKurus ?: return@TextButton,
@@ -207,7 +215,7 @@ fun SubscriptionEditorDialog(
                                 askFirst = askFirst,
                                 amountVaries = askFirst && amountVaries,
                                 // remainingInstallments'a dokunmuyoruz: copy() eski değeri korur
-                                // (düzenlemede initial'ınki, yeni abonelikte null).
+                                // (düzenlemede initial'ınki, hazır bilgide prefill'inki, boş açılan yenide null).
                             ),
                     )
                 },

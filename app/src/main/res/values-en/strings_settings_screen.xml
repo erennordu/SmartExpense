@@ -23,7 +23,7 @@
     <string name="settings_exported">Exported</string>
     <string name="settings_delete_all">Delete all data</string>
     <string name="settings_delete_all_title">Delete all data?</string>
-    <string name="settings_delete_all_message">All expenses and subscriptions will be deleted. This cannot be undone.</string>
+    <string name="settings_delete_all_message">All expenses, income, subscriptions and the assistant chat will be deleted. This cannot be undone.</string>
     <string name="settings_delete_all_confirm">Delete everything</string>
     <string name="settings_delete_all_cancel">Cancel</string>
     <string name="settings_section_other">Other</string>

@@ -14,20 +14,30 @@
 <resources>
     <string name="assistant_title">Assistant</string>
     <string name="assistant_subtitle">I calculate the numbers from your records</string>
+    <!-- Sağ üstte: sohbeti siler, kaydedilen harcamalar durur -->
+    <string name="assistant_clear">Clear</string>
     <string name="assistant_input_placeholder">Type your question…</string>
-    <string name="assistant_next_question">Next question</string>
     <string name="assistant_ai_marker_description">AI answer</string>
     <string name="assistant_basis_title">Based on these expenses (%1$d)</string>
-    <string name="assistant_how_calculated">How was this calculated?</string>
     <string name="assistant_suggestion_title">Save this expense?</string>
     <string name="assistant_suggestion_save">Save</string>
     <string name="assistant_suggestion_edit">Edit</string>
     <string name="assistant_suggestion_saving">Saving…</string>
     <string name="assistant_suggestion_saved">Saved</string>
     <string name="assistant_suggestion_undo">Undo</string>
-    <string name="assistant_suggestion_undone">Undone, the expense was deleted</string>
+    <string name="assistant_suggestion_undone">Undone, the record was deleted</string>
     <string name="assistant_suggestion_handed_off">Sent to the form for editing</string>
-    <string name="assistant_add_needs_details">I need a store and an amount to save an expense. For example: add 250 TL at Migros yesterday</string>
+    <string name="assistant_payment_title_installment">Save this as an installment plan?</string>
+    <string name="assistant_payment_title_subscription">Save this as a subscription?</string>
+    <plurals name="assistant_payment_installments">
+        <item quantity="one">%1$d installment, %2$s a month</item>
+        <item quantity="other">%1$d installments, %2$s a month</item>
+    </plurals>
+    <string name="assistant_payment_monthly">Every month · %1$s</string>
+    <string name="assistant_payment_first_installment">First installment: %1$s</string>
+    <string name="assistant_payment_first_payment">First payment: %1$s</string>
+    <string name="assistant_payment_needs_details">To save an installment plan or a subscription, I need its name and amount, plus the number of installments for a plan. For example: I bought furniture for 2,000 TL in 5 installments</string>
+    <string name="assistant_add_needs_details">I need the store and a clear amount to save an expense. For example: add 250 TL at Migros yesterday</string>
     <string name="assistant_basis_row_subtitle">%1$s · %2$s</string>
     <string name="assistant_bar_description">%1$s: %2$s</string>
 </resources>

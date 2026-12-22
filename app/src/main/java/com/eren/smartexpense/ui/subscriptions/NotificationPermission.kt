@@ -16,6 +16,7 @@
  *
  * Bu dosyayı kullananlar:
  *   - ui/home/HomeRoute.kt -> ana sayfadaki "Abonelik ekle" kaydından sonra
+ *   - ui/ask/AskRoute.kt -> asistandan abonelik kaydedilince
  *   - ui/subscriptions/SubscriptionsRoute.kt -> Abonelikler listesindeki kayıttan sonra
  */
 package com.eren.smartexpense.ui.subscriptions

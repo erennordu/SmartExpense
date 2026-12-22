@@ -23,7 +23,7 @@
     <string name="settings_exported">Dışa aktarıldı</string>
     <string name="settings_delete_all">Tüm verileri sil</string>
     <string name="settings_delete_all_title">Tüm veriler silinsin mi?</string>
-    <string name="settings_delete_all_message">Tüm harcamalar ve abonelikler silinecek. Bu işlem geri alınamaz.</string>
+    <string name="settings_delete_all_message">Tüm harcamalar, gelirler, abonelikler ve asistan sohbeti silinecek. Bu işlem geri alınamaz.</string>
     <string name="settings_delete_all_confirm">Hepsini sil</string>
     <string name="settings_delete_all_cancel">Vazgeç</string>
     <string name="settings_section_other">Diğer</string>

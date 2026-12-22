@@ -26,12 +26,17 @@ package com.eren.smartexpense.ui.ask
 import androidx.annotation.StringRes
 import com.eren.smartexpense.data.ask.ExpenseDraft
 import com.eren.smartexpense.data.ask.SpendingAnswer
+import com.eren.smartexpense.data.model.Subscription
+import java.io.Serializable
+import java.time.LocalDate
+
+// Serializable: "bu nesne bayta çevrilebilir" işareti; sohbet saklanırken gerekir (ui/ask/ChatSaver.kt).
 
 /**
  * Sohbetteki tek bir balon. sealed interface: olası türler bu dosyada kapalı bir listedir; ekranda
  * "when" ile hepsini işlediğimizi derleyici denetler. Yeni tür eklenip çizimi unutulursa derlenmez.
  */
-sealed interface ChatMessage {
+sealed interface ChatMessage : Serializable {
     // data class: bilgi taşıyan tür (== ile içerik karşılaştırılır). Kullanıcının yazdığı soru; sağda görünür.
     data class Question(val text: String) : ChatMessage
 
@@ -44,10 +49,26 @@ sealed interface ChatMessage {
     // Harcama ekleme önerisi: "Şunu kaydedeyim mi?" kartı. id: bu kartı sohbette bulmak için (aynı anda
     // birkaç kart olabilir). status: kartın hangi aşamada olduğu (aşağıda SuggestionStatus).
     data class ExpenseSuggestion(
-        val id: Long,
+        override val id: Long,
         val draft: ExpenseDraft,
-        val status: SuggestionStatus = SuggestionStatus.Pending,
-    ) : ChatMessage
+        override val status: SuggestionStatus = SuggestionStatus.Pending,
+    ) : Suggestion
+
+    // Taksitli alışveriş ya da abonelik önerisi (hangisi olduğu payment.kind'da). Her ay tekrarladığı için
+    // harcamadan farklı olarak kendiliğinden kaydedilmez; kullanıcı Kaydet'e basar.
+    // firstPayment: ilk ödemenin günü (kartta gösterilir).
+    data class PaymentSuggestion(
+        override val id: Long,
+        val payment: Subscription,
+        val firstPayment: LocalDate,
+        override val status: SuggestionStatus = SuggestionStatus.Pending,
+    ) : Suggestion
+
+    // İki kart türünün ortak yanı: numara ve aşama. AskViewModel ikisini aynı kodla yönetir.
+    sealed interface Suggestion : ChatMessage {
+        val id: Long
+        val status: SuggestionStatus
+    }
 
     // @StringRes: bu Int'in bir strings.xml kaynağının numarası olduğunu işaretler (rastgele sayı değil).
     data class Error(@StringRes val messageRes: Int) : ChatMessage
@@ -56,12 +77,12 @@ sealed interface ChatMessage {
 /**
  * Öneri kartının aşaması. Düğmeler buna göre değişir:
  *   Pending -> Kaydet / Düzenle    Saving -> kayıt sürüyor (tekrar basış yok sayılır)
- *   Saved   -> "Kaydedildi" + Geri al (expenseId: Geri al'ın hangi kaydı sileceği)
+ *   Saved   -> "Kaydedildi" + Geri al (expenseId: Geri al'ın hangi kaydı sileceği; taksit/abonelikte onun numarası)
  *   Undone  -> "Geri alındı"
  *   HandedOff -> "Düzenle"ye basıldı, iş harcama formuna devredildi; kart düz yazıdır, düğmesi yok
  *                (yoksa formda kaydedip geri dönünce karttaki Kaydet aynı harcamayı ikinci kez yazardı)
  */
-sealed interface SuggestionStatus {
+sealed interface SuggestionStatus : Serializable {
     data object Pending : SuggestionStatus
     data object Saving : SuggestionStatus
     data class Saved(val expenseId: Long) : SuggestionStatus
@@ -76,4 +97,7 @@ sealed interface SuggestionStatus {
 data class AskUiState(
     val messages: List<ChatMessage> = emptyList(),
     val isAsking: Boolean = false,
+    // Az önce kaydedilen kartın numarası: ekran "Kaydedildi" animasyonunu bu kartta oynatır ve hemen null'a çevirtir.
+    // Sohbetle birlikte diske yazılmaz; bu yüzden geri dönünce ya da uygulama açılınca animasyon tekrarlanmaz.
+    val justSavedId: Long? = null,
 )

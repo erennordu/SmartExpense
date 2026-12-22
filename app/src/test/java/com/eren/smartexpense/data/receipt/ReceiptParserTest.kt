@@ -36,7 +36,7 @@ class ReceiptParserTest {
         // Her alan dolu: hepsi doğru tipe çevrilmeli ("245.90" -> 24590 kuruş, "2026-12-03" -> tarih).
         assertEquals(
             ScannedReceipt("Migros", 24_590L, LocalDate.of(2026, 12, 3), Category.GROCERY),
-            parseReceiptJson("""{"storeName":"Migros","total":"245.90","date":"2026-12-03","category":"GROCERY"}"""),
+            parseReceiptJson("""{"storeName":"Migros","total":"245.90","date":"2026-12-03","category":"GROCERY"}""", fixedToday),
         )
     }
 
@@ -106,6 +106,25 @@ class ReceiptParserTest {
         assertEquals(fixedToday, parseReceiptJson("""{"date":"2026-12-04"}""", fixedToday)?.date)
         assertEquals(fixedToday.plusDays(1), parseReceiptJson("""{"date":"2026-12-05"}""", fixedToday)?.date)
         assertNull(parseReceiptJson("""{"date":"2026-12-06"}""", fixedToday)?.date)
+    }
+
+    // --- Eski tarih: yapay zekâ "eminim" dese bile kod uyarır (yıl yanlış okunmuş olabilir) ---
+
+    @Test
+    fun `bir yıl eski tarih kontrol ettirilir ama silinmez`() {
+        val receipt = parseReceiptJson("""{"date":"2025-12-03","uncertainFields":[]}""", fixedToday)!!
+        assertEquals(LocalDate.of(2025, 12, 3), receipt.date)
+        assertEquals(setOf(ReceiptField.DATE), receipt.uncertainFields)
+        assertEquals(true, receipt.dateLooksOld)
+    }
+
+    // Sınır: 60 gün önce normal, 61 gün önce şüpheli.
+    @Test
+    fun `60 güne kadar uyarı yok`() {
+        val recent = parseReceiptJson("""{"date":"${fixedToday.minusDays(60)}"}""", fixedToday)!!
+        assertEquals(emptySet<ReceiptField>(), recent.uncertainFields)
+        assertEquals(false, recent.dateLooksOld)
+        assertEquals(true, parseReceiptJson("""{"date":"${fixedToday.minusDays(61)}"}""", fixedToday)!!.dateLooksOld)
     }
 
     // --- Güven (confidence) alanları: Claude emin olmadığı alanları uncertainFields içinde bildirir ---

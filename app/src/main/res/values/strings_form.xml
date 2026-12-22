@@ -39,6 +39,8 @@
     <!-- Güven seviyeleri: yüzde yerine iki seviye -->
     <string name="form_confident">✓ Emin</string>
     <string name="form_check">Kontrol et</string>
+    <!-- Fişten okunan tarih 60 günden eskiyse tarih kartında çıkar -->
+    <string name="form_old_date_note">Bu tarih eski görünüyor, yılı ve ayı kontrol et.</string>
 
     <!-- Kategori başlığının yanı ve "daha fazla" çipi -->
     <string name="form_category_suggested">· önerilen</string>

@@ -27,6 +27,7 @@
 package com.eren.smartexpense.data.ask
 
 import com.eren.smartexpense.data.model.Category
+import java.io.Serializable
 import java.time.LocalDate
 
 /**
@@ -39,6 +40,8 @@ enum class QueryType {
     TOP_EXPENSE,    // en pahalı tek harcama
     UNSUPPORTED,    // anlaşılmayan ya da desteklenmeyen soru
     ADD_EXPENSE,    // soru değil, KAYIT isteği: "dün Migros'a 250 TL ekle" (cevap yerine öneri kartı çıkar)
+    ADD_INSTALLMENT,  // taksitli alışveriş kaydı: "2000 liralık 5 taksitli mobilya aldım"
+    ADD_SUBSCRIPTION, // abonelik kaydı: "Netflix aboneliğim var, ayda 229 TL, ayın 5'i"
 }
 
 /**
@@ -62,4 +65,11 @@ data class SpendingQuery(
     val note: String? = null,
     // needsClarification: Claude "tutar ya da mağaza yok, kullanıcıya sormak lazım" derse true.
     val needsClarification: Boolean = false,
-)
+    // Yalnızca ADD_INSTALLMENT'ta: taksit sayısı (5 taksit = 5).
+    val installments: Int? = null,
+    // Yalnızca ADD_INSTALLMENT'ta: true ise amountInKurus toplam fiyat değil, AYLIK taksittir ("ayda 400 TL, 5 taksit").
+    // Çarpmayı yapay zekâ değil kod yapar.
+    val amountIsMonthly: Boolean = false,
+    // ADD_INSTALLMENT ve ADD_SUBSCRIPTION'da: ödeme günü (1..31). Söylenmediyse null.
+    val dayOfMonth: Int? = null,
+) : Serializable // bayta çevrilebilir: sohbet saklanırken gerekir (ui/ask/ChatSaver.kt)

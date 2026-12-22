@@ -41,6 +41,7 @@ package com.eren.smartexpense.data.model
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import java.io.Serializable
 import java.time.LocalDate
 
 /**
@@ -92,4 +93,4 @@ data class Expense(
     // Bu harcama bir abonelikten otomatik eklendiyse o aboneliğin id'si; elle/fişle girildiyse null.
     // Listede 🔁 işaretini göstermek için kullanılır. Abonelik silinse de bu sayı kalır (harcama silinmez).
     val subscriptionId: Long? = null,
-)
+) : Serializable // bayta çevrilebilir: sohbet saklanırken gerekir (ui/ask/ChatSaver.kt)

@@ -180,11 +180,74 @@ class SpendingQueryParserTest {
         assertEquals("doğum günü", query?.note)
     }
 
+    // --- ADD_INSTALLMENT ve ADD_SUBSCRIPTION: taksitli alışveriş ve abonelik kayıtları ---
+
+    @Test
+    fun `parses add installment and ignores dates`() {
+        val json = """{"type":"ADD_INSTALLMENT","category":"LOAN","store":"Mobilya","from":"2026-12-10","to":"2026-12-11","compareFrom":null,"compareTo":null,"amountInKurus":40000,"note":null,"needsClarification":false,"installments":5,"amountIsMonthly":true,"dayOfMonth":15}"""
+        val expected = SpendingQuery(
+            type = QueryType.ADD_INSTALLMENT,
+            category = Category.LOAN,
+            store = "Mobilya",
+            amountInKurus = 40000L,
+            installments = 5,
+            amountIsMonthly = true,
+            dayOfMonth = 15,
+        )
+        assertEquals(expected, parseSpendingQueryJson(json))
+    }
+
+    @Test
+    fun `parses add subscription and ignores dates`() {
+        val json = """{"type":"ADD_SUBSCRIPTION","category":"ENTERTAINMENT","store":"Netflix","from":"2026-12-10","to":null,"amountInKurus":22999,"installments":null,"amountIsMonthly":false,"dayOfMonth":null}"""
+        val expected = SpendingQuery(
+            type = QueryType.ADD_SUBSCRIPTION,
+            category = Category.ENTERTAINMENT,
+            store = "Netflix",
+            amountInKurus = 22999L,
+        )
+        assertEquals(expected, parseSpendingQueryJson(json))
+    }
+
+    // Verilen taksit sayısı ve gün (ham JSON değeri) ile bir taksit sorgusu çözer.
+    private fun installment(installments: String, day: String) =
+        parseSpendingQueryJson("""{"type":"ADD_INSTALLMENT","installments":$installments,"dayOfMonth":$day}""")
+
+    @Test
+    fun `installments and day keep the limits of their ranges`() {
+        assertEquals(2, installment("2", "1")?.installments)
+        assertEquals(999, installment("999", "1")?.installments)
+        assertEquals(1, installment("2", "1")?.dayOfMonth)
+        assertEquals(31, installment("2", "31")?.dayOfMonth)
+    }
+
+    @Test
+    fun `installments and day outside their ranges become null`() {
+        // Son değer 2^32 + 5: kontrolden önce Int'e çevrilseydi 5'e sarardı.
+        listOf("0", "1", "-5", "1000", "2.5", "\"5\"", "null", "4294967301").forEach {
+            assertNull("installments $it", installment(it, "1")?.installments)
+        }
+        listOf("0", "-1", "32", "5.5", "\"5\"", "null", "4294967301").forEach {
+            assertNull("dayOfMonth $it", installment("2", it)?.dayOfMonth)
+        }
+    }
+
+    @Test
+    fun `amountIsMonthly is true only for a real boolean true`() {
+        fun monthly(value: String) =
+            parseSpendingQueryJson("""{"type":"ADD_INSTALLMENT","amountIsMonthly":$value}""")?.amountIsMonthly
+        assertEquals(true, monthly("true"))
+        listOf("false", "null", "1", "\"true\"").forEach { assertEquals("value $it", false, monthly(it)) }
+    }
+
     @Test
     fun `existing total query keeps needsClarification false and null amount`() {
         val query = parseSpendingQueryJson("""{"type":"TOTAL","category":"FOOD"}""")
         assertEquals(false, query?.needsClarification)
         assertNull(query?.amountInKurus)
         assertNull(query?.note)
+        assertNull(query?.installments)
+        assertNull(query?.dayOfMonth)
+        assertEquals(false, query?.amountIsMonthly)
     }
 }

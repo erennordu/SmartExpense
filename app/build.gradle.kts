@@ -15,10 +15,11 @@
  *   - gradle/libs.versions.toml      -> libs.xxx diye yazılan her şeyin adı ve sürümü
  *   - build.gradle.kts (kök)         -> eklentiler orada sürümüyle tanıtılıyor, burada uygulanıyor
  *   - src/main/keepRules/rules.keep  -> release derlemesinde R8'e verilen "bunu silme" kuralları
- *   - local.properties (kök, git'e gitmez) -> ANTHROPIC_API_KEY satırı varsa Claude API anahtarı
+ *   - local.properties (kök, git'e gitmez) -> ANTHROPIC_API_KEY satırı varsa Claude API anahtarı,
+ *     XAI_API_KEY satırı varsa Grok anahtarı
  *
  * Ürettiği:
- *   - BuildConfig sınıfı (derlerken otomatik yazılır) -> BuildConfig.ANTHROPIC_API_KEY
+ *   - BuildConfig sınıfı (derlerken otomatik yazılır) -> BuildConfig.ANTHROPIC_API_KEY, BuildConfig.XAI_API_KEY
  *
  * Bu dosyayı kullanan:
  *   - Gradle (./gradlew assembleDebug, Android Studio'daki Run ve Sync)
@@ -80,6 +81,13 @@ android {
             ?: localProperties.getProperty("ANTHROPIC_API_KEY")
             ?: ""
         buildConfigField("String", "ANTHROPIC_API_KEY", "\"$anthropicApiKey\"")
+
+        // Grok (xAI) anahtarı: asistanı Claude'dan önce Grok ile denemek için. Kurallar yukarıdakiyle aynı:
+        // local.properties içindeki XAI_API_KEY=... satırından okunur, koda ve git'e girmez, yoksa boş kalır.
+        val xaiApiKey = (project.findProperty("XAI_API_KEY") as String?)
+            ?: localProperties.getProperty("XAI_API_KEY")
+            ?: ""
+        buildConfigField("String", "XAI_API_KEY", "\"$xaiApiKey\"")
     }
 
     // buildTypes: aynı kodun farklı derleme türleri. debug (geliştirme) varsayılan olarak var;
@@ -146,6 +154,7 @@ dependencies {
     implementation(libs.androidx.room.ktx)                    // Room ile Flow ve suspend kullanmak için
     ksp(libs.androidx.room.compiler)                          // Room'un kod üreten kısmı (bkz. ksp)
     implementation(libs.anthropic.java)                       // Claude API (fiş okuma)
+    implementation(libs.okhttp)                               // Grok'a internet isteği (data/grok/GrokClient.kt)
     // DataStore Preferences: ayarları (aylık bütçe, tutarları gizle, kamera tanıtımı görüldü mü,
     // sonra okunacak fiş) telefonda kalıcı saklar. data/settings/SettingsRepository.kt kullanıyor.
     implementation(libs.androidx.datastore.preferences)

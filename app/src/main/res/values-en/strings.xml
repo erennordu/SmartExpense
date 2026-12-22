@@ -53,10 +53,10 @@
 
     <!-- Receipt scanning -->
     <string name="scan_loading">Reading receipt…</string>
-    <string name="scan_error_no_key">The Claude API key has not been added yet. You can enter the expense manually.</string>
-    <string name="scan_error_invalid_key">The Claude API key is invalid.</string>
+    <string name="scan_error_no_key">The AI key has not been added yet. You can enter the expense manually.</string>
+    <string name="scan_error_invalid_key">The AI key is invalid.</string>
     <string name="scan_error_network">No internet connection. Try again or enter it manually.</string>
-    <string name="scan_error_unavailable">Claude is unavailable right now. Try again later or enter it manually.</string>
+    <string name="scan_error_unavailable">The AI service is unavailable right now. Try again later or enter it manually.</string>
     <string name="scan_error_unreadable">Could not read the receipt. You can enter the details manually.</string>
 
     <!-- Analysis month arrows -->
@@ -70,7 +70,7 @@
     <string name="ask_example_1">How much did I spend on groceries this month?</string>
     <string name="ask_example_2">Which category did I spend the most on last month?</string>
     <string name="ask_example_3">How much more did I spend this month than last month?</string>
-    <string name="ask_error_no_key">The Claude API key has not been added yet. A key is required to ask questions.</string>
+    <string name="ask_error_no_key">The AI key has not been added yet. A key is required to ask questions.</string>
     <string name="ask_error_network">Could not connect to the internet. Check your connection and try again.</string>
     <string name="ask_error_unavailable">I can’t answer right now. Your question is fine, try again in a little while.</string>
     <string name="ask_error_not_understood">I did not understand the question. Could you ask it another way?</string>

@@ -11,7 +11,7 @@
  * Ne işe yarar:
  *   Claude yanılabilir: tutarı unutur, yarını bugün sanar. Bu dosya "Claude yorumlar, kontrolü kod yapar"
  *   kuralının kendisi: tutar yoksa, mağaza boşsa ya da tarih gelecekteyse kart hiç çıkmaz, kullanıcıya
- *   "tutarı yazar mısın?" denir. Kayıt ise ancak kullanıcı karttaki Kaydet'e basınca yazılır.
+ *   "tutarı yazar mısın?" denir. Taslak hazırsa AskViewModel onu hemen kaydeder; kartta "Geri al" çıkar.
  *
  * Kullandığı dosyalar:
  *   - data/ask/SpendingQuery.kt -> Claude'un sorgusu (ADD_EXPENSE türü ve tutar, not, netleştirme alanları)
@@ -28,6 +28,7 @@ package com.eren.smartexpense.data.ask
 
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
+import java.io.Serializable
 import java.time.LocalDate
 
 /**
@@ -40,7 +41,7 @@ data class ExpenseDraft(
     val date: LocalDate,
     val category: Category,
     val note: String?,
-)
+) : Serializable // bayta çevrilebilir: sohbet saklanırken gerekir (ui/ask/ChatSaver.kt)
 
 /**
  * Doğrulamanın sonucu. sealed interface: yalnızca bu iki tür var, "when" ile ikisini de işlemek zorundayız.

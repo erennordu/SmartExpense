@@ -26,6 +26,7 @@
 
     <string name="form_confident">✓ Sure</string>
     <string name="form_check">Check</string>
+    <string name="form_old_date_note">This date looks old, check the year and month.</string>
 
     <string name="form_category_suggested">· suggested</string>
     <string name="form_category_more_description">Other categories</string>

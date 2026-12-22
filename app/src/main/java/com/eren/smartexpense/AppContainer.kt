@@ -5,9 +5,9 @@
  *   Uygulama boyunca TEK kopyası olması gereken nesneleri oluşturur ve saklar:
  *     database          -> ExpenseDatabase (telefondaki smart_expense.db dosyası)
  *     expenseRepository -> ExpenseRepository (veritabanının DAO'suyla kurulur)
- *     receiptScanner    -> ClaudeReceiptScanner (fişi Claude'a okutur; API anahtarını BuildConfig'ten alır)
+ *     receiptScanner    -> GrokReceiptScanner (fişi okutur; deneme süresince Grok, sonra Claude)
  *     imageLoader       -> ImageLoader (fiş fotoğrafını küçültüp JPEG'e çevirir)
- *     questionParser    -> ClaudeQuestionParser (yazılan soruyu Claude'a filtreli sorguya çevirtir)
+ *     questionParser    -> GrokQuestionParser (yazılan soruyu filtreli sorguya çevirtir; deneme süresince Grok, sonra Claude)
  *     settingsRepository -> SettingsRepository (bütçe, tutar gizleme gibi ayarlar; DataStore)
  *
  * Ne işe yarar:
@@ -19,11 +19,11 @@
  * Kullandığı dosyalar:
  *   - data/local/ExpenseDatabase.kt -> getDatabase(context) ile veritabanını açar, expenseDao() ile DAO'yu alır
  *   - data/ExpenseRepository.kt     -> DAO'yu vererek Repository'yi oluşturur
- *   - data/receipt/ClaudeReceiptScanner.kt -> API anahtarını (BuildConfig.ANTHROPIC_API_KEY) ve uygulama dilini
+ *   - data/grok/GrokReceiptScanner.kt -> grokClient'ı ve uygulama dilini
  *                                     veren fonksiyonu vererek oluşturur
  *   - ui/util/Formatters.kt         -> appLocale(): uygulamanın metin dili (fiş okuyucuya fonksiyon olarak verilir)
  *   - data/receipt/ImageLoader.kt   -> Context'i vererek oluşturur
- *   - data/ask/ClaudeQuestionParser.kt -> API anahtarını vererek oluşturur
+ *   - data/grok/GrokClient.kt, GrokQuestionParser.kt -> Grok anahtarını (BuildConfig.XAI_API_KEY) vererek oluşturur
  *   - data/settings/SettingsRepository.kt -> Context'i vererek oluşturur
  *
  * Bu dosyayı kullananlar:
@@ -42,14 +42,17 @@ import com.eren.smartexpense.data.IncomeRepository
 import com.eren.smartexpense.data.RoomIncomeRepository
 import com.eren.smartexpense.data.RoomSubscriptionRepository
 import com.eren.smartexpense.data.SubscriptionRepository
-import com.eren.smartexpense.data.ask.ClaudeQuestionParser
 import com.eren.smartexpense.data.ask.QuestionParser
+import com.eren.smartexpense.data.grok.GrokClient
+import com.eren.smartexpense.data.grok.GrokQuestionParser
+import com.eren.smartexpense.data.grok.GrokReceiptScanner
 import com.eren.smartexpense.data.local.ExpenseDatabase
-import com.eren.smartexpense.data.receipt.ClaudeReceiptScanner
 import com.eren.smartexpense.data.receipt.ImageLoader
 import com.eren.smartexpense.data.receipt.ReceiptScanner
 import com.eren.smartexpense.data.settings.SettingsRepository
+import com.eren.smartexpense.ui.ask.ChatMemory
 import com.eren.smartexpense.ui.util.appLocale
+import java.io.File
 
 // context: Android'in "bağlam" nesnesi. Veritabanı dosyasının telefonda nereye yazılacağını bilmek için gerekli.
 class AppContainer(context: Context) {
@@ -78,12 +81,25 @@ class AppContainer(context: Context) {
         RoomIncomeRepository(database)
     }
 
+    // Asistan sohbetinin diskteki kopyası (AskViewModel yazar ve okur). noBackupFilesDir: uygulamanın kendi
+    // klasörü, Android bunu Google Drive yedeğine koymaz.
+    val chatMemory: ChatMemory by lazy {
+        ChatMemory(File(context.noBackupFilesDir, "assistant_chat.bin"))
+    }
+
+    // Grok'a istek götüren tek "postacı": asistan da fiş okuma da bunu kullanır. Anahtar local.properties'ten derleme
+    // sırasında gelir (XAI_API_KEY); boşsa istek göndermeden NoApiKey fırlatır.
+    private val grokClient: GrokClient by lazy {
+        GrokClient(BuildConfig.XAI_API_KEY)
+    }
+
     // Dönüş tipi ReceiptScanner (sözleşme): kullanan taraf Claude'u bilmez, testte sahte okuyucu verilebilir.
-    // BuildConfig.ANTHROPIC_API_KEY: local.properties'ten derleme sırasında gelen anahtar (boşsa scan NoApiKey fırlatır).
-    // { appLocale() }: okuyucu "uygulamanın dili ne?" diye her taramada bunu çağırır (Claude'un notu o dilde yazılır).
+    // ŞİMDİLİK GROK. Claude'a dönmek için içerideki satırı şununla değiştir:
+    //     ClaudeReceiptScanner(BuildConfig.ANTHROPIC_API_KEY, languageLocale = { appLocale() })
+    // { appLocale() }: okuyucu "uygulamanın dili ne?" diye her taramada bunu çağırır ("Kontrol et" notu o dilde yazılır).
     // appLocale ui/util'de; veri katmanı onu doğrudan tanımasın diye bağlantıyı burada (AppContainer'da) kuruyoruz.
     val receiptScanner: ReceiptScanner by lazy {
-        ClaudeReceiptScanner(BuildConfig.ANTHROPIC_API_KEY, languageLocale = { appLocale() })
+        GrokReceiptScanner(grokClient, languageLocale = { appLocale() })
     }
 
     // Fotoğrafı okumak için Context gerekiyor; ilk istendiğinde oluşur.
@@ -91,10 +107,12 @@ class AppContainer(context: Context) {
         ImageLoader(context)
     }
 
-    // Soru sorma özelliğinin "anlama" adımı. Dönüş tipi QuestionParser (sözleşme): kullanan taraf Claude'u bilmez.
-    // Aynı API anahtarı kullanılır; boşsa parse NoApiKey fırlatır.
+    // Soru sorma özelliğinin "anlama" adımı. Dönüş tipi QuestionParser (sözleşme): kullanan taraf arkada kimin olduğunu bilmez.
+    // ŞİMDİLİK GROK: Claude'a geçmeden önce asistanı Grok ile deniyoruz. Claude'a dönmek için içerideki satırı şununla değiştir:
+    //     ClaudeQuestionParser(BuildConfig.ANTHROPIC_API_KEY)
+    // Anahtar (local.properties: XAI_API_KEY) boşsa parse NoApiKey fırlatır.
     val questionParser: QuestionParser by lazy {
-        ClaudeQuestionParser(BuildConfig.ANTHROPIC_API_KEY)
+        GrokQuestionParser(grokClient)
     }
 
     // Ayarlar deposu (DataStore). Diğerleri gibi by lazy: ilk istendiğinde bir kez oluşur, herkes aynısını alır.

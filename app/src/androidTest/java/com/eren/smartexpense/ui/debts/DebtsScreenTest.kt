@@ -4,7 +4,7 @@
  * Ne yapar:
  *   Borçlarım sayfasının cihaz (Compose) testleri: boş durum, tür seçimi, taksitli alışveriş formunun özeti ve
  *   doğrulaması, kart formunda tutar alanının olmaması, kaydedilen satırın içeriği ve düzenlemede toplam fiyatın
- *   aynen geri dolması.
+ *   aynen geri dolması; hazır bilgiyle (prefill) açılan formun dolu gelmesi ama yeni kayıt sayılması.
  *
  * Ne işe yarar:
  *   DebtsScreen durumsuz (stateless) olduğu için ViewModel olmadan, sahte veriyle doğrudan denenir.
@@ -150,5 +150,40 @@ class DebtsScreenTest {
         show(DebtsUiState(listOf(purchase), remainingInKurus = 66_666, monthlyInKurus = 33_333))
         composeRule.onNodeWithText("Kulaklık").performClick()
         composeRule.onNodeWithTag("debt_amount").assert(hasText(formatAmountForInput(100_000)))
+    }
+
+    // Asistanın önerdiği taksit: form dolu açılır ama yeni kayıttır (ekle başlığı, Sil yok, id 0).
+    @Test
+    fun prefilledPurchase_isFilledButSavedAsNew() {
+        // id = 7 bilerek verildi: kaydedilen satırda 0 olmalı.
+        val prefill = Subscription(
+            id = 7, name = "Telefon", amountInKurus = 200_000, category = Category.OTHER, dayOfMonth = 15,
+            icon = SubscriptionIcon.PHONE, remainingInstallments = 12, kind = PaymentKind.INSTALLMENT_PURCHASE,
+            totalInstallments = 12, totalPriceInKurus = 2_400_000,
+        )
+        var saved: Subscription? = null
+        composeRule.setContent {
+            SmartExpenseTheme {
+                DebtEditorDialog(
+                    kind = PaymentKind.INSTALLMENT_PURCHASE,
+                    initial = null,
+                    onSave = { saved = it },
+                    onDelete = {},
+                    onDismiss = {},
+                    prefill = prefill,
+                )
+            }
+        }
+        composeRule.onNodeWithText("Taksitli alışveriş ekle").assertIsDisplayed()
+        composeRule.onNodeWithTag("debt_name").assert(hasText("Telefon"))
+        composeRule.onNodeWithTag("debt_amount").assert(hasText(formatAmountForInput(2_400_000)))
+        composeRule.onNodeWithTag("debt_count").assert(hasText("12"))
+        composeRule.onNodeWithTag("debt_paid").assert(hasText("0"))
+        composeRule.onNodeWithTag("debt_day").assert(hasText("15"))
+        composeRule.onAllNodesWithTag("debt_delete").assertCountEquals(0)
+
+        composeRule.onNodeWithTag("debt_save").performClick()
+        // data class'ta == bütün alanları karşılaştırır: kategori, simge ve tür de prefill'den gelmiş olmalı.
+        check(saved == prefill.copy(id = 0))
     }
 }

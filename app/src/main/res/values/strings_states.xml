@@ -37,7 +37,7 @@
     <string name="scan_error_title_unavailable">Hizmet şu an kullanılamıyor</string>
     <string name="scan_error_reason_unavailable">Sorun fişinde değil. Sonra tekrar deneyebilirsin.</string>
     <string name="scan_error_title_no_key">Fiş okuma henüz hazır değil</string>
-    <string name="scan_error_reason_no_key">Claude API anahtarı eklenmedi.</string>
+    <string name="scan_error_reason_no_key">Yapay zekâ anahtarı eklenmedi.</string>
     <string name="scan_error_title_invalid_key">Fiş okuma şu an çalışmıyor</string>
     <string name="scan_error_reason_invalid_key">API anahtarı geçersiz.</string>
 

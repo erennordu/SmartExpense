@@ -31,13 +31,14 @@ package com.eren.smartexpense.data.ask
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Expense
 import com.eren.smartexpense.data.normalizeForSearch
+import java.io.Serializable
 import java.time.LocalDate
 
 /**
  * Cevap türleri. sealed interface: olası türler (aşağıdaki alt tipler) bu dosyada kapalı bir listedir;
  * Kotlin "when" ile hepsini işlediğimizi derleyici denetleyebilir, unutulan tür derleme hatası verir.
  */
-sealed interface SpendingAnswer {
+sealed interface SpendingAnswer : Serializable { // bayta çevrilebilir: sohbet saklanırken gerekir (ui/ask/ChatSaver.kt)
     // Sayının hesaplandığı harcamalar, en yeni önce. Unsupported'da boş. Her tür bunu kendi kurucusunda alır
     // (override val): varsayılanı boş liste, böylece elle kurulan örneklerde (test) yazmak zorunda kalmayız.
     val basis: List<Expense>
@@ -130,9 +131,10 @@ fun answerQuery(query: SpendingQuery, expenses: List<Expense>): SpendingAnswer {
             SpendingAnswer.TopExpense(query, top, matched.sortedWith(newestFirst))
         }
 
-        // ADD_EXPENSE bir hesap sorusu değil; AskViewModel onu bu fonksiyona hiç göndermez (öneri kartına çevirir).
+        // ADD_ türleri hesap sorusu değil, kayıt isteğidir; AskViewModel onları bu fonksiyona hiç göndermez (karta çevirir).
         // when'in kapsayıcı olması için burada güvenli bir karşılık veriyoruz.
-        QueryType.UNSUPPORTED, QueryType.ADD_EXPENSE -> SpendingAnswer.Unsupported
+        QueryType.UNSUPPORTED, QueryType.ADD_EXPENSE, QueryType.ADD_INSTALLMENT, QueryType.ADD_SUBSCRIPTION ->
+            SpendingAnswer.Unsupported
     }
 }
 

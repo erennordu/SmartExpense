@@ -7,6 +7,7 @@
  *     - Claude'a giden talimat bugünün tarihini, haftanın gününü, soruyu, her kategori adını ve
  *       her sorgu türünü içermeli
  *     - göreli tarihler ("bu hafta", "geçen hafta", "geçen ay", "bu yıl", "son N gün") talimatta tanımlı olmalı
+ *     - taksit, abonelik ve "2k / 2000k" kuralları talimatta anlatılmalı
  *     - sorunun içindeki "<" ve ">" işaretleri soru bölümünü erken kapatamamalı
  *
  * Ne işe yarar:
@@ -86,7 +87,7 @@ class ClaudeQuestionParserTest {
     @Test
     fun `instruction does not infer category from store`() {
         val text = buildQuestionInstruction("x", LocalDate.of(2026, 12, 9))
-        assertTrue(text.contains("Mağaza adından kategori çıkarma"))
+        assertTrue(text.contains("mağaza adından kategori çıkarma"))
     }
 
     @Test
@@ -97,6 +98,23 @@ class ClaudeQuestionParserTest {
         assertTrue(text.contains("needsClarification"))
         // Tutar kuruş tam sayı olarak anlatılmalı: 250 TL = 25000.
         assertTrue(text.contains("25000"))
+    }
+
+    @Test
+    fun `instruction describes installment and subscription fields`() {
+        val text = buildQuestionInstruction("x", LocalDate.of(2026, 12, 9))
+        listOf("installments", "amountIsMonthly", "dayOfMonth").forEach { assertTrue("missing $it", text.contains(it)) }
+        assertTrue(text.contains("\"2000 liralık 5 taksitli mobilya aldım\" -> store \"Mobilya\", amountInKurus 200000, installments 5"))
+        assertTrue(text.contains("\"Netflix 229,99 TL kaydet\" -> ADD_EXPENSE"))
+        assertTrue(text.contains("\"Bu ay taksitlere ne kadar ödedim?\" -> TOTAL, category LOAN"))
+    }
+
+    @Test
+    fun `instruction explains thousands and the ambiguous 2000k`() {
+        val text = buildQuestionInstruction("x", LocalDate.of(2026, 12, 9))
+        assertTrue(text.contains("\"2k\" = \"2 bin\" = 2.000 TL"))
+        // 2000k'yı anlatan satır, netleştirme istemeyi de söylemeli.
+        assertTrue(text.lines().any { it.contains("\"2000k\"") && it.contains("needsClarification true") })
     }
 
     @Test
@@ -122,5 +140,15 @@ class ClaudeQuestionParserTest {
     fun `multi-line question is kept intact`() {
         val text = buildQuestionInstruction("satır bir\nsatır iki", LocalDate.of(2026, 12, 9))
         assertTrue(text.contains("\nsatır bir\nsatır iki\n"))
+    }
+
+    // Tarihleri kod hesaplar: ayın 31'inde geçen ay 30 çekiyorsa kıyas 30'unda biter; hafta yılbaşını aşabilir.
+    @Test
+    fun `dates are precomputed at month and year edges`() {
+        val monthEnd = buildQuestionInstruction("x", LocalDate.of(2026, 12, 31))
+        assertTrue(monthEnd.contains("from 2026-12-01, to 2026-12-31, compareFrom 2026-11-01, compareTo 2026-11-30"))
+        val newYear = buildQuestionInstruction("x", LocalDate.of(2027, 1, 1)) // Cuma
+        assertTrue(newYear.contains("from 2026-12-28, to 2027-01-01, compareFrom 2026-12-21, compareTo 2026-12-25"))
+        assertTrue(newYear.contains("bir önceki ayın tamamı: 2026-12-01..2026-12-31"))
     }
 }

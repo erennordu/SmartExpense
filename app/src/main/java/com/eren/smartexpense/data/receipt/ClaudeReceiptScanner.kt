@@ -23,7 +23,8 @@
  *   - Anthropic Java SDK              -> API isteği (com.anthropic.*)
  *
  * Bu dosyayı kullananlar:
- *   - AppContainer.kt -> BuildConfig.ANTHROPIC_API_KEY ve uygulama dilini veren { appLocale() } ile tek bir tane oluşturur
+ *   - AppContainer.kt -> şu an KULLANMIYOR: fiş okuma deneme süresince Grok'a bağlı. Claude'a dönünce burası oluşturulacak
+ *   - data/grok/GrokReceiptScanner.kt -> buildReceiptInstruction ve scannedReceiptFrom'u ortak kullanır
  *   - test/.../data/receipt/ClaudeReceiptScannerTest.kt -> anahtar kontrolünü dener
  *     (gerçek istek anahtar ve internet ister, testte denenmez)
  */
@@ -111,14 +112,7 @@ class ClaudeReceiptScanner(
     // JSON nesnesi değilse parseReceiptJson null döner -> Unreadable (neden bilinmiyor).
     // Mağaza ve tutar ikisi de null VE Claude bir neden bildirdiyse fiş gerçekten okunamamıştır:
     // nedeni taşıyan Unreadable(reason) fırlatılır, hata sayfası "fotoğraf karanlık" gibi somut konuşur.
-    internal fun receiptFromReply(text: String): ScannedReceipt {
-        val receipt = parseReceiptJson(text) ?: throw ReceiptScanException.Unreadable()
-        val reason = receipt.unreadableReason
-        if (reason != null && receipt.storeName == null && receipt.amountInKurus == null) {
-            throw ReceiptScanException.Unreadable(reason)
-        }
-        return receipt
-    }
+    internal fun receiptFromReply(text: String): ScannedReceipt = scannedReceiptFrom(text)
 
     // İstek paketini kurar: model, talimat, fotoğraf, cevap şeması.
     private fun buildParams(jpeg: ByteArray): MessageCreateParams {
@@ -158,25 +152,7 @@ class ClaudeReceiptScanner(
     // locale: uygulamanın metin dili (varsayılan: kurucudan gelen languageLocale()). uncertaintyNote kullanıcıya
     // gösterildiği için Claude'dan o dilde yazmasını isteriz; ad İngilizce yazılır ("Turkish", "English") çünkü
     // modelin en iyi anladığı budur.
-    internal fun buildInstruction(locale: Locale = languageLocale()): String {
-        val noteLanguage = locale.getDisplayLanguage(Locale.ENGLISH)
-        val categories = Category.entries.joinToString(", ") { it.name }
-        return "Bu bir market/alışveriş fişi fotoğrafı. Şu bilgileri oku: " +
-            "storeName (mağaza adı), total (toplam tutar), date (tarih), category (kategori). " +
-            "Toplam tutarı sadece rakam olarak yaz, ondalık ayırıcı nokta olsun, binlik ayırıcı ve para birimi simgesi olmasın " +
-            "(örnek: \"1250.90\"). " +
-            "Tarihi YYYY-MM-DD biçiminde yaz. " +
-            "Bugünün tarihi: ${LocalDate.now()}. İki haneli yılları buna göre tamamla. " +
-            "Okuyamadığın her alan için null ver. " +
-            "Fişi hiç okuyamıyorsan alanları null bırak ve unreadableReason alanına ana nedeni yaz: " +
-            "DARK (fotoğraf çok karanlık), BLURRY (bulanık), CROPPED (fişin bir kısmı görünmüyor) ya da " +
-            "NOT_A_RECEIPT (fotoğrafta fiş yok). Fiş okunduysa unreadableReason null olsun. " +
-            "Bir alanı tahmin ettiysen ya da fişteki yazı net değilse, o alanın adını (storeName, total, date, category) " +
-            "uncertainFields listesine yaz; emin olduğun alanları yazma. " +
-            "uncertainFields boş değilse uncertaintyNote alanına nedeni tek kısa cümleyle yaz; cümlenin dili: $noteLanguage " +
-            "(örnek, Türkçe için: \"Fişteki tarih bulanık, ayı tahmin ettim.\"); liste boşsa uncertaintyNote null olsun. " +
-            "Kategoriyi şu listeden seç: $categories."
-    }
+    internal fun buildInstruction(locale: Locale = languageLocale()): String = buildReceiptInstruction(locale)
 
     // JSON şeması: Claude'un cevabının şekli. Sunucu cevabı bu şemaya uymaya zorlar; model normal şekilde
     // bitirdiğinde parseReceiptJson'a düzgün bir JSON gelir. Reddetme (refusal) ve uzunluk sınırı
@@ -224,4 +200,38 @@ class ClaudeReceiptScanner(
             .build()
         return JsonOutputFormat.builder().schema(schema).build()
     }
+}
+
+// Aşağıdaki iki fonksiyon sınıfın DIŞINDA: Claude'a özel bir şey içermiyorlar, Grok da (data/grok/GrokReceiptScanner.kt)
+// aynısını kullanıyor. Böylece talimatı bir yerde düzeltmek ikisi için de yeter.
+
+// Yapay zekânın JSON cevabını fişe çevirir (açıklaması yukarıda, receiptFromReply'da).
+internal fun scannedReceiptFrom(text: String): ScannedReceipt {
+    val receipt = parseReceiptJson(text) ?: throw ReceiptScanException.Unreadable()
+    val reason = receipt.unreadableReason
+    if (reason != null && receipt.storeName == null && receipt.amountInKurus == null) {
+        throw ReceiptScanException.Unreadable(reason)
+    }
+    return receipt
+}
+
+// Fiş okuma talimatı (açıklaması yukarıda, buildInstruction'da). locale: uncertaintyNote'un yazılacağı dil.
+internal fun buildReceiptInstruction(locale: Locale): String {
+    val noteLanguage = locale.getDisplayLanguage(Locale.ENGLISH)
+    val categories = Category.entries.joinToString(", ") { it.name }
+    return "Bu bir market/alışveriş fişi fotoğrafı. Şu bilgileri oku: " +
+        "storeName (mağaza adı), total (toplam tutar), date (tarih), category (kategori). " +
+        "Toplam tutarı sadece rakam olarak yaz, ondalık ayırıcı nokta olsun, binlik ayırıcı ve para birimi simgesi olmasın " +
+        "(örnek: \"1250.90\"). " +
+        "Tarihi YYYY-MM-DD biçiminde yaz. " +
+        "Bugünün tarihi: ${LocalDate.now()}. İki haneli yılları buna göre tamamla. " +
+        "Okuyamadığın her alan için null ver. " +
+        "Fişi hiç okuyamıyorsan alanları null bırak ve unreadableReason alanına ana nedeni yaz: " +
+        "DARK (fotoğraf çok karanlık), BLURRY (bulanık), CROPPED (fişin bir kısmı görünmüyor) ya da " +
+        "NOT_A_RECEIPT (fotoğrafta fiş yok). Fiş okunduysa unreadableReason null olsun. " +
+        "Bir alanı tahmin ettiysen ya da fişteki yazı net değilse, o alanın adını (storeName, total, date, category) " +
+        "uncertainFields listesine yaz; emin olduğun alanları yazma. " +
+        "uncertainFields boş değilse uncertaintyNote alanına nedeni tek kısa cümleyle yaz; cümlenin dili: $noteLanguage " +
+        "(örnek, Türkçe için: \"Fişteki tarih bulanık, ayı tahmin ettim.\"); liste boşsa uncertaintyNote null olsun. " +
+        "Kategoriyi şu listeden seç: $categories."
 }

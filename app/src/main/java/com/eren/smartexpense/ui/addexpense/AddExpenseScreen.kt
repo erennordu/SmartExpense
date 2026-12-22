@@ -275,7 +275,14 @@ fun AddExpenseScreen(
     )
     val noteOwner = if (note == null) null else listOf(
         ReceiptField.TOTAL, ReceiptField.STORE, ReceiptField.DATE, ReceiptField.CATEGORY,
-    ).firstOrNull { it in receipt.uncertainFields && confidenceByField[it] == FieldConfidence.CHECK }
+    ).filterNot { it == ReceiptField.DATE && receipt.dateLooksOld } // eski tarihin kendi açıklaması var (aşağıda)
+        .firstOrNull { it in receipt.uncertainFields && confidenceByField[it] == FieldConfidence.CHECK }
+    // Tarih çok eskiyse açıklamayı yapay zekâ değil biz yazıyoruz: "yılı ve ayı kontrol et".
+    val dateNote = when {
+        receipt?.dateLooksOld == true && dateConfidence == FieldConfidence.CHECK -> stringResource(R.string.form_old_date_note)
+        noteOwner == ReceiptField.DATE -> note
+        else -> null
+    }
 
     // Ekran okuyucuya söylenecek güven yazıları (stateDescription). Görünen etiketlerle aynı metin.
     val sureText = stringResource(R.string.form_confident)
@@ -445,7 +452,7 @@ fun AddExpenseScreen(
                 label = stringResource(R.string.add_expense_date_label), // "Tarih"
                 confidence = dateConfidence,
                 modifier = Modifier.testTag(TAG_DATE_CARD),
-                note = if (noteOwner == ReceiptField.DATE) note else null,
+                note = dateNote,
                 onClick = { showDatePicker = true },
             ) {
                 Text(

@@ -23,6 +23,7 @@ package com.eren.smartexpense.data.model
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import java.io.Serializable
 import java.time.LocalDate
 
 @Entity(tableName = "subscriptions")
@@ -62,7 +63,7 @@ data class Subscription(
     val lastAnswer: PaymentAnswer? = null,
     // O cevabın (ya da otomatik eklemenin) oluşturduğu harcama; "Geri al" bunu siler.
     val lastExpenseId: Long? = null,
-) {
+) : Serializable { // bayta çevrilebilir: sohbet saklanırken gerekir (ui/ask/ChatSaver.kt)
     // Taksitleri bitmiş mi? (Süresizler hiç bitmez.)
     val isFinished: Boolean get() = remainingInstallments != null && remainingInstallments <= 0
 }

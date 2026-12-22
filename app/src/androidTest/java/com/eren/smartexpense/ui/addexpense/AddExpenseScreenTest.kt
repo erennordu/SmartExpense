@@ -186,6 +186,16 @@ class AddExpenseScreenTest {
     }
 
     @Test
+    fun old_date_shows_our_own_warning() {
+        showForm(ReceiptScanState.Success(receipt.copy(
+            date = LocalDate.of(2025, 12, 3), uncertainFields = setOf(ReceiptField.DATE), dateLooksOld = true,
+        )))
+        assertCardHas(TAG_DATE_CARD, context.getString(R.string.form_check))
+        assertCardHas(TAG_DATE_CARD, context.getString(R.string.form_old_date_note))
+        assertCardHas(TAG_AMOUNT_CARD, context.getString(R.string.form_confident))
+    }
+
+    @Test
     fun uncertain_date_shows_check_label_and_note_while_certain_fields_show_sure() {
         showForm(ReceiptScanState.Success(uncertainDateReceipt))
         val sure = context.getString(R.string.form_confident)

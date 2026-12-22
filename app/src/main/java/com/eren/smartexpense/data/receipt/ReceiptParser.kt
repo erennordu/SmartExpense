@@ -36,6 +36,9 @@ import java.time.LocalDate
 // (her çağrıda yenisini oluşturmak gereksiz yere yavaş olurdu).
 private val objectMapper = ObjectMapper()
 
+// Bundan daha eski (gün) fiş tarihleri kullanıcıya kontrol ettirilir.
+private const val OLD_RECEIPT_DAYS = 60L
+
 // JSON'daki alan adı -> ReceiptField. Şemadaki enum listesiyle (ClaudeReceiptScanner) aynı dört ad.
 private val fieldsByJsonName = mapOf(
     "storeName" to ReceiptField.STORE,
@@ -93,6 +96,11 @@ fun parseReceiptJson(json: String, today: LocalDate = LocalDate.now()): ScannedR
     val uncertainFields = (tree.get("uncertainFields")?.takeIf { it.isArray } ?: emptyList<JsonNode>())
         .mapNotNull { node -> if (node.isTextual) fieldsByJsonName[node.asText()] else null }
         .toSet()
+
+    // Fişler genelde yakın günlerde okutulur. Tarih çok eskiyse yıl ya da ay yanlış okunmuş olabilir; tarihi silmiyoruz
+    // (gerçekten eski bir fiş de olabilir), yalnızca kullanıcıya "Kontrol et" dedirtiyoruz.
+    val dateLooksOld = date != null && date < today.minusDays(OLD_RECEIPT_DAYS)
+    val fieldsToCheck = if (dateLooksOld) uncertainFields + ReceiptField.DATE else uncertainFields
     val uncertaintyNote = tree.textField("uncertaintyNote")
 
     // Okunamama nedeni: JSON'daki yazıyı UnreadableReason'a çevir. find: adı eşleşen ilk sabit; bilinmeyen
@@ -102,7 +110,7 @@ fun parseReceiptJson(json: String, today: LocalDate = LocalDate.now()): ScannedR
     }
 
     // 4) Hepsini pakete koy.
-    return ScannedReceipt(storeName, amountInKurus, date, category, uncertainFields, uncertaintyNote, unreadableReason)
+    return ScannedReceipt(storeName, amountInKurus, date, category, fieldsToCheck, uncertaintyNote, unreadableReason, dateLooksOld)
 }
 
 // Uzantı fonksiyonu (extension function): JsonNode sınıfına dışarıdan yeni bir fonksiyon ekler.

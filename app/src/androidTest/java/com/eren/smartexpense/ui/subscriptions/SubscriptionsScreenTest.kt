@@ -3,7 +3,8 @@
  * ------------------------------------------------------------
  * Ne yapar:
  *   Abonelikler ekranının cihaz (Compose) testleri: toplam ve satırların görünmesi, boş durum,
- *   ve ekle penceresinde "Kaydet"in ancak geçerli girişle açılması.
+ *   ekle penceresinde "Kaydet"in ancak geçerli girişle açılması ve hazır bilgiyle (prefill) açılan pencerenin
+ *   dolu gelmesi ama yeni kayıt sayılması.
  *
  * Ne işe yarar:
  *   SubscriptionsScreen ve SubscriptionEditorDialog durumsuz (stateless) olduğu için ViewModel olmadan,
@@ -17,19 +18,23 @@
  */
 package com.eren.smartexpense.ui.subscriptions
 
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.eren.smartexpense.data.model.Category
 import com.eren.smartexpense.data.model.Subscription
 import com.eren.smartexpense.data.model.SubscriptionIcon
 import com.eren.smartexpense.ui.theme.SmartExpenseTheme
+import com.eren.smartexpense.ui.util.formatAmountForInput
 import org.junit.Rule
 import org.junit.Test
 
@@ -107,5 +112,32 @@ class SubscriptionsScreenTest {
         composeRule.onNodeWithTag("subscription_amount").performTextInput("149,99")
         composeRule.onNodeWithTag("subscription_day").performTextInput("15")
         composeRule.onNodeWithTag("subscription_save").assertIsEnabled()
+    }
+
+    // Asistanın önerdiği abonelik: pencere dolu açılır ama yeni kayıttır (ekle başlığı, Sil yok, id 0).
+    @Test
+    fun prefilledDialogIsFilledButSavedAsNew() {
+        // netflix'in id'si 1; kaydedilen satırda 0 olmalı.
+        var saved: Subscription? = null
+        composeRule.setContent {
+            SmartExpenseTheme {
+                SubscriptionEditorDialog(
+                    initial = null,
+                    onSave = { saved = it },
+                    onDelete = {},
+                    onDismiss = {},
+                    prefill = netflix,
+                )
+            }
+        }
+        composeRule.onNodeWithText("Abonelik ekle").assertIsDisplayed()
+        composeRule.onNodeWithTag("subscription_name").assert(hasText("Netflix"))
+        composeRule.onNodeWithTag("subscription_amount").assert(hasText(formatAmountForInput(19_999)))
+        composeRule.onNodeWithTag("subscription_day").assert(hasText("15"))
+        composeRule.onAllNodesWithTag("subscription_delete").assertCountEquals(0)
+
+        composeRule.onNodeWithTag("subscription_save").performClick()
+        // data class'ta == bütün alanları karşılaştırır: kategori, simge ve tür de prefill'den gelmiş olmalı.
+        check(saved == netflix.copy(id = 0))
     }
 }

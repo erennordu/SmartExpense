@@ -18,6 +18,8 @@
  *
  * Bu dosyayı kullananlar:
  *   - data/ask/ClaudeQuestionParser.kt -> Claude'un cevap metnini bununla SpendingQuery'ye çevirir
+ *   - data/grok/GrokQuestionParser.kt  -> Grok'un cevap metnini bununla SpendingQuery'ye çevirir
+ *   - data/ask/PaymentDraft.kt         -> MAX_AMOUNT_IN_KURUS: kabul edilen en büyük tutar
  *   - test/.../data/ask/SpendingQueryParserTest.kt -> birim testleri
  */
 package com.eren.smartexpense.data.ask
@@ -53,10 +55,11 @@ fun parseSpendingQueryJson(json: String): SpendingQuery? {
 
     // ADD_EXPENSE'te harcamanın TEK bir günü vardır: ham from alınır, to yok sayılır. orderedRange'e sokarsak
     // from > to gelince yer değiştirir ve harcama yanlış güne düşerdi. Diğer türlerde aralık sıralanır.
-    val (from, to) = if (type == QueryType.ADD_EXPENSE) {
-        Pair(tree.dateField("from"), null)
-    } else {
-        orderedRange(tree.dateField("from"), tree.dateField("to"))
+    // Taksit ve abonelikte tarih yerine ödeme günü (dayOfMonth) vardır: gelen from ve to yok sayılır.
+    val (from, to) = when (type) {
+        QueryType.ADD_EXPENSE -> Pair(tree.dateField("from"), null)
+        QueryType.ADD_INSTALLMENT, QueryType.ADD_SUBSCRIPTION -> Pair(null, null)
+        else -> orderedRange(tree.dateField("from"), tree.dateField("to"))
     }
     val (compareFrom, compareTo) = orderedRange(tree.dateField("compareFrom"), tree.dateField("compareTo"))
 
@@ -76,13 +79,17 @@ fun parseSpendingQueryJson(json: String): SpendingQuery? {
         amountInKurus = tree.positiveIntegerField("amountInKurus")?.takeIf { it <= MAX_AMOUNT_IN_KURUS },
         // Not en fazla 200 karakter: aşırı uzun bir metin karta ve veritabanına girmesin.
         note = tree.textField("note")?.take(MAX_NOTE_LENGTH),
-        // asBoolean(false): alan yoksa ya da boolean değilse false. Yalnızca gerçek "true" true sayılır.
-        needsClarification = tree.get("needsClarification")?.takeIf { it.isBoolean }?.asBoolean(false) ?: false,
+        needsClarification = tree.trueField("needsClarification"),
+        // Aralık dışındaki sayı (1 taksit, ayın 45'i) null olur. toInt: aralık kontrolünden sonra güvenli, sayı küçük.
+        installments = tree.positiveIntegerField("installments")?.takeIf { it in 2L..999L }?.toInt(),
+        amountIsMonthly = tree.trueField("amountIsMonthly"),
+        dayOfMonth = tree.positiveIntegerField("dayOfMonth")?.takeIf { it in 1L..31L }?.toInt(),
     )
 }
 
-// Eklenecek bir harcamanın kabul edilen en büyük tutarı: 100.000.000 kuruş = 1.000.000 TL. Daha büyüğü okunamamıştır.
-private const val MAX_AMOUNT_IN_KURUS = 100_000_000L
+// Eklenecek bir kaydın kabul edilen en büyük tutarı: 100.000.000 kuruş = 1.000.000 TL. Daha büyüğü okunamamıştır.
+// internal: PaymentDraft.kt de aynı sınırı kullanıyor (aylık taksit x sayı bunu aşmasın diye).
+internal const val MAX_AMOUNT_IN_KURUS = 100_000_000L
 
 // Notun en uzun hali (karakter).
 private const val MAX_NOTE_LENGTH = 200
@@ -92,6 +99,10 @@ private const val MAX_NOTE_LENGTH = 200
 // sayıda asLong() sessizce "sarar" (taşan kısmı atar) ve küçük, geçerli görünen bir tutar üretirdi; o yüzden önce sorarız.
 private fun JsonNode.positiveIntegerField(name: String): Long? =
     get(name)?.takeIf { it.isIntegralNumber && it.canConvertToLong() && it.asLong() > 0 }?.asLong()
+
+// Yalnızca gerçek JSON true'su true sayılır; alan yoksa, null ise ya da "true" yazısıysa false.
+private fun JsonNode.trueField(name: String): Boolean =
+    get(name)?.takeIf { it.isBoolean }?.asBoolean() ?: false
 
 // İki ucu da doluysa ve başlangıç bitişten sonraysa ikisinin yerini değiştirir. Biri null ise dokunmaz.
 // Pair: iki değeri bir arada taşıyan küçük kalıp; çağıran "val (a, b) = ..." ile ikisini ayırır.

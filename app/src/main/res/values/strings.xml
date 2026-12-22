@@ -70,10 +70,10 @@
 
     <!-- Fiş tarama (ReceiptScanViewModel durumları ve hata mesajları) -->
     <string name="scan_loading">Fiş okunuyor…</string>
-    <string name="scan_error_no_key">Claude API anahtarı henüz eklenmedi. Harcamayı elle girebilirsin.</string>
-    <string name="scan_error_invalid_key">Claude API anahtarı geçersiz.</string>
+    <string name="scan_error_no_key">Yapay zekâ anahtarı henüz eklenmedi. Harcamayı elle girebilirsin.</string>
+    <string name="scan_error_invalid_key">Yapay zekâ anahtarı geçersiz.</string>
     <string name="scan_error_network">İnternet bağlantısı yok. Tekrar dene ya da elle gir.</string>
-    <string name="scan_error_unavailable">Claude şu an kullanılamıyor. Sonra tekrar dene ya da elle gir.</string>
+    <string name="scan_error_unavailable">Yapay zekâ şu an kullanılamıyor. Sonra tekrar dene ya da elle gir.</string>
     <string name="scan_error_unreadable">Fiş okunamadı. Bilgileri elle girebilirsin.</string>
 
     <!-- Analiz ekranındaki ay okları (SummaryScreen). Ekranda görünmez; TalkBack ikon butonlarını bu sözlerle okur. -->
@@ -87,7 +87,7 @@
     <string name="ask_example_1">Bu ay markete ne kadar harcadım?</string>
     <string name="ask_example_2">Geçen ay en çok hangi kategoriye harcadım?</string>
     <string name="ask_example_3">Bu ay geçen aya göre ne kadar fazla harcadım?</string>
-    <string name="ask_error_no_key">Claude API anahtarı henüz eklenmedi. Soru sorabilmek için anahtar gerekiyor.</string>
+    <string name="ask_error_no_key">Yapay zekâ anahtarı henüz eklenmedi. Soru sorabilmek için anahtar gerekiyor.</string>
     <string name="ask_error_network">İnternet bağlantısı kurulamadı. Bağlantını kontrol edip tekrar dene.</string>
     <string name="ask_error_unavailable">Şu an cevap veremiyorum. Soruyu değiştirmene gerek yok, biraz sonra tekrar dene.</string>
     <string name="ask_error_not_understood">Soruyu anlayamadım, başka şekilde sorar mısın?</string>

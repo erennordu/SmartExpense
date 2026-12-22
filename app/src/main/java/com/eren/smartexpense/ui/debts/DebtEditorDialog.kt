@@ -9,6 +9,7 @@
  *   Altta canlı özet (yeşil kutu: "Ayda ₺2.000 ödeyeceksin. 9 taksit kaldı, son taksit Eylül 2027.") ve
  *   gerekiyorsa uyarı notu (sarı kutu). Geçersiz alanın altında kısa hata yazısı çıkar; "Kaydet" hata varken kapalıdır.
  *   Düzenlerken "Sil" de çıkar; silmeden önce onay sorulur.
+ *   prefill verilirse form dolu açılır ama yine YENİ kayıttır ("ekle" başlığı, Sil yok): asistanın önerdiği taksit için.
  *
  * Ne işe yarar:
  *   Kullanıcı düşündüğü gibi girer (telefon için TOPLAM fiyat, kaç taksit, kaç tanesini ödedi); aylık tutarı
@@ -25,6 +26,7 @@
  *
  * Bu dosyayı kullananlar:
  *   - ui/debts/DebtsScreen.kt -> tür seçilince ya da satıra dokununca
+ *   - ui/ask/AskRoute.kt      -> sohbetteki taksit kartında "Düzenle"ye basılınca (prefill ile)
  *   - androidTest/.../ui/debts/DebtsScreenTest.kt
  */
 package com.eren.smartexpense.ui.debts
@@ -75,6 +77,7 @@ import com.eren.smartexpense.ui.util.parseAmountToKurus
 import java.time.LocalDate
 
 // kind: hangi tür formu. initial: null = yeni borç, doluysa düzenleme (alanlar dolu gelir).
+// prefill: yeni borcun hazır bilgileri; yalnızca initial null iken kullanılır.
 @Composable
 fun DebtEditorDialog(
     kind: PaymentKind,
@@ -82,42 +85,47 @@ fun DebtEditorDialog(
     onSave: (Subscription) -> Unit,
     onDelete: (Subscription) -> Unit,
     onDismiss: () -> Unit,
+    prefill: Subscription? = null,
 ) {
     val isPurchase = kind == PaymentKind.INSTALLMENT_PURCHASE
     val isLoan = kind == PaymentKind.LOAN
     val isCard = kind == PaymentKind.CARD_STATEMENT
 
-    // Düzenlemede alanları doldurma kuralları (spec "Forms"):
+    // Alanların ilk değeri buradan gelir: düzenlemede kayıtlı satır, yoksa hazır bilgi, o da yoksa null (boş form).
+    // "Düzenleme mi, yeni mi?" sorusunu ise hep initial cevaplar.
+    val source = initial ?: prefill
+
+    // Alanları doldurma kuralları (spec "Forms"):
     //  - alışveriş: toplam fiyat = kayıtlı toplam (yoksa aylık x taksit), ödenen = toplam taksit - kalan
     //  - kredi: aylık tutar ve kalan taksit olduğu gibi
-    val initialCount = initial?.totalInstallments ?: initial?.remainingInstallments
-    val initialTotal = initial?.let { it.totalPriceInKurus ?: (it.amountInKurus * (initialCount ?: 1)) }
-    val initialPaid = if (initial != null && initialCount != null) {
-        initialCount - (initial.remainingInstallments ?: initialCount)
+    val initialCount = source?.totalInstallments ?: source?.remainingInstallments
+    val initialTotal = source?.let { it.totalPriceInKurus ?: (it.amountInKurus * (initialCount ?: 1)) }
+    val initialPaid = if (source != null && initialCount != null) {
+        initialCount - (source.remainingInstallments ?: initialCount)
     } else {
         null
     }
 
     // rememberSaveable: ekran dönünce yazılanlar kaybolmasın.
-    var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
+    var name by rememberSaveable { mutableStateOf(source?.name ?: "") }
     // amountText: alışverişte TOPLAM fiyat, kredide AYLIK taksit (aynı kutu, farklı anlam; ikisi de debt_amount).
     var amountText by rememberSaveable {
         mutableStateOf(
             when {
-                initial == null -> ""
+                source == null -> ""
                 isPurchase -> formatAmountForInput(initialTotal ?: 0)
-                else -> formatAmountForInput(initial.amountInKurus)
+                else -> formatAmountForInput(source.amountInKurus)
             },
         )
     }
     var countText by rememberSaveable { mutableStateOf(if (isPurchase) initialCount?.toString() ?: "" else "") }
     var paidText by rememberSaveable { mutableStateOf(if (isPurchase) initialPaid?.toString() ?: "" else "") }
     var remainingText by rememberSaveable {
-        mutableStateOf(if (isLoan) initial?.remainingInstallments?.toString() ?: "" else "")
+        mutableStateOf(if (isLoan) source?.remainingInstallments?.toString() ?: "" else "")
     }
-    var dayText by rememberSaveable { mutableStateOf(initial?.dayOfMonth?.toString() ?: "") }
+    var dayText by rememberSaveable { mutableStateOf(source?.dayOfMonth?.toString() ?: "") }
     // Yeni kredi/borç ve kart ekstresi elle ödenir: soru açık başlar. Taksitli alışveriş karttan kendisi çekilir.
-    var askFirst by rememberSaveable { mutableStateOf(initial?.askFirst ?: !isPurchase) }
+    var askFirst by rememberSaveable { mutableStateOf(source?.askFirst ?: !isPurchase) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
 
     val today = LocalDate.now()
@@ -298,7 +306,8 @@ fun DebtEditorDialog(
                     val dayValue = day ?: return@TextButton
                     val trimmed = name.trim()
                     // Düzenlemede kimlik, son eklenen ay, kategori ve simge korunur; yenide kategori LOAN, simge LOAN.
-                    val base = initial ?: Subscription(
+                    // Hazır bilgi (prefill) varsa kategori ve simge ondan gelir; id = 0: Room yeni numara versin.
+                    val base = initial ?: prefill?.copy(id = 0) ?: Subscription(
                         name = "", amountInKurus = 0, category = Category.LOAN, dayOfMonth = 1, icon = SubscriptionIcon.LOAN,
                     )
                     val row = when {

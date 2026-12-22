@@ -36,6 +36,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import com.eren.smartexpense.data.export.writeExpensesCsv
 import com.eren.smartexpense.data.settings.AccentColor
+import com.eren.smartexpense.ui.ask.ChatMemory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import androidx.lifecycle.ViewModel
@@ -76,6 +77,8 @@ class MainViewModel(
     private val settingsRepository: SettingsRepository,
     private val subscriptionRepository: SubscriptionRepository,
     private val incomeRepository: IncomeRepository,
+    // Asistan sohbetinin diskteki kopyası; burada yalnızca "Tüm verileri sil" için gerekli.
+    private val chatMemory: ChatMemory,
 ) : ViewModel() {
 
     // init: ViewModel oluşur oluşmaz (uygulama açılışında) bir kez çalışır.
@@ -206,12 +209,13 @@ class MainViewModel(
             runCatching { writeExpensesCsv(resolver, uri, expenses, labels) }.isSuccess
         }.await()
 
-    // Ayarlar > Tüm verileri sil (onaydan sonra): harcamalar, abonelikler ve gelirler silinir, ayarlar kalır.
+    // Ayarlar > Tüm verileri sil (onaydan sonra): harcamalar, abonelikler, gelirler ve asistan sohbeti silinir, ayarlar kalır.
     fun deleteAllData() {
         viewModelScope.launch {
             incomeRepository.deleteAll()
             subscriptionRepository.deleteAll()
             expenseRepository.deleteAll()
+            chatMemory.clear() // sohbette harcama tutarları var, o da silinmeli
         }
     }
 
@@ -225,6 +229,7 @@ class MainViewModel(
                     settingsRepository = application.container.settingsRepository,
                     subscriptionRepository = application.container.subscriptionRepository,
                     incomeRepository = application.container.incomeRepository,
+                    chatMemory = application.container.chatMemory,
                 )
             }
         }

@@ -4,7 +4,8 @@
     ============================================================
     Ne yapar:
       HCI Asistan ekranının yeni metinlerini tutar: başlık, başlığın altındaki "ne yapabildiğini"
-      anlatan satır, "Sonraki soru" etiketi ve ✨ işaretinin ekran okuyucu açıklaması.
+      anlatan satır, cevap balonundaki dayanak satırı, harcama ve taksit/abonelik kartlarının yazıları
+      ve asistan balonlarının ekran okuyucu açıklaması.
 
     Ne işe yarar:
       strings.xml ile aynı iş, sadece ayrı bir dosya: her ekranın kendi strings_<alan>.xml dosyası var,
@@ -14,25 +15,25 @@
       yeniden kullanılıyor. İngilizcesi values-en/strings_assistant.xml içinde (aynı name'ler).
 
     Bu dosyayı kullananlar:
-      - ui/ask/AskScreen.kt -> assistant_title, assistant_subtitle, assistant_next_question, assistant_ai_marker_description
+      - ui/ask/AskScreen.kt -> ekranda görünen bütün assistant_... yazıları
+      - ui/ask/AskViewModel.kt -> assistant_add_needs_details, assistant_payment_needs_details (eksik bilgi uyarıları)
 -->
 <resources>
     <!-- Başlık. Tasarımda başlıkta süs yok. -->
     <string name="assistant_title">Asistan</string>
     <!-- Beklentiyi doğru kurar: asistan rakamları kendisi uydurmaz, kayıtlardan hesaplar. -->
     <string name="assistant_subtitle">Rakamları kayıtlarından hesaplarım</string>
-    <!-- Cevaptan sonra çıkan tıklanabilir örnek soruların etiketi -->
+    <!-- Sağ üstte: sohbeti siler, kaydedilen harcamalar durur -->
+    <string name="assistant_clear">Temizle</string>
     <!-- Yazı alanındaki ipucu (tasarım: kısa ve sade) -->
     <string name="assistant_input_placeholder">Sorunu yaz…</string>
-    <string name="assistant_next_question">Sonraki soru</string>
     <!-- Asistan balonlarındaki ✨ işareti için ekran okuyucu açıklaması -->
     <string name="assistant_ai_marker_description">Yapay zekâ cevabı</string>
     <!-- Cevap balonundaki satır ve açılan alt sayfanın başlığı. %1$d = cevabın dayandığı harcama sayısı. -->
     <string name="assistant_basis_title">Dayandığı harcamalar (%1$d)</string>
-    <!-- "Sonraki soru" çiplerinin ilki: yeni soru göndermez, aynı alt sayfayı açar. -->
-    <string name="assistant_how_calculated">Bu nasıl hesaplandı?</string>
-    <!-- Harcama ekleme önerisi kartı: başlık, düğmeler ve durum yazıları. -->
+    <!-- Harcama kartının başlığı; sadece otomatik kayıt başarısız olunca görünür. -->
     <string name="assistant_suggestion_title">Şunu kaydedeyim mi?</string>
+    <!-- Harcama ve taksit/abonelik kartlarının ortak düğmeleri ve durum yazıları. -->
     <string name="assistant_suggestion_save">Kaydet</string>
     <string name="assistant_suggestion_edit">Düzenle</string>
     <string name="assistant_suggestion_saving">Kaydediliyor…</string>
@@ -40,8 +41,23 @@
     <string name="assistant_suggestion_undo">Geri al</string>
     <string name="assistant_suggestion_undone">Geri alındı, kayıt silindi</string>
     <string name="assistant_suggestion_handed_off">Düzenlemek için forma gönderildi</string>
-    <!-- Harcama ekleme: tutar, mağaza ya da tarih eksik/geçersizse kart çıkmaz, bu yönlendirme çıkar. -->
-    <string name="assistant_add_needs_details">Harcamayı kaydedebilmem için mağaza ve tutar lazım. Örneğin: dün Migros\'a 250 TL ekle</string>
+    <!-- Taksit / abonelik kartının başlığı (kaydetmeden önce sorulur). -->
+    <string name="assistant_payment_title_installment">Bunu taksit olarak kaydedeyim mi?</string>
+    <string name="assistant_payment_title_subscription">Bunu abonelik olarak kaydedeyim mi?</string>
+    <!-- %1$d = taksit sayısı, %2$s = aylık tutar. Örnek: "5 taksit, ayda ₺400,00" -->
+    <plurals name="assistant_payment_installments">
+        <item quantity="one">%1$d taksit, ayda %2$s</item>
+        <item quantity="other">%1$d taksit, ayda %2$s</item>
+    </plurals>
+    <!-- Abonelik kartında aylık tutarın altındaki satır. %1$s = kategori adı -->
+    <string name="assistant_payment_monthly">Her ay · %1$s</string>
+    <!-- %1$s = tarih, ör. "5 Ocak 2027" -->
+    <string name="assistant_payment_first_installment">İlk taksit: %1$s</string>
+    <string name="assistant_payment_first_payment">İlk ödeme: %1$s</string>
+    <!-- Taksit / abonelik ekleme: ad, tutar ya da taksit sayısı eksikse kart yerine bu yönlendirme çıkar. -->
+    <string name="assistant_payment_needs_details">Taksit ya da abonelik kaydetmem için adı ve tutarı lazım, taksitte kaç taksit olduğu da. Örneğin: 2.000 TL\'ye 5 taksitle mobilya aldım</string>
+    <!-- Harcama ekleme: tutar, mağaza ya da tarih eksik/geçersizse ya da tutar belirsizse ("2000k") kart çıkmaz, bu yönlendirme çıkar. -->
+    <string name="assistant_add_needs_details">Harcamayı kaydedebilmem için mağazayı ve tutarı açıkça yazman lazım. Örneğin: dün Migros\'a 250 TL ekle</string>
     <!-- Alt sayfadaki satırın ikinci satırı: %1$s = kategori adı, %2$s = tarih. -->
     <string name="assistant_basis_row_subtitle">%1$s · %2$s</string>
     <!-- Karşılaştırma çubuğunun ekran okuyucu cümlesi: %1$s = dönem adı, %2$s = tutar. -->
